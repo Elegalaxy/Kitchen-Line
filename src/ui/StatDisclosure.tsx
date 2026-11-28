@@ -13,6 +13,7 @@ export default function StatDisclosure({
   onToggle,
   onClose,
   className = '',
+  labelClass = '',
   valueClass = '',
   children,
 }: {
@@ -23,6 +24,7 @@ export default function StatDisclosure({
   onToggle: () => void
   onClose: () => void
   className?: string
+  labelClass?: string
   valueClass?: string
   children: ReactNode
 }) {
@@ -63,7 +65,7 @@ export default function StatDisclosure({
         title={lines.join(', ')}
         onClick={onToggle}
       >
-        <span className="stat-label">{label}</span>
+        <span className={`stat-label ${labelClass}`.trim()}>{label}</span>
         <span className={`stat-value num ${valueClass}`.trim()}>{children}</span>
       </button>
       {open && (

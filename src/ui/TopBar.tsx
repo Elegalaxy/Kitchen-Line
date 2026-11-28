@@ -1,7 +1,8 @@
 // Top bar: day, money, reputation (4.2★ with a change arrow since the day started), clock, phase badge, day bar, the "Open for service" button (build
 // phase only) and the speed segmented control (pause / 1x / 2x / 4x). The closing and critic cues share a
 // live region: a reserved row on wide screens, an overlay below the day bar on phones. On narrow
-// desktop windows the season, trend and pause texts shorten (CSS `.compact-hide`, still read out).
+// desktop windows the season, trend and pause texts shorten (CSS `.compact-hide`, still read out);
+// narrower still (and on phones) self-explanatory labels and "for service" go too (`.tight-hide`).
 
 import { useCallback, useState } from 'react'
 import { DAY_PHASE_STARTS, DAY_TICKS } from '../sim/constants.ts'
@@ -65,12 +66,19 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
         <dd className="num">{s.day}</dd>
       </dl>
       <dl className="stat">
-        <dt>Money</dt>
+        <dt className="tight-hide">Money</dt>
         <dd className="num money">
           <Money cents={s.money} />
         </dd>
       </dl>
-      <StatDisclosure {...disclosure('rating')} label="Rating" lines={[repLabel]} valueClass="rep">
+      <StatDisclosure
+        {...disclosure('rating')}
+        label="Rating"
+        lines={[repLabel]}
+        className="stat-rating"
+        labelClass="tight-hide"
+        valueClass="rep"
+      >
         <span aria-hidden="true">{rep.text}★</span>
         <span className="sr-only">{repLabel}</span>
         <span className={`rep-delta${rep.dir === null ? '' : ` ${rep.dir}`}`} aria-hidden="true">
@@ -78,7 +86,7 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
         </span>
       </StatDisclosure>
       <dl className="stat">
-        <dt>Time</dt>
+        <dt className="tight-hide">Time</dt>
         <dd className="num clock">{clockText(s.dayTick)}</dd>
       </dl>
       {season !== null && (
@@ -98,7 +106,7 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
       </span>
       {s.phase === 'build' && (
         <button type="button" className="btn-primary open-btn" onClick={() => store.dispatch({ type: 'openService' })}>
-          <span aria-hidden="true">▶</span> Open for service
+          <span aria-hidden="true">▶</span> Open<span className="tight-hide"> for service</span>
         </button>
       )}
       <div className="topbar-controls">

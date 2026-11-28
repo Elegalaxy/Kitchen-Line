@@ -1,0 +1,25 @@
+# Top bar on narrow screens, and sound volume
+
+Status: approved by the user on 2026-11-29 ("plan and implement the 3 ideas").
+
+Goal: the restaurant top bar fits one row from 1024 px, the phone top bar is shorter, and sound gets a volume choice. UI and docs only: no changes in `src/sim`, `src/content`, `src/harness` or `src/persist`.
+
+Rules: one commit per step after `npm run typecheck`, `npm run lint`, `npm test`. Before each commit: `git fetch origin main`, rebase onto `origin/main`, push `HEAD:main`. Never force-push. Existing design tokens and components only; 44 px touch targets on touch, AA contrast, never colour alone, visually hidden text stays in the accessible name, no layout shift when values change, keyboard access with visible focus. Touch grid gestures, the phone cue overlay, stat disclosures and the single page scroller below 1024 px stay as they are. Allowed status values: `todo`, `done`, `verified`, `failed`, `blocked`. Working folder: `D:\Coding\project\Kitchen-Line-worktrees\bar-sound`.
+
+## Steps
+
+### Step 1: Restaurant top bar on one row from 1024 px
+- Status: `verified`
+- Progress: 2026-11-29: built-in browser with `?cheat=restaurant`, state set through the dev session. Before: 170 px high at 1024 (two rows of stats and buttons; the full bar needed up to 1655 px). After at 1024: one row, 126 px (128 px at some service ticks, as at 1260 and up). Needed width against 992 px available: typical build 883; widest build (run 12, day 100, $999,999.99, "Fish and chips", Autumn) 956; widest over service, sampled every 150 ticks, 897. Day stays visible. 1260 and 1280 px unchanged (widest 1206, typical 1130, available 1228 at 1260).
+
+From 1024 to 1259 px, on top of the compact treatment: "Open for service" reads "Open" (full accessible name kept), labels whose value explains itself are visually hidden (Money, Rating, Time; Day only if needed), tighter spacing. One row at 1024 px in build and service with a wide case (run 12, $1,000,000.00, longest dish name in the trend, longest season); if it cannot fit without hiding essential state, report the measurements. 1260 px and up unchanged.
+
+### Step 2: Shorter phone top bar (up to 600 px)
+- Status: `todo`
+
+Target three rows plus the day bar, about 180 px or less at 375 x 667 in the restaurant build phase: (1) Day, Money, Rating, Time; (2) Season, Trend, phase badge; (3) primary action, speed control, settings. Label shortening as in Step 1 where needed; buttons keep 44 px touch targets. Check 360 and 375 px (320 px: no sideways scroll, wrapping allowed), build and service, run 2 or later, large money. Values changing during service must not change the number of rows.
+
+### Step 3: Sound volume
+- Status: `todo`
+
+Settings menu: Volume Low / Medium / High as `menuitemradio` items (`aria-checked`, not colour alone), reachable with the arrow keys, disabled with a visible reason while sound is off or unavailable. Medium is the current master gain 0.12 (default), Low about 0.05, High about 0.3 (note peaks times 3 voices must not clip). Stored per browser under `kitchen-line.volume.v1` (invalid or blocked storage reads as Medium), not in the save or the meta. A change applies at once and plays one existing cue as a preview; the menu stays open and fits on screen at 375 x 667. Unit tests for controller and device; GAME_DESIGN section 10 (sound text only).
