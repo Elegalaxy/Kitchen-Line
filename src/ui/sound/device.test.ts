@@ -2,16 +2,21 @@
 
 import { describe, expect, it } from 'vitest'
 import { CUES } from './cues.ts'
-import { createAudioDevice } from './device.ts'
+import { createAudioDevice, MASTER_GAIN } from './device.ts'
 
 function fakeContext() {
   const log = { started: 0 }
   const param = { setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined, value: 0 }
+  const gains: { value: number }[] = []
   const ctx = {
     state: 'suspended',
     currentTime: 0,
     destination: {},
-    createGain: () => ({ gain: param, connect: () => undefined, disconnect: () => undefined }),
+    createGain: () => {
+      const gain = { ...param }
+      gains.push(gain)
+      return { gain, connect: () => undefined, disconnect: () => undefined }
+    },
     createOscillator: () => ({
       type: 'sine',
       frequency: param,
@@ -30,7 +35,7 @@ function fakeContext() {
       return Promise.resolve()
     },
   }
-  return { ctx: ctx as unknown as AudioContext, log }
+  return { ctx: ctx as unknown as AudioContext, log, gains }
 }
 
 describe('createAudioDevice', () => {
@@ -50,6 +55,28 @@ describe('createAudioDevice', () => {
     expect(fake.log.started).toBe(CUES.sale.notes.length)
     device.suspend()
     expect(device.play(CUES.sale.notes)).toBe(false)
+  })
+
+  it('uses the set gain for the master, before and after the context exists', () => {
+    const fake = fakeContext()
+    let made = 0
+    const device = createAudioDevice(() => {
+      made += 1
+      return fake.ctx
+    })
+    device.setGain(0.05)
+    expect(made).toBe(0)
+    device.unlock()
+    const master = fake.gains[0]
+    expect(master.value).toBe(0.05)
+    device.setGain(0.3)
+    expect(master.value).toBe(0.3)
+  })
+
+  it('starts at the default master gain', () => {
+    const fake = fakeContext()
+    createAudioDevice(() => fake.ctx).unlock()
+    expect(fake.gains[0].value).toBe(MASTER_GAIN)
   })
 
   it('is harmless without Web Audio or when the context cannot be made', () => {

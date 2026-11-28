@@ -6,7 +6,7 @@ import { DAY_TICKS } from '../../sim/constants.ts'
 import type { StorageLike } from '../persistence.ts'
 import { createStore, newGameState } from '../store.ts'
 import type { Feedback } from '../store.ts'
-import { createSoundController, SOUND_KEY } from './controller.ts'
+import { createSoundController, SOUND_KEY, VOLUME_KEY } from './controller.ts'
 import type { AudioDevice } from './device.ts'
 
 function memory(): StorageLike & { data: Map<string, string> } {
@@ -21,6 +21,7 @@ function memory(): StorageLike & { data: Map<string, string> } {
 
 function setup(storage: StorageLike | null = memory()) {
   const log = { unlocks: 0, plays: 0, suspends: 0 }
+  const gains: number[] = []
   const device: AudioDevice = {
     available: () => true,
     unlock: () => void (log.unlocks += 1),
@@ -29,10 +30,11 @@ function setup(storage: StorageLike | null = memory()) {
       return true
     },
     suspend: () => void (log.suspends += 1),
+    setGain: (value) => void gains.push(value),
   }
   const page = { hidden: false, now: 0 }
   const sound = createSoundController({ storage, device, now: () => page.now, hidden: () => page.hidden })
-  return { sound, log, page }
+  return { sound, log, page, gains }
 }
 
 const sale: Feedback = { type: 'command', events: [{ type: 'served', tick: 1, id: 1, dish: 'fries', price: 500, wait: 1 }] }
@@ -74,6 +76,57 @@ describe('sound controller', () => {
       expect(() => sound.setOn(true)).not.toThrow()
       expect(sound.isOn()).toBe(true)
     }
+  })
+
+  it('starts at Medium and remembers the volume under its own key', () => {
+    const storage = memory()
+    const first = setup(storage)
+    expect(first.sound.volume()).toBe('medium')
+    expect(first.gains).toEqual([0.12])
+    first.sound.setVolume('high')
+    expect(first.gains).toEqual([0.12, 0.3])
+    expect([...storage.data]).toEqual([[VOLUME_KEY, 'high']])
+    const second = setup(storage)
+    expect(second.sound.volume()).toBe('high')
+    expect(second.gains).toEqual([0.3])
+  })
+
+  it('reads an invalid or blocked volume as Medium', () => {
+    const storage = memory()
+    storage.data.set(VOLUME_KEY, 'eleven')
+    expect(setup(storage).sound.volume()).toBe('medium')
+    const throwing: StorageLike = {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+      removeItem: () => undefined,
+    }
+    for (const blocked of [throwing, null]) {
+      const { sound } = setup(blocked)
+      expect(sound.volume()).toBe('medium')
+      expect(() => sound.setVolume('low')).not.toThrow()
+      expect(sound.volume()).toBe('low')
+    }
+  })
+
+  it('previews a changed volume once, only while sound is on, and tells listeners', () => {
+    const { sound, log, page } = setup()
+    let told = 0
+    sound.subscribe(() => void (told += 1))
+    sound.setVolume('low')
+    expect(log.plays).toBe(0)
+    expect(told).toBe(1)
+    sound.setOn(true)
+    page.now = 1000
+    sound.setVolume('high')
+    expect(log.plays).toBe(1)
+    page.now = 2000
+    sound.setVolume('high')
+    expect(log.plays).toBe(1)
+    expect(told).toBe(3)
   })
 
   it('plays nothing while the page is hidden or on reset', () => {

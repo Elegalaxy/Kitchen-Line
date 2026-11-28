@@ -2,7 +2,8 @@
 // - The AudioContext is created only by `unlock()`, which the caller runs from a user gesture
 //   while sound is on. Nothing here creates one earlier.
 // - Missing or broken Web Audio never throws: `play` just returns false.
-// - One quiet master gain; every note fades in and out and is disconnected after it ends.
+// - One quiet master gain (the player's volume level, volume.ts); every note fades in and out and
+//   is disconnected after it ends.
 
 import { debugLog } from '../debug.ts'
 import type { Note } from './cues.ts'
@@ -20,12 +21,15 @@ export type AudioDevice = {
   play(notes: readonly Note[]): boolean
   /** Stop the context's clock (sound switched off). */
   suspend(): void
+  /** Set the master gain, now and for a context created later. Creates nothing. */
+  setGain(value: number): void
 }
 
 export function createAudioDevice(factory: (() => AudioContext) | null): AudioDevice {
   let ctx: AudioContext | null = null
   let master: GainNode | null = null
   let broken = factory === null
+  let level = MASTER_GAIN
   const quiet = (p: Promise<void>): void => {
     p.catch((e: unknown) => debugLog('[ui]', `audio state change refused: ${String(e)}`))
   }
@@ -37,7 +41,7 @@ export function createAudioDevice(factory: (() => AudioContext) | null): AudioDe
         if (ctx === null) {
           ctx = factory()
           master = ctx.createGain()
-          master.gain.value = MASTER_GAIN
+          master.gain.value = level
           master.connect(ctx.destination)
           debugLog('[ui]', 'audio context created')
         }
@@ -80,6 +84,10 @@ export function createAudioDevice(factory: (() => AudioContext) | null): AudioDe
     },
     suspend() {
       if (ctx !== null && ctx.state === 'running') quiet(ctx.suspend())
+    },
+    setGain(value) {
+      level = value
+      if (master !== null) master.gain.value = value
     },
   }
 }

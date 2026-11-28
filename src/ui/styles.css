@@ -1930,6 +1930,36 @@ kbd {
   font-weight: 700;
 }
 
+.menu-group {
+  margin-block: 4px;
+  border-block: 1px solid var(--text-faint);
+}
+
+.menu-label {
+  padding: 8px 12px 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.menu-item-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-item-radio[aria-checked='true'] {
+  font-weight: 700;
+}
+
+.menu-reason {
+  min-height: 1.5em;
+  padding: 0 12px 4px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
 .confirm-modal,
 .save-notice {
   max-width: 440px;
