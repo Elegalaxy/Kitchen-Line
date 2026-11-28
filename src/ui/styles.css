@@ -218,6 +218,93 @@ body {
   }
 }
 
+/* The groups only shape the phone rows; wider bars lay their items out directly. */
+.topbar-group {
+  display: contents;
+}
+
+/* Phones: three rows above the day bar: (1) run, day, money, rating, time; (2) season, trend,
+   phase; (3) the primary action, speed and settings. Texts shorten as on narrow desktops (still
+   read out). Rows wrap only below 360px. */
+@media (max-width: 600px) {
+  .topbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .topbar .compact-hide,
+  .topbar .tight-hide,
+  .topbar .stat-season .stat-label,
+  .topbar .stat-trend .stat-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Containing boxes for the hidden text, so it cannot widen the page. */
+  .topbar .stat,
+  .topbar .seg-btn,
+  .topbar .open-btn {
+    position: relative;
+  }
+
+  /* The hidden labels carried the "pressable" underline; the values carry it here. */
+  .stat-rating .stat-value,
+  .stat-season .stat-value,
+  .stat-trend .stat-value {
+    text-decoration: underline dotted var(--text-muted);
+    text-underline-offset: 3px;
+  }
+
+  /* Tight enough for the widest first row (run 12, day 100, $999,999.99) at 360px. */
+  .topbar-main {
+    column-gap: 6px;
+  }
+
+  .topbar .stat {
+    column-gap: 3px;
+  }
+
+  .topbar .stat dd,
+  .topbar .stat-value {
+    font-size: 1rem;
+  }
+
+  /* The change arrow has its own fixed width, so the value cannot shift the row. */
+  .topbar .stat .rep {
+    min-width: 0;
+  }
+
+  .topbar .stat-btn {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .topbar .phase-badge {
+    margin-left: auto;
+    padding: 0 8px;
+  }
+
+  .topbar .seg-btn {
+    min-width: 44px;
+    padding: 0 8px;
+  }
+
+  .topbar .open-btn {
+    padding: 0 12px;
+  }
+
+  .topbar-controls {
+    gap: 8px;
+  }
+}
+
 /* Speed and settings wrap as one block, so the gear never lands alone on a row. */
 .topbar-controls {
   display: flex;

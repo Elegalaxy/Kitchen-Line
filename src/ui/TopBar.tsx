@@ -3,6 +3,7 @@
 // live region: a reserved row on wide screens, an overlay below the day bar on phones. On narrow
 // desktop windows the season, trend and pause texts shorten (CSS `.compact-hide`, still read out);
 // narrower still (and on phones) self-explanatory labels and "for service" go too (`.tight-hide`).
+// The three `.topbar-group`s are the phone rows; wider screens flow their items as one bar.
 
 import { useCallback, useState } from 'react'
 import { DAY_PHASE_STARTS, DAY_TICKS } from '../sim/constants.ts'
@@ -55,76 +56,82 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
   const repLabel = `Reputation ${rep.text} stars${rep.dir === null ? '' : rep.dir === 'up' ? ', up since day start' : ', down since day start'}`
   return (
     <header className="topbar">
-      {run >= 2 && (
-        <dl className="stat stat-run" title={`Franchise run ${run}`}>
-          <dt>Run</dt>
-          <dd className="num">{run}</dd>
+      <div className="topbar-group topbar-main">
+        {run >= 2 && (
+          <dl className="stat stat-run" title={`Franchise run ${run}`}>
+            <dt>Run</dt>
+            <dd className="num">{run}</dd>
+          </dl>
+        )}
+        <dl className="stat">
+          <dt>Day</dt>
+          <dd className="num">{s.day}</dd>
         </dl>
-      )}
-      <dl className="stat">
-        <dt>Day</dt>
-        <dd className="num">{s.day}</dd>
-      </dl>
-      <dl className="stat">
-        <dt className="tight-hide">Money</dt>
-        <dd className="num money">
-          <Money cents={s.money} />
-        </dd>
-      </dl>
-      <StatDisclosure
-        {...disclosure('rating')}
-        label="Rating"
-        lines={[repLabel]}
-        className="stat-rating"
-        labelClass="tight-hide"
-        valueClass="rep"
-      >
-        <span aria-hidden="true">{rep.text}★</span>
-        <span className="sr-only">{repLabel}</span>
-        <span className={`rep-delta${rep.dir === null ? '' : ` ${rep.dir}`}`} aria-hidden="true">
-          {rep.dir === 'up' ? '▲' : rep.dir === 'down' ? '▼' : ''}
+        <dl className="stat">
+          <dt className="tight-hide">Money</dt>
+          <dd className="num money">
+            <Money cents={s.money} />
+          </dd>
+        </dl>
+        <StatDisclosure
+          {...disclosure('rating')}
+          label="Rating"
+          lines={[repLabel]}
+          className="stat-rating"
+          labelClass="tight-hide"
+          valueClass="rep"
+        >
+          <span aria-hidden="true">{rep.text}★</span>
+          <span className="sr-only">{repLabel}</span>
+          <span className={`rep-delta${rep.dir === null ? '' : ` ${rep.dir}`}`} aria-hidden="true">
+            {rep.dir === 'up' ? '▲' : rep.dir === 'down' ? '▼' : ''}
+          </span>
+        </StatDisclosure>
+        <dl className="stat">
+          <dt className="tight-hide">Time</dt>
+          <dd className="num clock">{clockText(s.dayTick)}</dd>
+        </dl>
+      </div>
+      <div className="topbar-group topbar-today">
+        {season !== null && (
+          <StatDisclosure {...disclosure('season')} label="Season" lines={seasonDetails(season)} className="stat-season">
+            <span aria-hidden="true">{season.emoji}</span> <span className="compact-hide">{season.name}</span> {season.count}
+            <span className="sr-only">: {season.progress}</span>
+          </StatDisclosure>
+        )}
+        {trend !== null && (
+          <StatDisclosure {...disclosure('trend')} label="Trend" lines={trendDetails(trend)} className="stat-trend">
+            <span aria-hidden="true">🔥</span> {trend.name} <span className="compact-hide">{trend.factor}</span>
+            <span className="sr-only">: {trend.text}</span>
+          </StatDisclosure>
+        )}
+        <span className="phase-badge" role="status" aria-label={`Phase: ${phase.word}`}>
+          <span aria-hidden="true">{phase.icon}</span> {phase.word}
         </span>
-      </StatDisclosure>
-      <dl className="stat">
-        <dt className="tight-hide">Time</dt>
-        <dd className="num clock">{clockText(s.dayTick)}</dd>
-      </dl>
-      {season !== null && (
-        <StatDisclosure {...disclosure('season')} label="Season" lines={seasonDetails(season)} className="stat-season">
-          <span aria-hidden="true">{season.emoji}</span> <span className="compact-hide">{season.name}</span> {season.count}
-          <span className="sr-only">: {season.progress}</span>
-        </StatDisclosure>
-      )}
-      {trend !== null && (
-        <StatDisclosure {...disclosure('trend')} label="Trend" lines={trendDetails(trend)} className="stat-trend">
-          <span aria-hidden="true">🔥</span> {trend.name} <span className="compact-hide">{trend.factor}</span>
-          <span className="sr-only">: {trend.text}</span>
-        </StatDisclosure>
-      )}
-      <span className="phase-badge" role="status" aria-label={`Phase: ${phase.word}`}>
-        <span aria-hidden="true">{phase.icon}</span> {phase.word}
-      </span>
-      {s.phase === 'build' && (
-        <button type="button" className="btn-primary open-btn" onClick={() => store.dispatch({ type: 'openService' })}>
-          <span aria-hidden="true">▶</span> Open<span className="tight-hide"> for service</span>
-        </button>
-      )}
-      <div className="topbar-controls">
-        <div className="segmented" role="group" aria-label="Game speed">
-          {SPEEDS.map((sp) => (
-            <button
-              key={sp}
-              type="button"
-              className="seg-btn"
-              aria-pressed={snap.speed === sp}
-              onClick={() => store.setSpeed(sp)}
-            >
-              <span aria-hidden="true">{sp === 0 ? '⏸' : ''}</span>
-              <span className={sp === 0 ? 'compact-hide' : undefined}>{SPEED_LABEL[sp]}</span>
-            </button>
-          ))}
+      </div>
+      <div className="topbar-group topbar-actions">
+        {s.phase === 'build' && (
+          <button type="button" className="btn-primary open-btn" onClick={() => store.dispatch({ type: 'openService' })}>
+            <span aria-hidden="true">▶</span> Open<span className="tight-hide"> for service</span>
+          </button>
+        )}
+        <div className="topbar-controls">
+          <div className="segmented" role="group" aria-label="Game speed">
+            {SPEEDS.map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                className="seg-btn"
+                aria-pressed={snap.speed === sp}
+                onClick={() => store.setSpeed(sp)}
+              >
+                <span aria-hidden="true">{sp === 0 ? '⏸' : ''}</span>
+                <span className={sp === 0 ? 'compact-hide' : undefined}>{SPEED_LABEL[sp]}</span>
+              </button>
+            ))}
+          </div>
+          <SettingsMenu run={run} onNewGame={onNewGame} />
         </div>
-        <SettingsMenu run={run} onNewGame={onNewGame} />
       </div>
       <div className="closing-slot" role="status" aria-live="polite">
         {closing.active && (

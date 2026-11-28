@@ -15,7 +15,8 @@ Rules: one commit per step after `npm run typecheck`, `npm run lint`, `npm test`
 From 1024 to 1259 px, on top of the compact treatment: "Open for service" reads "Open" (full accessible name kept), labels whose value explains itself are visually hidden (Money, Rating, Time; Day only if needed), tighter spacing. One row at 1024 px in build and service with a wide case (run 12, $1,000,000.00, longest dish name in the trend, longest season); if it cannot fit without hiding essential state, report the measurements. 1260 px and up unchanged.
 
 ### Step 2: Shorter phone top bar (up to 600 px)
-- Status: `todo`
+- Status: `verified`
+- Progress: 2026-11-29: three row groups in `TopBar.tsx` (`display: contents` above 600 px). Built-in browser, `?cheat=restaurant`, bar heights at 375 and 360 px: before 257 px (typical build), 245 (typical service), 301 (run 12 wide case build), 249 (wide service); after 170 px in every case, swept over runs 1, 2 and 12, money from $0.05 to compact billions, and the whole service day, with rows of 36, 36 and 46 px and no button under 44 px. 320 px: no sideways scroll; rows wrap (222 to 251 px in build, 170 to 239 px in service, so a long phase word or large money can add a row during service at 320 px only). 768 px keeps the earlier flow.
 
 Target three rows plus the day bar, about 180 px or less at 375 x 667 in the restaurant build phase: (1) Day, Money, Rating, Time; (2) Season, Trend, phase badge; (3) primary action, speed control, settings. Label shortening as in Step 1 where needed; buttons keep 44 px touch targets. Check 360 and 375 px (320 px: no sideways scroll, wrapping allowed), build and service, run 2 or later, large money. Values changing during service must not change the number of rows.
 
