@@ -1,6 +1,6 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, UI audit calls 4 to 14, 2026-11-29)
+- **Last Updated By:** Claude (implementer, top bar and sound volume, 2026-11-29)
 - **Current Goal:** First playable, the content expansion, the chain stage and franchising (with the blueprint library), closing a branch, and sound plus feedback animation are built. No planned roadmap item is left; the next slice is the user's choice.
 - **Recent Changes & Files Touched (all on `origin/main`, plans in `doc/plans/2026-11-23-restaurant-growth.md` and `2026-11-24-*.md`):**
   - Earlier: pantry pause, overnight cleanup, closing-soon cue; restaurant growth (second pass, 4 upgrades, goal 7); trends, pro stations, dish pack, critics, seasons; chain tier (blueprints, branches, chain goals).
@@ -19,9 +19,11 @@
   - UI audit (`doc/plans/2026-11-25-ui-audit.md`): layout and readability fixes at 375 to 1280 px (CSS, small `src/ui` edits); a full franchise-out with real storage was clicked through and reloads correctly.
   - Phone and tablet (audit calls 1-3): touch pans the grid, taps act on release, belt tools pan with two fingers (`src/ui/canvas/touchGesture.ts`, `GridCanvas.tsx`); below 1024 px the page is the only scroller; tablets (600-1023 px) get larger tiles (`styles.css`).
   - Audit calls 4-14 (2026-11-29, UI only, plan Step 5): phone cue overlay and one-row order chips; tutorial folds finished steps; day summary folds idle dishes, sticky footer on phones; franchise confirm rows; season/trend text in Menu tab and tappable stats (`StatDisclosure.tsx`); pantry "Ready" in build (`shownStatus.ts`); compact top bar 1260-1535 px; bin fade kept.
+  - Top bar and volume (2026-11-29, `doc/plans/2026-11-29-bar-and-volume.md`, UI and docs only): one row from 1024 px (126 px high, was 170; widest case needs 956 of 992 px); phones (up to 600 px) have three row groups plus the day bar, 170 px at 360 and 375 (was 245 to 301) (`TopBar.tsx`, `StatDisclosure.tsx`, `styles.css`). Volume Low / Medium / High in the settings menu (`src/ui/sound/volume.ts`, key `kitchen-line.volume.v1`, `SettingsMenu.tsx`).
 - **Known gaps:**
   - Touch behaviour was only simulated with synthetic events; no real device or pen.
   - The scripted player ignores trend and seasonal dishes; some seeds report "soup sold 0 (on the menu)".
   - Not browser-checked: a successful refit and the chain end screen with real branches.
-  - Top bar stays two rows at 1024-1259 px (typical compact bar 1061 px, widest 1219 px).
-- **Exact Next Step:** The UI audit is closed; the user picks the next slice.
+  - At 320 px the top bar rows wrap, so its height can change during service (170 to 239 px); at 360 px the widest first row has 5 px to spare. Widths depend on the system font (measured on Windows).
+  - Volume levels were not checked by ear; the "no sound in this browser" menu state is only unit tested.
+- **Exact Next Step:** The three UI ideas are built; the user picks the next slice.
