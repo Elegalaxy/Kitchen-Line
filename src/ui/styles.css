@@ -262,6 +262,15 @@ body {
     text-underline-offset: 3px;
   }
 
+  /* The trend multiplier fits beside the dish name here, so it stays on screen. */
+  .topbar .stat-trend .compact-hide {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
   /* Tight enough for the widest first row (run 12, day 100, $999,999.99) at 360px. */
   .topbar-main {
     column-gap: 6px;
