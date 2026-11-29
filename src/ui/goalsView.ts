@@ -55,6 +55,11 @@ export function goalStage(state: GameState, defs: Defs): { tier: GoalTier; label
   return { tier: state.tier, label: state.tier }
 }
 
+/** The unfinished goal furthest along (the first of equals), or null when all are done. */
+export function nearestGoal(rows: readonly GoalRow[]): GoalRow | null {
+  return rows.reduce<GoalRow | null>((best, r) => (!r.done && (best === null || r.pct > best.pct) ? r : best), null)
+}
+
 export function goalsLeft(state: GameState, defs: Defs, tier: GoalTier): number {
   return goalsOfTier(defs, tier).filter((g) => !state.goalsDone.includes(g.id)).length
 }

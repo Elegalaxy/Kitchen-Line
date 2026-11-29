@@ -4,10 +4,18 @@
 import { describe, expect, it } from 'vitest'
 import { DEFS } from '../content/index.ts'
 import { createGame } from '../sim/game.ts'
-import { expansionView, goalRows, goalStage, starsFloor, upgradeView, valueText } from './goalsView.ts'
+import { expansionView, goalRows, goalStage, nearestGoal, starsFloor, upgradeView, valueText } from './goalsView.ts'
 import { applyCheat } from './store.ts'
 
 describe('goalsView', () => {
+  it('picks the unfinished goal furthest along, the first of equals', () => {
+    const row = (id: string, pct: number, done = false) => ({ id, label: id, done, pct, text: '', note: null })
+    expect(nearestGoal([row('a', 10), row('b', 80), row('c', 80), row('d', 100, true)])?.id).toBe('b')
+    expect(nearestGoal([row('a', 0), row('b', 0)])?.id).toBe('a')
+    expect(nearestGoal([row('a', 100, true)])).toBeNull()
+    expect(nearestGoal([])).toBeNull()
+  })
+
   it('formats values per unit and cuts stars instead of rounding', () => {
     expect(valueText('count', 63)).toBe('63')
     expect(valueText('cents', 12000)).toBe('$120.00')

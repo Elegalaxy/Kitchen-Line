@@ -2879,8 +2879,10 @@ kbd {
   }
 }
 
-/* The goals title is plain text, and a fold button only on phones. */
-.goal-toggle {
+/* The goals title is plain text, and a fold button only on phones, where the folded panel also
+   shows the closest unfinished goal. */
+.goal-toggle,
+.goal-next {
   display: none;
 }
 
@@ -2926,6 +2928,29 @@ kbd {
 
   .goal-tracker.foldable.open {
     padding-bottom: 8px;
+  }
+
+  .goal-next {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    margin: 0;
+    padding-bottom: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .goal-next-label {
+    position: relative;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .goal-next-count {
+    color: var(--text);
+  }
+
+  .goal-next .goal-bar {
+    grid-column: 1 / -1;
   }
 }
 
