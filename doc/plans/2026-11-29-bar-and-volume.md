@@ -39,3 +39,17 @@ Settings menu: Volume Low / Medium / High as `menuitemradio` items (`aria-checke
 ### Step 6: Goals folded on phones
 - Status: `verified`
 - Progress: 2026-11-29: up to 600 px the goals panel starts as its title, count and a Show button (46 px, was 186 px at 375), so the grid starts 140 px higher; wider screens unchanged. Deviation from the earlier cue design: the closing / critic cue, which lay over the goals, is now pinned to the bottom of the screen (with extra page padding and the toast above it), because it would have covered the new button and the orders. Checked at 375 and 320 px; the closing cue was checked with injected markup, not by playing to closing time.
+
+## Follow-up 2 (approved by the user 2026-11-29, "implement the 3 new ideas")
+
+### Step 7: Goals panel choice remembered
+- Status: `verified`
+- Progress: 2026-11-29: `src/ui/goalsFold.ts`, key `kitchen-line.goals-open.v1` (per browser, folded by default, blocked storage tolerated), unit tests. Built-in browser at 375 px: opening stores it and it is still open after a reload.
+
+### Step 8: Closest goal on the folded panel
+- Status: `verified`
+- Progress: 2026-11-29: up to 600 px the folded panel shows the unfinished goal with the highest percent (first of equals), its progress text and bar; panel 83 px (was 46). On a new game this is the reputation goal (3.0 of 4.0 stars reads as 75%).
+
+### Step 9: Shorter tutorial card on phones
+- Status: `verified`
+- Progress: 2026-11-29: up to 600 px finished and later steps sit behind one "All steps" button beside "Hide hints". At 375 x 667 the first step's card is 232 px (before: 465 px of content scrolling in 300 px) and the grid starts at 631 px (699 with the new goal line and the old card). 320 px: no sideways scroll. 800 and 1280 px unchanged.
