@@ -2153,9 +2153,15 @@ kbd {
   margin-bottom: 8px;
 }
 
+.tut-footer {
+  display: flex;
+  gap: 8px;
+}
+
 .tut-toggle {
-  width: 100%;
+  flex: 1;
   align-items: center;
+  text-align: center;
 }
 
 .tut-toggle[aria-pressed='true'] {
@@ -2163,6 +2169,28 @@ kbd {
   border-color: var(--text-faint);
   color: var(--text);
   font-weight: 400;
+}
+
+/* The one button for all steps is offered only on phones. */
+.tut-all-toggle {
+  display: none;
+}
+
+/* Phones: the card is the current step, its hint and button, and one row of two buttons. */
+@media (max-width: 600px) {
+  .btn.tut-all-toggle {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-quiet.tut-done-toggle,
+  .tutorial:not(.show-all) .tut-next {
+    display: none;
+  }
 }
 
 .tile-info {

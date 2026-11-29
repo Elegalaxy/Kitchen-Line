@@ -2,7 +2,8 @@
 // on this machine so it does not return. The current step is highlighted and gets its hint
 // plus one button (pick a tool, open service, open the Menu tab, or select a building).
 // Finished steps fold into one line (a disclosure) and the later steps come after the button,
-// so the current hint and its button stay visible in a short card.
+// so the current hint and its button stay visible in a short card. On phones the finished and
+// the later steps both sit behind one "All steps" button beside "Hide hints" (CSS).
 // "Hide hints" toggles the ghost tiles. Progress comes from tutorial.ts.
 
 import { useEffect, useState } from 'react'
@@ -37,6 +38,7 @@ export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapsh
   const { store } = ctx
   const view = tutorialView(snap.state)
   const [showDone, setShowDone] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     if (view.open || ui.guideDone) return
     writeTutorialDone(getBrowserStorage())
@@ -59,6 +61,7 @@ export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapsh
   }, [ui.guideDone, view, snap.state, store, ctx])
   if (ui.guideDone || !view.open) return null
   const { done, current, upcoming, doneLabel } = tutorialSections(view)
+  const doneOpen = showDone || showAll
   const coach = view.coach
   const tool = coach?.kind === 'tool' ? coach.tool : undefined
   const toolName = tool === undefined ? '' : tool === 'remove' ? 'Sell' : store.defs.buildings[tool].name
@@ -68,7 +71,7 @@ export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapsh
   const menuReason = snap.state.phase === 'build' ? null : 'The menu is locked during service'
 
   return (
-    <section className="panel tutorial" aria-label="Getting started">
+    <section className={`panel tutorial${showAll ? ' show-all' : ''}`} aria-label="Getting started">
       <h2 className="panel-title goal-title">
         <span>Getting started</span>
         <span className="num goal-total">
@@ -79,18 +82,21 @@ export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapsh
         <button
           type="button"
           className="btn-quiet tut-done-toggle"
-          aria-expanded={showDone}
-          aria-controls={showDone ? 'tut-done-list' : undefined}
-          onClick={() => setShowDone((o) => !o)}
+          aria-expanded={doneOpen}
+          aria-controls={doneOpen ? 'tut-done-list' : undefined}
+          onClick={() => {
+            setShowDone(!doneOpen)
+            setShowAll(false)
+          }}
         >
           <span aria-hidden="true">✓</span>
           <span className="num">{doneLabel}</span>
           <span className="tut-chevron" aria-hidden="true">
-            {showDone ? '▾' : '▸'}
+            {doneOpen ? '▾' : '▸'}
           </span>
         </button>
       )}
-      {showDone && done.length > 0 && (
+      {doneOpen && done.length > 0 && (
         <ol id="tut-done-list" className="tut-list" aria-label="Finished steps">
           {done.map((s) => (
             <Step key={s.id} step={s} isCurrent={false} />
@@ -149,20 +155,37 @@ export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapsh
       {coach?.kind === 'open' && openReason !== null && <p className="goal-reason">⚠ {openReason}</p>}
       {coach?.kind === 'menu' && menuReason !== null && <p className="goal-reason">⚠ {menuReason}</p>}
       {upcoming.length > 0 && (
-        <ol className="tut-list" aria-label="Next steps">
+        <ol id="tut-next-list" className="tut-list tut-next" aria-label="Next steps">
           {upcoming.map((s) => (
             <Step key={s.id} step={s} isCurrent={false} />
           ))}
         </ol>
       )}
-      <button
-        type="button"
-        className="btn tut-toggle"
-        aria-pressed={ui.hintsHidden}
-        onClick={() => ctx.ui.set({ hintsHidden: !ui.hintsHidden })}
-      >
-        {ui.hintsHidden ? 'Show hints on the grid' : 'Hide hints'}
-      </button>
+      <div className="tut-footer">
+        {/* Phones only (CSS). */}
+        {done.length + upcoming.length > 0 && (
+          <button
+            type="button"
+            className="btn tut-all-toggle"
+            aria-expanded={showAll}
+            aria-controls={upcoming.length > 0 ? 'tut-next-list' : undefined}
+            onClick={() => {
+              setShowAll(!showAll)
+              setShowDone(false)
+            }}
+          >
+            {showAll ? 'Fewer steps' : 'All steps'} <span aria-hidden="true">{showAll ? '▴' : '▾'}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn tut-toggle"
+          aria-pressed={ui.hintsHidden}
+          onClick={() => ctx.ui.set({ hintsHidden: !ui.hintsHidden })}
+        >
+          {ui.hintsHidden ? 'Show hints on the grid' : 'Hide hints'}
+        </button>
+      </div>
     </section>
   )
 }
