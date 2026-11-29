@@ -2879,6 +2879,56 @@ kbd {
   }
 }
 
+/* The goals title is plain text, and a fold button only on phones. */
+.goal-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .goal-tracker.foldable .goal-title-text {
+    display: none;
+  }
+
+  .goal-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+
+  .goal-toggle-word {
+    color: var(--info);
+    text-transform: none;
+  }
+
+  .goal-tracker.foldable {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .goal-tracker.foldable .panel-title {
+    margin-bottom: 0;
+  }
+
+  .goal-tracker.foldable:not(.open) .goal-tracker-list {
+    display: none;
+  }
+
+  .goal-tracker.foldable.open {
+    padding-bottom: 8px;
+  }
+}
+
 /* Touch: the two controls that are smaller on desktop get the full 44px hit target. */
 @media (max-width: 600px), (pointer: coarse) {
   .btn-quiet.recipe-btn,
@@ -2897,28 +2947,41 @@ kbd {
   display: none;
 }
 
-/* Phones: no reserved row. The slot takes no height and its cue lies over the content below the
-   day bar (read-only goals), so nothing shifts when it appears and the speed buttons and the grid
-   tools stay free. The slot stays mounted, so the live region still announces the cue. */
+/* Phones: no reserved row. The slot takes no height and its cue is pinned to the bottom of the
+   screen, so nothing shifts when it appears, it is seen wherever the page is scrolled, and the top
+   bar, goals and orders stay free. The page gains room below its last control while a cue shows.
+   The slot stays mounted, so the live region still announces the cue. */
 @media (max-width: 600px) {
   .closing-slot {
     order: 1;
-    position: relative;
-    z-index: 5;
     height: 0;
     min-height: 0;
     /* Cancels the top bar's row gap. */
     margin-top: -8px;
-    align-items: flex-start;
   }
 
   .closing-slot > div {
-    position: absolute;
-    top: 4px;
-    left: 0;
-    right: 0;
+    position: fixed;
+    z-index: 5;
+    bottom: 8px;
+    left: 16px;
+    right: 16px;
+    width: auto;
     background: var(--surface-raised);
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+  }
+
+  html:has(.closing-slot > div:not(.cue-hidden)) {
+    scroll-padding-bottom: 160px;
+  }
+
+  .app:has(.closing-slot > div:not(.cue-hidden)) {
+    padding-bottom: 160px;
+  }
+
+  /* A toast sits above the cue instead of on it. */
+  .app:has(.closing-slot > div:not(.cue-hidden)) .toast-host {
+    bottom: 160px;
   }
 
   .closing-slot > .critic-cue {

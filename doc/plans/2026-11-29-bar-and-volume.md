@@ -25,3 +25,17 @@ Target three rows plus the day bar, about 180 px or less at 375 x 667 in the res
 - Progress: 2026-11-29: `src/ui/sound/volume.ts` (levels 0.05 / 0.12 / 0.3, parsing, disabled reason), `setGain` on the device, `setVolume` on the controller (preview: the purchase cue, through the throttle), radio items in the settings menu; unit tests. Clip bound: 3 voices x peak 0.8 x 0.3 = 0.72. Built-in browser at 375 x 667: off shows the three items disabled with "Turn Sound on first" and arrows skip them; keyboard on, High and Low set the master gain to 0.3 and 0.05, the preview started two oscillators, the menu stayed open, the value was stored and read after a reload; menu 190 x 292 px, inside the screen at 375 and 320 px, same height on and off. The "not available" state was only unit tested.
 
 Settings menu: Volume Low / Medium / High as `menuitemradio` items (`aria-checked`, not colour alone), reachable with the arrow keys, disabled with a visible reason while sound is off or unavailable. Medium is the current master gain 0.12 (default), Low about 0.05, High about 0.3 (note peaks times 3 voices must not clip). Stored per browser under `kitchen-line.volume.v1` (invalid or blocked storage reads as Medium), not in the save or the meta. A change applies at once and plays one existing cue as a preview; the menu stays open and fits on screen at 375 x 667. Unit tests for controller and device; GAME_DESIGN section 10 (sound text only).
+
+## Follow-up (approved by the user 2026-11-29, "implement the 3 new ideas")
+
+### Step 4: Trend multiplier on phones
+- Status: `verified`
+- Progress: 2026-11-29: up to 600 px the multiplier shows beside the dish name. At 360 px with "Fish and chips" (text edited in the DOM) the second row stays one line (302 of 328 px used in the build phase); bar 170 px.
+
+### Step 5: Tile line wraps on tablets and narrow desktops
+- Status: `verified`
+- Progress: 2026-11-29: from 601 to 1535 px the line under the grid wraps in two reserved lines. At 1024 x 768 normal texts fit; a station holding three items still ends in "…" (full text in the tooltip and for screen readers). Cost: the 8 x 6 grid at 1024 x 768 is about one text line shorter. Three lines were tried and rejected because they shrank the grid further.
+
+### Step 6: Goals folded on phones
+- Status: `verified`
+- Progress: 2026-11-29: up to 600 px the goals panel starts as its title, count and a Show button (46 px, was 186 px at 375), so the grid starts 140 px higher; wider screens unchanged. Deviation from the earlier cue design: the closing / critic cue, which lay over the goals, is now pinned to the bottom of the screen (with extra page padding and the toast above it), because it would have covered the new button and the orders. Checked at 375 and 320 px; the closing cue was checked with injected markup, not by playing to closing time.

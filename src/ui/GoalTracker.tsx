@@ -2,26 +2,46 @@
 // a count and a bar each, so progress is visible while building. A done goal shows a check
 // mark and "Done" colour plus text. Read-only; the full list, the upgrade and the expansion
 // live in the Goals tab. Once every goal of the tier is done it shrinks to one line.
+// On phones it starts folded to its title and count, so the grid sits higher; the title button
+// shows the chips.
 
+import { useState } from 'react'
 import { goalRows, goalStage } from './goalsView.ts'
 import type { Snapshot } from './store.ts'
 import type { Defs } from '../sim/types.ts'
 
 export default function GoalTracker({ snap, defs }: { snap: Snapshot; defs: Defs }) {
+  const [open, setOpen] = useState(false)
   const state = snap.state
   const stage = goalStage(state, defs)
   const rows = goalRows(state, defs, stage.tier)
   if (rows.length === 0) return null
   const left = rows.filter((r) => !r.done).length
+  const title = (
+    <>
+      {stage.tier === 'chain' ? 'Chain goals' : 'Goals'} <span className="num goal-tracker-count">{rows.length - left} / {rows.length}</span>
+    </>
+  )
+  // Nothing to fold once every goal is done: the panel is already one line.
+  const foldable = left > 0
   return (
-    <section className="panel goal-tracker" aria-label="Goals">
+    <section className={`panel goal-tracker${foldable ? ' foldable' : ''}${open ? ' open' : ''}`} aria-label="Goals">
       <h2 className="panel-title">
-        {stage.tier === 'chain' ? 'Chain goals' : 'Goals'} <span className="num goal-tracker-count">{rows.length - left} / {rows.length}</span>
+        <span className="goal-title-text">{title}</span>
+        {/* Phones only (CSS); each of the two titles is hidden where the other shows. */}
+        {foldable && (
+          <button type="button" className="goal-toggle" aria-expanded={open} aria-controls="goal-tracker-list" onClick={() => setOpen((o) => !o)}>
+            <span>{title}</span>
+            <span className="goal-toggle-word" aria-hidden="true">
+              {open ? 'Hide ▴' : 'Show ▾'}
+            </span>
+          </button>
+        )}
       </h2>
       {left === 0 ? (
         <p className="goal-tracker-done">✓ All {stage.label} goals done</p>
       ) : (
-        <ul className="goal-tracker-list">
+        <ul id="goal-tracker-list" className="goal-tracker-list">
           {rows.map((r) => (
             <li key={r.id} className={`goal-chip${r.done ? ' done' : ''}`} title={`${r.label}: ${r.text}`}>
               <span className="goal-chip-head">
