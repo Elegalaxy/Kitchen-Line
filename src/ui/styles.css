@@ -2864,6 +2864,21 @@ kbd {
   }
 }
 
+/* Tablets and narrow desktops: the tile line wraps too, in two reserved lines (not three, which
+   would shrink the grid). Only a station holding several items runs longer; it ends in "…" and
+   the full text stays in the tooltip and for screen readers. */
+@media (min-width: 601px) and (max-width: 1535px) {
+  .tile-info {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    height: 2.8em;
+    line-height: 1.4;
+    white-space: normal;
+  }
+}
+
 /* Touch: the two controls that are smaller on desktop get the full 44px hit target. */
 @media (max-width: 600px), (pointer: coarse) {
   .btn-quiet.recipe-btn,
