@@ -2446,8 +2446,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* Narrow screens: ten slots fit one row (about 31px a chip at 375px). The chips are read-only, so
-   no touch target is needed; the alarm icon and the seconds still carry patience without colour. */
 @media (max-width: 600px) {
   /* No customers can wait outside service. */
   .orders-closed .orders-list {
@@ -2455,6 +2453,8 @@ kbd {
   }
 }
 
+/* Narrow screens: ten slots fit one row (about 31px a chip at 375px). The chips are read-only, so
+   no touch target is needed; the alarm icon and the seconds still carry patience without colour. */
 @media (max-width: 620px) {
   .orders-list {
     grid-template-columns: repeat(var(--order-cols, 10), minmax(0, 52px));
