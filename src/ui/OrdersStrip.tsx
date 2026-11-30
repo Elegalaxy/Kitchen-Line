@@ -4,7 +4,8 @@
 // green from 50%, yellow from 25 to 50% and red below 25%, and under 25% the chip also
 // shows an alarm icon (colour is never the only cue). On narrow screens the chips shrink so ten
 // slots fit one row, and the critic tag keeps only its star. Phones show no slots outside service,
-// so the grid sits higher while building. Read-only: nothing here is clickable.
+// so the grid sits higher while building; during service they drop the note line from view, which
+// keeps the shift at opening small and the height fixed all day. Read-only: nothing here is clickable.
 
 import type { CSSProperties } from 'react'
 import type { Customer, Defs, GameState } from '../sim/types.ts'

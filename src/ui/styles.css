@@ -2451,6 +2451,17 @@ kbd {
   .orders-closed .orders-list {
     display: none;
   }
+
+  /* In service the slots take the note's place (the count in the title says the same). */
+  .orders:not(.orders-closed) .orders-empty {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Narrow screens: ten slots fit one row (about 31px a chip at 375px). The chips are read-only, so
