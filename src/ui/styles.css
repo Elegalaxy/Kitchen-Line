@@ -3004,7 +3004,8 @@ kbd {
 
 /* Closing and shortening a cue only happen where it covers content (phones). */
 .btn-quiet.cue-dismiss,
-.cue-short {
+.cue-short,
+.cue-expand {
   display: none;
 }
 
@@ -3075,6 +3076,44 @@ kbd {
   /* The toast drops to just above the shorter cue. */
   .app:has(.closing-slot > .cue-compact:not(.cue-hidden)) .toast-host {
     bottom: 76px;
+  }
+
+  /* A clear button over the notice text switches between the short and the full form. The
+     dotted underline marks it as tappable, as on the top bar stats. */
+  .closing-text {
+    position: relative;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+
+  .critic-cue .critic-text,
+  .critic-cue .cue-short {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+
+  .cue-expand {
+    position: absolute;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .cue-expand:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  .critic-cue > .cue-expand {
+    inset: 0 56px 0 0;
+  }
+
+  /* At least 44 px tall around one line of text. */
+  .closing-text > .cue-expand {
+    inset: -13px -4px;
   }
 
   .closing-slot > .cue-hidden {

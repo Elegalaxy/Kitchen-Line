@@ -1,7 +1,8 @@
 // Top bar: day, money, reputation (4.2★ with a change arrow since the day started), clock, phase badge, day bar, the "Open for service" button (build
 // phase only) and the speed segmented control (pause / 1x / 2x / 4x). The closing and critic cues share a
 // live region: a reserved row on wide screens; on phones they are pinned to the bottom of the screen
-// and shrink to a short form after a few seconds (full text still read out). On narrow
+// and shrink to a short form after a few seconds; a tap on the text switches between the two (the
+// full text is always read out). On narrow
 // desktop windows the season, trend and pause texts shorten (CSS `.compact-hide`, still read out);
 // narrower still (and on phones) self-explanatory labels and "for service" go too (`.tight-hide`).
 // The three `.topbar-group`s are the phone rows; wider screens flow their items as one bar.
@@ -46,8 +47,8 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
   // Phones only (CSS): the cue covers content, so the critic notice can be closed and both cues shrink.
   const [hiddenCue, setHiddenCue] = useState<string | null>(null)
   const criticKey = critic === null ? null : criticCueKey(s.day, critic)
-  const closingShrunk = useShrunk(closing.active ? `closing:${s.day}` : null)
-  const criticShrunk = useShrunk(closing.active ? null : criticKey)
+  const closingCue = useShrunk(closing.active ? `closing:${s.day}` : null)
+  const criticSize = useShrunk(closing.active ? null : criticKey)
   const [closingHead, closingDetail] = closing.text.split(': ')
   // Stat details: one open at a time.
   const [openStat, setOpenStat] = useState<string | null>(null)
@@ -140,10 +141,12 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
       </div>
       <div className="closing-slot" role="status" aria-live="polite">
         {closing.active && (
-          <div className={`closing-cue${closingShrunk ? ' cue-compact' : ''}`}>
+          <div className={`closing-cue${closingCue.shrunk ? ' cue-compact' : ''}`}>
             <span className="closing-text">
               <span aria-hidden="true">⚠</span> {closingHead}
               <span className="cue-detail">: {closingDetail}</span> <span className="num">({closing.secondsLeft} s)</span>
+              {/* Phones only (CSS): covers the text. */}
+              <button type="button" className="cue-expand" aria-label="Full notice" aria-expanded={!closingCue.shrunk} onClick={closingCue.toggle} />
             </span>
             {closing.showPauseButton && (
               <button type="button" className="btn-closing" onClick={() => togglePantriesAction(ctx)}>
@@ -158,7 +161,7 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
           </div>
         )}
         {!closing.active && critic !== null && (
-          <div className={`critic-cue critic-${critic.kind}${criticShrunk ? ' cue-compact' : ''}${hiddenCue === criticKey ? ' cue-hidden' : ''}`}>
+          <div className={`critic-cue critic-${critic.kind}${criticSize.shrunk ? ' cue-compact' : ''}${hiddenCue === criticKey ? ' cue-hidden' : ''}`}>
             <span className="critic-badge">
               <span aria-hidden="true">★</span> CRITIC
             </span>
@@ -167,6 +170,8 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
             <span className="cue-short" aria-hidden="true">
               {criticShortText(critic)}
             </span>
+            {/* Phones only (CSS): covers the badge and text. */}
+            <button type="button" className="cue-expand" aria-label="Full notice" aria-expanded={!criticSize.shrunk} onClick={criticSize.toggle} />
             <button
               type="button"
               className="btn-quiet cue-dismiss"
