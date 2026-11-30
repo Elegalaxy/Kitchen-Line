@@ -3,7 +3,7 @@ import { DEFS } from '../content/index.ts'
 import { criticArrivalTick, criticDay } from '../sim/critic.ts'
 import { createGame } from '../sim/game.ts'
 import type { GameState } from '../sim/types.ts'
-import { criticBadge, criticCueKey, criticNotice, criticSummary } from './criticView.ts'
+import { criticBadge, criticCueKey, criticNotice, criticShortText, criticSummary } from './criticView.ts'
 
 function criticDayOf(): number {
   for (let d = 2; d < 200; d += 1) if (criticDay('demo', d)) return d
@@ -16,6 +16,16 @@ function restaurant(day: number): GameState {
   s.day = day
   return s
 }
+
+describe('criticShortText', () => {
+  it('keeps a few words to follow the CRITIC badge', () => {
+    const short = (text: string) => criticShortText({ kind: 'today', text })
+    expect(short('A critic visits tomorrow: their rating counts 10x.')).toBe('visits tomorrow')
+    expect(short('The critic is waiting for Fries: their rating counts 10x.')).toBe('wants Fries')
+    expect(short('A critic visits today in the dinner rush: their rating counts 10x.')).toBe('visits today')
+    expect(short('The critic gave 4 stars.')).toBe('gave 4 stars.')
+  })
+})
 
 describe('criticNotice', () => {
   const day = criticDayOf()

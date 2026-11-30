@@ -1,6 +1,7 @@
 // Top bar: day, money, reputation (4.2★ with a change arrow since the day started), clock, phase badge, day bar, the "Open for service" button (build
 // phase only) and the speed segmented control (pause / 1x / 2x / 4x). The closing and critic cues share a
-// live region: a reserved row on wide screens, an overlay below the day bar on phones. On narrow
+// live region: a reserved row on wide screens; on phones they are pinned to the bottom of the screen
+// and shrink to a short form after a few seconds (full text still read out). On narrow
 // desktop windows the season, trend and pause texts shorten (CSS `.compact-hide`, still read out);
 // narrower still (and on phones) self-explanatory labels and "for service" go too (`.tight-hide`).
 // The three `.topbar-group`s are the phone rows; wider screens flow their items as one bar.
@@ -16,10 +17,11 @@ import Money from './Money.tsx'
 import SettingsMenu from './SettingsMenu.tsx'
 import { SPEEDS } from './store.ts'
 import type { GameStore, Snapshot, Speed } from './store.ts'
-import { criticCueKey, criticNotice } from './criticView.ts'
+import { criticCueKey, criticNotice, criticShortText } from './criticView.ts'
 import { seasonDetails, seasonView } from './seasonView.ts'
 import StatDisclosure from './StatDisclosure.tsx'
 import { trendDetails, trendView } from './trendView.ts'
+import { useShrunk } from './useShrunk.ts'
 
 const SPEED_LABEL: Record<Speed, string> = { 0: 'Pause', 1: '1×', 2: '2×', 4: '4×' }
 
@@ -41,9 +43,12 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
   const trend = trendView(s, ctx.store.defs)
   const season = seasonView(s, ctx.store.defs)
   const critic = criticNotice(s, ctx.store.defs)
-  // Phones only (CSS): the cue lies over the content below the day bar, so the critic notice can be closed.
+  // Phones only (CSS): the cue covers content, so the critic notice can be closed and both cues shrink.
   const [hiddenCue, setHiddenCue] = useState<string | null>(null)
   const criticKey = critic === null ? null : criticCueKey(s.day, critic)
+  const closingShrunk = useShrunk(closing.active ? `closing:${s.day}` : null)
+  const criticShrunk = useShrunk(closing.active ? null : criticKey)
+  const [closingHead, closingDetail] = closing.text.split(': ')
   // Stat details: one open at a time.
   const [openStat, setOpenStat] = useState<string | null>(null)
   const closeStat = useCallback(() => setOpenStat(null), [])
@@ -135,9 +140,10 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
       </div>
       <div className="closing-slot" role="status" aria-live="polite">
         {closing.active && (
-          <div className="closing-cue">
+          <div className={`closing-cue${closingShrunk ? ' cue-compact' : ''}`}>
             <span className="closing-text">
-              <span aria-hidden="true">⚠</span> {closing.text} <span className="num">({closing.secondsLeft} s)</span>
+              <span aria-hidden="true">⚠</span> {closingHead}
+              <span className="cue-detail">: {closingDetail}</span> <span className="num">({closing.secondsLeft} s)</span>
             </span>
             {closing.showPauseButton && (
               <button type="button" className="btn-closing" onClick={() => togglePantriesAction(ctx)}>
@@ -152,11 +158,15 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
           </div>
         )}
         {!closing.active && critic !== null && (
-          <div className={`critic-cue critic-${critic.kind}${hiddenCue === criticKey ? ' cue-hidden' : ''}`}>
+          <div className={`critic-cue critic-${critic.kind}${criticShrunk ? ' cue-compact' : ''}${hiddenCue === criticKey ? ' cue-hidden' : ''}`}>
             <span className="critic-badge">
               <span aria-hidden="true">★</span> CRITIC
             </span>
-            <span className="critic-text">{critic.text}</span>
+            <span className="critic-text cue-detail">{critic.text}</span>
+            {/* Phones only (CSS), once shrunk. */}
+            <span className="cue-short" aria-hidden="true">
+              {criticShortText(critic)}
+            </span>
             <button
               type="button"
               className="btn-quiet cue-dismiss"

@@ -3002,8 +3002,9 @@ kbd {
   }
 }
 
-/* Closing the cue is only offered where it covers content (phones). */
-.btn-quiet.cue-dismiss {
+/* Closing and shortening a cue only happen where it covers content (phones). */
+.btn-quiet.cue-dismiss,
+.cue-short {
   display: none;
 }
 
@@ -3047,6 +3048,33 @@ kbd {
   .closing-slot > .critic-cue {
     min-height: 52px;
     padding-right: 56px;
+  }
+
+  /* After a few seconds: the short form only. The full text stays for screen readers. */
+  .closing-slot > .cue-compact .cue-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .closing-slot > .cue-compact .cue-short {
+    display: inline;
+  }
+
+  /* Tight enough for the warning and its button to share one line at 360 px. */
+  .closing-slot > .closing-cue.cue-compact {
+    justify-content: space-between;
+    gap: 4px 8px;
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
+
+  /* The toast drops to just above the shorter cue. */
+  .app:has(.closing-slot > .cue-compact:not(.cue-hidden)) .toast-host {
+    bottom: 76px;
   }
 
   .closing-slot > .cue-hidden {

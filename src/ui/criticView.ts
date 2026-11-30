@@ -39,6 +39,15 @@ export function criticNotice(state: GameState, defs: Defs): CriticNotice | null 
   return isCriticDay(state, state.day + 1) ? { kind: 'tomorrow', text: `A critic visits tomorrow: ${weight}.` } : null
 }
 
+/** A few words to follow the "CRITIC" badge, for the shrunk cue on phones (one line at 360 px). */
+export function criticShortText(notice: CriticNotice): string {
+  return notice.text
+    .split(':')[0]
+    .replace(/^(The|A) critic /, '')
+    .replace(' in the dinner rush', '')
+    .replace(/^is waiting for /, 'wants ')
+}
+
 /** Identifies one notice on one day: a closed cue stays closed until the day or the message changes. */
 export function criticCueKey(day: number, notice: CriticNotice): string {
   return `${day}:${notice.kind}:${notice.text}`
