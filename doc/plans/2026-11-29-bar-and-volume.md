@@ -67,3 +67,17 @@ Settings menu: Volume Low / Medium / High as `menuitemradio` items (`aria-checke
 ### Step 12: Notices shrink on phones
 - Status: `verified`
 - Progress: 2026-12-01: after 6 s (`useShrunk.ts`) the critic notice shows "CRITIC visits today" (one line, 52 px) and the closing notice "Closing soon (n s)" beside its button (54 px at 360, was 83; two rows at 320). The full text stays in the accessibility tree; wider screens unchanged. Built-in browser at 320, 360 and 1280 px.
+
+## Follow-up 4 (approved by the user 2026-12-01, "go with ideas")
+
+### Step 13: Tap a notice to show its full text
+- Status: `verified`
+- Progress: 2026-12-01: a clear button over the notice text (phones only, dotted underline, `aria-expanded`) switches between short and full; after a tap the choice stays until the notice changes. Built-in browser at 375 px: critic notice 52 px short, 70 px full; the close button is still reachable. The closing notice's button was not tapped in the browser.
+
+### Step 14: Smaller shift when service opens
+- Status: `verified`
+- Progress: 2026-12-01: the earlier idea offered two designs, neither of which removes the shift without giving back the space; chosen instead: during service the note line is visually hidden on phones, so the strip grows by 29 px at opening (46 to 75) instead of about 56, and keeps one height all service.
+
+### Step 15: Tutorial below the grid while placing
+- Status: `verified`
+- Progress: 2026-12-01: up to 600 px, with a build tool selected the card moves below the grid (CSS `order`; DOM and focus order unchanged). At 375 x 667 the grid top goes from about 583 to 340 px and a tile can be clicked without scrolling.

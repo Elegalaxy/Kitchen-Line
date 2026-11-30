@@ -23,6 +23,7 @@
   - Phone polish (2026-11-29, plan Steps 4-6): phones show the trend multiplier; the tile line under the grid wraps in two lines from 601 to 1535 px; on phones the goals panel starts folded (`GoalTracker.tsx`) and the closing / critic cue is pinned to the bottom of the screen (replaces the overlay below the day bar).
   - Phone goals and tutorial (2026-11-29, plan Steps 7-9): the goals open choice is remembered (`goalsFold.ts`, key `kitchen-line.goals-open.v1`); the folded panel shows the closest goal; the tutorial card keeps other steps behind "All steps".
   - Phone follow-up 3 (2026-12-01, plan Steps 10-12): closest goal ranks by progress made; empty order slots hidden outside service; critic and closing notices shrink after 6 s.
+  - Phone follow-up 4 (2026-12-01, plan Steps 13-15): tap a notice for its full text; smaller shift at opening; the tutorial card sits below the grid while a tool is selected.
 - **Known gaps:**
   - Touch behaviour was only simulated with synthetic events; no real device or pen.
   - The scripted player ignores trend and seasonal dishes; some seeds report "soup sold 0 (on the menu)".
