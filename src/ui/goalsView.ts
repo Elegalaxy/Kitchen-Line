@@ -3,7 +3,7 @@
 // reason. Reasons come from the sim's own checks (upgradeProblem, expansionProblem), so the
 // buttons and the commands can never disagree.
 
-import { UPGRADE_COST } from '../sim/constants.ts'
+import { INITIAL_RATING_VALUE, UPGRADE_COST } from '../sim/constants.ts'
 import { expansionProblem, goalsOfTier, nextExpansion, upgradeProblem } from '../sim/goals.ts'
 import type { Defs, ExpansionDef, GameState, GoalTier, GoalUnit, RejectReason } from '../sim/types.ts'
 import { formatMoney, reasonText } from './format.ts'
@@ -28,7 +28,15 @@ export type GoalRow = {
   text: string
   /** 0 to 100. */
   pct: number
+  /** 0 to 100, counted from where a new game starts (a rating starts above zero, GAME_DESIGN 7). */
+  gain: number
   note: string | null
+}
+
+/** Whole percent of the way from `start` to `target`, 0 to 100. */
+function gainFrom(start: number, current: number, target: number): number {
+  if (target <= start) return 100
+  return Math.max(0, Math.min(100, Math.floor(((current - start) / (target - start)) * 100 + 1e-9)))
 }
 
 /** Rows for the goals of `tier`. `done` is the recorded state (a goal once done stays done). */
@@ -44,6 +52,7 @@ export function goalRows(state: GameState, defs: Defs, tier: GoalTier): GoalRow[
       done,
       text: `${valueText(g.unit, current)} / ${valueText(g.unit, p.target)}`,
       pct,
+      gain: g.unit === 'stars' && !done ? gainFrom(INITIAL_RATING_VALUE, current, p.target) : pct,
       note: p.note ?? null,
     }
   })
@@ -55,9 +64,9 @@ export function goalStage(state: GameState, defs: Defs): { tier: GoalTier; label
   return { tier: state.tier, label: state.tier }
 }
 
-/** The unfinished goal furthest along (the first of equals), or null when all are done. */
+/** The unfinished goal with the most progress made (the first of equals), or null when all are done. */
 export function nearestGoal(rows: readonly GoalRow[]): GoalRow | null {
-  return rows.reduce<GoalRow | null>((best, r) => (!r.done && (best === null || r.pct > best.pct) ? r : best), null)
+  return rows.reduce<GoalRow | null>((best, r) => (!r.done && (best === null || r.gain > best.gain) ? r : best), null)
 }
 
 export function goalsLeft(state: GameState, defs: Defs, tier: GoalTier): number {

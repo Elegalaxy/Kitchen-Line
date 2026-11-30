@@ -8,8 +8,8 @@ import { expansionView, goalRows, goalStage, nearestGoal, starsFloor, upgradeVie
 import { applyCheat } from './store.ts'
 
 describe('goalsView', () => {
-  it('picks the unfinished goal furthest along, the first of equals', () => {
-    const row = (id: string, pct: number, done = false) => ({ id, label: id, done, pct, text: '', note: null })
+  it('picks the unfinished goal with the most progress made, the first of equals', () => {
+    const row = (id: string, gain: number, done = false) => ({ id, label: id, done, pct: 0, gain, text: '', note: null })
     expect(nearestGoal([row('a', 10), row('b', 80), row('c', 80), row('d', 100, true)])?.id).toBe('b')
     expect(nearestGoal([row('a', 0), row('b', 0)])?.id).toBe('a')
     expect(nearestGoal([row('a', 100, true)])).toBeNull()
@@ -22,6 +22,17 @@ describe('goalsView', () => {
     expect(valueText('stars', 3.96)).toBe('3.9★')
     expect(starsFloor(4)).toBe('4.0')
     expect(starsFloor(4.2)).toBe('4.2')
+  })
+
+  it('counts rating progress from the starting reputation', () => {
+    const s = createGame(DEFS, 'v')
+    const rating = () => goalRows(s, DEFS, 'stall').find((r) => r.id === 'rating-4')
+    expect(rating()).toMatchObject({ pct: 75, gain: 0 })
+    expect(nearestGoal(goalRows(s, DEFS, 'stall'))?.id).toBe('first-dish')
+    s.ratings = [3, 4, 4, 4]
+    expect(rating()).toMatchObject({ gain: 75 })
+    s.ratings = [2, 2]
+    expect(rating()).toMatchObject({ gain: 0 })
   })
 
   it('builds rows with progress text and a percent bar', () => {
