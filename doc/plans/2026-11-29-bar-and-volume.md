@@ -53,3 +53,17 @@ Settings menu: Volume Low / Medium / High as `menuitemradio` items (`aria-checke
 ### Step 9: Shorter tutorial card on phones
 - Status: `verified`
 - Progress: 2026-11-29: up to 600 px finished and later steps sit behind one "All steps" button beside "Hide hints". At 375 x 667 the first step's card is 232 px (before: 465 px of content scrolling in 300 px) and the grid starts at 631 px (699 with the new goal line and the old card). 320 px: no sideways scroll. 800 and 1280 px unchanged.
+
+## Follow-up 3 (approved by the user 2026-12-01, "go with ideas")
+
+### Step 10: Closest goal by progress made
+- Status: `verified`
+- Progress: 2026-12-01: the folded panel picks the goal with the most progress counted from a new game's start (the rating goal counts from 3.0 stars); the bar still shows the absolute percent, as in the open panel. Unit tests; on a new game it is now "Serve your first dish". A franchise perk that starts the rating higher still counts as progress.
+
+### Step 11: No empty order slots outside service on phones
+- Status: `verified`
+- Progress: 2026-12-01: up to 600 px the slot row is hidden unless the phase is service (title and note stay). The content below moves down once when service opens.
+
+### Step 12: Notices shrink on phones
+- Status: `verified`
+- Progress: 2026-12-01: after 6 s (`useShrunk.ts`) the critic notice shows "CRITIC visits today" (one line, 52 px) and the closing notice "Closing soon (n s)" beside its button (54 px at 360, was 83; two rows at 320). The full text stays in the accessibility tree; wider screens unchanged. Built-in browser at 320, 360 and 1280 px.
