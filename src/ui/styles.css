@@ -2191,6 +2191,12 @@ kbd {
   .tutorial:not(.show-all) .tut-next {
     display: none;
   }
+
+  /* While placing, the grid comes first. Visual order only: the card keeps its state and its
+     place for the keyboard and screen readers. */
+  .tutorial.placing {
+    order: 1;
+  }
 }
 
 .tile-info {

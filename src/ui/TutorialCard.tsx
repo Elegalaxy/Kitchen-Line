@@ -3,7 +3,8 @@
 // plus one button (pick a tool, open service, open the Menu tab, or select a building).
 // Finished steps fold into one line (a disclosure) and the later steps come after the button,
 // so the current hint and its button stay visible in a short card. On phones the finished and
-// the later steps both sit behind one "All steps" button beside "Hide hints" (CSS).
+// the later steps both sit behind one "All steps" button beside "Hide hints" (CSS), and while a
+// build tool is selected the card moves below the grid.
 // "Hide hints" toggles the ghost tiles. Progress comes from tutorial.ts.
 
 import { useEffect, useState } from 'react'
@@ -71,7 +72,7 @@ export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapsh
   const menuReason = snap.state.phase === 'build' ? null : 'The menu is locked during service'
 
   return (
-    <section className={`panel tutorial${showAll ? ' show-all' : ''}`} aria-label="Getting started">
+    <section className={`panel tutorial${showAll ? ' show-all' : ''}${ui.tool === null ? '' : ' placing'}`} aria-label="Getting started">
       <h2 className="panel-title goal-title">
         <span>Getting started</span>
         <span className="num goal-total">
