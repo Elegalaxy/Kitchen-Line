@@ -3,7 +3,8 @@
 // and go. A chip shows the dish glyph, a patience bar and the seconds left. The bar is
 // green from 50%, yellow from 25 to 50% and red below 25%, and under 25% the chip also
 // shows an alarm icon (colour is never the only cue). On narrow screens the chips shrink so ten
-// slots fit one row, and the critic tag keeps only its star. Read-only: nothing here is clickable.
+// slots fit one row, and the critic tag keeps only its star. Phones show no slots outside service,
+// so the grid sits higher while building. Read-only: nothing here is clickable.
 
 import type { CSSProperties } from 'react'
 import type { Customer, Defs, GameState } from '../sim/types.ts'
@@ -51,7 +52,7 @@ export default function OrdersStrip({ state, defs }: { state: GameState; defs: D
   const cap = waitingCap(state, defs)
   const slots = Array.from({ length: cap }, (_, i) => state.waiting[i] ?? null)
   return (
-    <section className="orders" aria-label="Waiting orders">
+    <section className={`orders${state.phase === 'service' ? '' : ' orders-closed'}`} aria-label="Waiting orders">
       <h2 className="panel-title">
         Orders <span className="num">{state.waiting.length} / {cap}</span>
       </h2>
