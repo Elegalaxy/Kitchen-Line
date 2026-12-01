@@ -1,6 +1,6 @@
 # Rule perks ("House rules")
 
-Status: approved by the user "as recommended" on 2026-12-01. It replaces the franchise plan's "starting-state perks only, no rule perks"; prestige tiers stay [later]. GAME_DESIGN 8.2 "House rules" is the source of the rules and numbers.
+Status: built (Steps 1 to 8 `done`, 2026-12-01); Cold room misses its measurement target and Trendsetter slows the scripted player, both open for a user decision. Approved by the user "as recommended" on 2026-12-01. It replaces the franchise plan's "starting-state perks only, no rule perks"; prestige tiers stay [later]. GAME_DESIGN 8.2 "House rules" is the source of the rules and numbers.
 
 Goal: franchise points can buy rule perks. Owned rules are permanent; at most `RULE_SLOTS` = 2 are on in a run, chosen at franchise out, fixed for the run, saved in `GameState.rules`. A run without rules is byte-identical (11 layouts, `--journey`, `--meta` with the default spend policy).
 
@@ -104,5 +104,6 @@ Metric definitions: "spoiled in service" is `wasteSpoiled - wasteOvernight` (age
 - Files: `ui/TopBar.tsx`, `trendView.ts`, `criticView.ts`, `tileInfo.ts`, `canvas/draw.ts`, `MenuPanel.tsx`, `seasonView.ts`, `ui/ruleUi.test.ts`
 
 ### Step 8: Wrap-up
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-01: handoff replaced, measured numbers in GAME_DESIGN 8.2. At the end: 11 layouts, journey 8 and meta 8 byte-identical to the baselines taken before Step 2; perf test (run alone) and build pass.
 - Files: `HANDOFF.md`, this plan, GAME_DESIGN numbers.

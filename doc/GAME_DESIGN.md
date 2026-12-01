@@ -202,6 +202,8 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 Starting perks cost 58 FP in total and rules 56 FP; a first run earns about 36 FP (at most 49).
 
+Measured with the scripted player (20 seeds, run 2, one rule given free; table and verdicts in the plan, 2026-12-01): median chain day 23 without a rule; Supplier 22 (ingredient cost -9%), Night shelf 23 (food left at close -76%), Press pass 23 (the player loses no critic either way), Trendsetter 27 (trend dishes served +13%), Cold room 23 (spoiled food -3%, below its -25% target: almost all of that player's waste is the full-shelf pass drop, which no shelf life changes). No number was changed. **[open]** What to do about Cold room and Trendsetter.
+
 ## 9. Demand that moves
 
 - Lunch and dinner rushes in every day. **[provisional: first playable]**

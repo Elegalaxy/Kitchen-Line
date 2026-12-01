@@ -1,33 +1,23 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (phone polish, 2026-11-29)
-- **Current Goal:** First playable, the content expansion, the chain stage and franchising (with the blueprint library), closing a branch, and sound plus feedback animation are built. No planned roadmap item is left; the next slice is the user's choice.
-- **Recent Changes & Files Touched (all on `origin/main`, plans in `doc/plans/2026-11-23-restaurant-growth.md` and `2026-11-24-*.md`):**
-  - Earlier: pantry pause, overnight cleanup, closing-soon cue; restaurant growth (second pass, 4 upgrades, goal 7); trends, pro stations, dish pack, critics, seasons; chain tier (blueprints, branches, chain goals).
-  - Franchise prestige (`src/sim/franchise.ts`, `src/persist/meta.ts`, `src/content/perks.ts`, `src/ui/{franchiseView,FranchiseModal,FranchiseConfirm,metaPersistence}`, harness `--meta`): run N+1 keeps points, starting-state perks and a free recipe book; second save key `kitchen-line.meta.v1`; tutorial only in the first ever run.
-  - Starter kit: the stall kitchen is captured at the restaurant upgrade (`GameState.stallKit`); the `starterKit` perk (8 FP, was 14 until 2026-11-25) builds a saved kitchen free on day 1 of a new run.
-  - Blueprint library: 3 slots in the meta (`library`, `activeKit`; an old `starterKit` reads as slot 1). At franchise out the player picks a save slot or "Don't save", then which kitchen starts the next run. Harness `--no-starterkit`, `--starterkit-only`; dev cheat `?cheat=library` with a layout.
-  - Close a branch (`doc/plans/2026-11-25-close-branch.md`): command `closeBranch`, 50% of the blueprint value back, confirm dialog (`src/ui/CloseBranchConfirm.tsx`); not undoable.
-  - Perf test: the local 1 s limit now scales (up to 4x) with a reference workload timed around each run; CI keeps 8 s (`src/harness/perf.test.ts`).
-  - Sound and feedback (`doc/plans/2026-11-25-feedback.md`): `src/ui/sound/` (Web Audio blips, off by default, switch in settings, key `kitchen-line.sound.v1`) and `src/ui/canvas/{effects,drawEffects}.ts` (sale label, flashes, working pulse; off under reduced motion), both fed by `store.onFeedback`. No `src/sim` change. Audibility not checked by ear.
-  - Warnings: unfit saved kitchens are marked and not selectable (`kitFits`); a corrupt meta file shows a dismissible banner (`src/ui/MetaNotice.tsx`).
-- **Measured (harness, 20 seeds, median days to restaurant / chain end screen, 2026-12-01):** run 1 17 / 29; run 2 default spend 13 / 23; `--no-starterkit` 13 / 23; `--starterkit-only` 15 / 25. Restaurant goal 7 puts a floor on run 1. Earlier numbers used a player that ignored trends and seasons.
+- **Last Updated By:** Claude (implementer, franchise rule perks, 2026-12-01)
+- **Current Goal:** "House rules" (franchise rule perks) are built and pushed. Open: a user decision on two weak rules.
+- **Recent Changes & Files Touched (all on `origin/main`; plan `doc/plans/2026-12-01-rule-perks.md`, rules in GAME_DESIGN 8.2):**
+  - Five rule perks (Cold room, Night shelf, Fixed-price supplier, Trendsetter, Press pass): bought with FP, permanent, `RULE_SLOTS` = 2 per run, chosen at franchise out (`MetaState.activeRules`), fixed in `GameState.rules`; branch test days use them.
+  - Sim: `src/sim/rules.ts` (`ruleEffects`), read by `spoil.ts`, `season.ts`, `customers.ts`, `critic.ts`, `reviews.ts`; `franchise.ts` (`activeRulesOf`, `chooseRules`); `branches.ts`; validation in `persist/{save,meta}.ts`.
+  - UI: House rules section in `FranchiseModal.tsx` (`franchiseView.ts`, `ruleView.ts`), Run stat disclosure (`TopBar.tsx`), rule-aware trend, critic, shelf life, price and season texts.
+  - Harness: `--meta --rule <id>`, `--rule-compare` (`src/harness/franchise.ts`, `args.ts`, `cli.ts`).
+  - Without rules nothing changes: 11 layouts, `--journey` and `--meta` (8 seeds) byte-identical.
+  - Earlier slices (pantry pause, restaurant growth, trends, critics, seasons, chain, franchise, library, sound, phone polish): see `doc/plans/`.
+- **Measured (harness, 20 seeds, median days to restaurant / chain end screen):** run 1 17 / 29; run 2 default spend 13 / 23 (36 FP in run 2). With one rule free in run 2: Cold room 13 / 23, Night shelf 13 / 23, Supplier 13 / 22, Trendsetter 14 / 27, Press pass 13 / 23, Cold room + Night shelf 13 / 23.
 - **Active Decisions / Constraints:**
-  - Branches run a stored test-day result with +-10% hash noise minus area rent; closing refunds 50% of the kitchen value, the fee is lost; restaurant upgrades do not apply to branches (user decisions 2026-11-24).
-  - Library: manual save, 3 slots, no names; the kit perk stays one purchase (user decisions 2026-11-24/25). Rule perks and prestige tiers stay [later].
-  - Work in a worktree; commit and push each finished piece (CLAUDE.md Workflow). The main checkout has another chat's uncommitted edits in `Inspector.tsx` and `draw.ts` (both also changed on `origin/main` by call 12) and lags `origin/main`; the `coach-notices` worktree also has uncommitted work.
-  - UI audit (`doc/plans/2026-11-25-ui-audit.md`): layout and readability fixes at 375 to 1280 px (CSS, small `src/ui` edits); a full franchise-out with real storage was clicked through and reloads correctly.
-  - Phone and tablet (audit calls 1-3): touch pans the grid, taps act on release, belt tools pan with two fingers (`src/ui/canvas/touchGesture.ts`, `GridCanvas.tsx`); below 1024 px the page is the only scroller; tablets (600-1023 px) get larger tiles (`styles.css`).
-  - Audit calls 4-14 (2026-11-29, UI only, plan Step 5): phone cue overlay and one-row order chips; tutorial folds finished steps; day summary folds idle dishes, sticky footer on phones; franchise confirm rows; season/trend text in Menu tab and tappable stats (`StatDisclosure.tsx`); pantry "Ready" in build (`shownStatus.ts`); compact top bar 1260-1535 px; bin fade kept.
-  - Top bar and volume (2026-11-29, `doc/plans/2026-11-29-bar-and-volume.md`, UI and docs only): one row from 1024 px (126 px high, was 170; widest case needs 956 of 992 px); phones (up to 600 px) have three row groups plus the day bar, 170 px at 360 and 375 (was 245 to 301) (`TopBar.tsx`, `StatDisclosure.tsx`, `styles.css`). Volume Low / Medium / High in the settings menu (`src/ui/sound/volume.ts`, key `kitchen-line.volume.v1`, `SettingsMenu.tsx`).
-  - Phone polish (2026-11-29, plan Steps 4-6): phones show the trend multiplier; the tile line under the grid wraps in two lines from 601 to 1535 px; on phones the goals panel starts folded (`GoalTracker.tsx`) and the closing / critic cue is pinned to the bottom of the screen (replaces the overlay below the day bar).
-  - Phone goals and tutorial (2026-11-29, plan Steps 7-9): the goals open choice is remembered (`goalsFold.ts`, key `kitchen-line.goals-open.v1`); the folded panel shows the closest goal; the tutorial card keeps other steps behind "All steps".
-  - Phone follow-up 3 (2026-12-01, plan Steps 10-12): closest goal ranks by progress made; empty order slots hidden outside service; critic and closing notices shrink after 6 s.
-  - Phone follow-up 4 (2026-12-01, plan Steps 13-15): tap a notice for its full text; smaller shift at opening; the tutorial card sits below the grid while a tool is selected.
+  - No rule is too strong. **Cold room is too weak** for the scripted player (spoiled food -3%, target -25%): its waste is nearly all the full-shelf pass drop (`PASS_DROP_AGE_TICKS`), so no shelf-life number helps; not tuned. **Trendsetter** slows that player by 4 days (partly its trend-pantry policy). Press pass cannot be measured (no lost critics even without it).
+  - Branches run a stored test-day result with +-10% hash noise minus area rent; closing refunds 50% of the kitchen value; restaurant upgrades do not apply to branches (user decisions 2026-11-24).
+  - Library: manual save, 3 slots, no names; the kit perk stays one purchase. Prestige tiers stay [later].
+  - Work in a worktree; commit and push each finished piece (CLAUDE.md Workflow). The main checkout had another chat's uncommitted edits (`Inspector.tsx`, `draw.ts`; this round changed `draw.ts` by a few lines) and lags `origin/main`.
 - **Known gaps:**
-  - Touch behaviour was only simulated with synthetic events; no real device or pen.
-  - The scripted player follows trends only through slowed lines and builds only pumpkin soup of the four seasonal dishes (no price changes). 2 of 20 seeds still report "soup sold 0 (on the menu)" on a summer day; not explained.
-  - Not browser-checked: a successful refit and the chain end screen with real branches.
-  - At 320 px the top bar rows wrap, so its height can change during service (170 to 239 px); at 360 px the widest first row has 5 px to spare. Widths depend on the system font (measured on Windows).
-  - Volume levels were not checked by ear; the "no sound in this browser" menu state is only unit tested.
-- **Exact Next Step:** The latest UI ideas are built; the user picks the next slice.
+  - The scripted player never buys rules; `--rule` gives them free. Portfolio brief `../docs/ideas/kitchen-line.md` was not updated for rule perks.
+  - House rules were checked in the built-in browser at 360, 375, 768 and 1280 px with a seeded save; no real phone, touch or screen reader.
+  - Touch behaviour was only simulated with synthetic events. At 320 px the top bar rows wrap.
+  - Not browser-checked: a successful refit and the chain end screen with real branches. Volume levels not checked by ear.
+- **Exact Next Step:** The user decides about Cold room (for example let it also delay the pass drop, a rule change, or keep it) and Trendsetter, then re-run `npm run sim -- --rule-compare --seeds 20` (about 13 minutes).
