@@ -49,6 +49,11 @@
 //     (blueprintOf(...).value > branch.blueprint.value; a menu or price change alone is not worth the $250 fee) AND the
 //     refit cost leaves the reserve. The player never closes or sells (there is no such command).
 // The run stops at the chain end screen (state.chainWon). Without `chain` it stops at the restaurant end screen as before.
+// Trends (restaurant tier): when the trending dish comes off a slowed line (rice bowl, sandwich, the second fryer
+// line), that line's pantries run at TREND_INTERVAL for the day, then go back (`trendSupply: false` turns it off).
+// Seasons: in the first autumn with all dish lines built, the player adds the second pass if needed and a pumpkin soup line
+// (pantry (11,2), stove (10,2), west into the second pass), lists it in autumn only and pauses its pantry the rest
+// of the year (`seasonal: false`). The other three seasonal dishes are not built.
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
@@ -83,6 +88,10 @@ export type PlayerOptions = {
   pass2?: boolean
   /** Swap the fries fryer for a pro fryer when fries customers gave up (restaurant tier). Default true. */
   pro?: boolean
+  /** Speed up a slowed line on the day its dish trends. Default true. */
+  trendSupply?: boolean
+  /** Build the pumpkin soup line in autumn (needs the second pass). Default true. */
+  seasonal?: boolean
   /** Keep playing after the restaurant end screen: open and refit branches until the chain end screen. Default false. */
   chain?: boolean
   /** Start from `createRun(defs, seed, meta)` (franchise perks and recipe book; seed is the base seed). Default: no meta, the plain start. */
@@ -110,12 +119,16 @@ export type DayLog = {
   /** Fries the fryers finished (one fryer makes at most 40 a day) and fries sold. */
   friesMade: number
   friesServed: number
-  /** The day's trending dish (restaurant tier, GAME_DESIGN 9) or null; the scripted player ignores it. */
+  /** The day's trending dish (restaurant tier, GAME_DESIGN 9) or null. */
   trend: string | null
   /** The season id on that day (restaurant tier, GAME_DESIGN 9) or null at the stall. */
   season: string | null
   /** Units of the trend dish served that day. */
   trendServed: number
+  /** Was the pumpkin pantry running when the day opened (null before the line is built). */
+  pumpkinPantryOn: boolean | null
+  /** Pumpkin soup served that day, or null when it was not on the menu. */
+  pumpkinServed: number | null
   /** The food critic's result that day (restaurant tier, GAME_DESIGN 9) or null; the scripted player ignores critics. */
   critic: { stars: number; served: boolean } | null
   /** Reputation when the day opened (to see what a critic did to it). */
@@ -298,6 +311,30 @@ const fries2 = (interval: number, pass2: boolean): Project => ({
   ],
 })
 
+/**
+ * Autumn line beside the second pass: a pantry and a stove. Slowed to PUMPKIN_INTERVAL (80 capped sales at about 23
+ * a day; 40 sells about 28 and reached the chain end screen sooner over 20 seeds).
+ */
+const PUMPKIN_INTERVAL = 40
+const pumpkin = (interval: number): Project => ({
+  id: 'pumpkinSoup',
+  dish: 'pumpkinSoup',
+  minWidth: 12,
+  minHeight: 9,
+  needs: ['pass2', 'sandwich'],
+  cmds: [place('stove', 10, 2, 3), place('pantry', 11, 2, 3, 'pumpkin'), ...throttle(Math.min(interval, PUMPKIN_INTERVAL), [[11, 2]])],
+})
+const PUMPKIN_PANTRY = { x: 11, y: 2 } as const
+
+/** Pantry interval of a slowed line on the day its dish trends. */
+const TREND_INTERVAL = 40
+/** The slowed lines, by the dish a trend asks for. */
+const SLOWED_LINES: { dish: string; project: string; pantries: [number, number][] }[] = [
+  { dish: 'riceBowl', project: 'riceBowl', pantries: [[0, 4], [0, 5]] },
+  { dish: 'sandwich', project: 'sandwich', pantries: [[0, 6], [0, 7], [0, 8]] },
+  { dish: 'fries', project: 'fries2', pantries: [[9, 7]] },
+]
+
 /** Restaurant upgrades in the order the player buys them. */
 const UPGRADE_ORDER = ['tables', 'sign', 'music', 'plates']
 
@@ -375,9 +412,39 @@ function swapToProFryer(run: Run): boolean {
   return send(run, { type: 'place', kind: 'fryer', x: FRYER_POS.x, y: FRYER_POS.y, dir, config: { pro: true } }, 'pro fryer')
 }
 
+function pantryAt(state: GameState, x: number, y: number) {
+  const id = buildingAt(state, x, y)
+  const b = id === null ? undefined : state.buildings[id]
+  return b?.kind === 'pantry' ? b : undefined
+}
+
+/** Run the slowed line of today's trend dish faster, and the other slowed lines at their usual interval. */
+function followTrend(run: Run, built: Set<string>, shared: number): void {
+  if (shared <= TREND_INTERVAL) return
+  const trend = currentTrend(run.state, run.defs)
+  for (const line of SLOWED_LINES) {
+    if (!built.has(line.project)) continue
+    const interval = trend === line.dish ? TREND_INTERVAL : shared
+    for (const [x, y] of line.pantries) {
+      const b = pantryAt(run.state, x, y)
+      if (b !== undefined && b.interval !== interval) send(run, { type: 'configure', x, y, interval }, 'trend')
+    }
+  }
+}
+
+/** The pumpkin pantry runs in autumn only (out of season nobody orders the soup). */
+function seasonPantry(run: Run): void {
+  const b = pantryAt(run.state, PUMPKIN_PANTRY.x, PUMPKIN_PANTRY.y)
+  if (b === undefined) return
+  const paused = currentSeason(run.state, run.defs)?.id !== 'autumn'
+  if ((b.paused === true) !== paused) send(run, { type: 'configure', x: PUMPKIN_PANTRY.x, y: PUMPKIN_PANTRY.y, paused }, 'season')
+}
+
 function syncMenu(run: Run, built: Set<string>): void {
   const cap = run.state.tier === 'restaurant' ? 6 : 4
-  const want = MENU_ORDER.filter((d) => built.has(d)).slice(0, cap)
+  const autumn = currentSeason(run.state, run.defs)?.id === 'autumn'
+  const order = autumn ? [...MENU_ORDER, 'pumpkinSoup'] : MENU_ORDER
+  const want = order.filter((d) => built.has(d)).slice(0, cap)
   const have = run.state.menu.map((m) => m.dish)
   if (want.length === have.length && want.every((d, i) => d === have[i])) return
   send(run, { type: 'setMenu', dishes: want }, 'menu')
@@ -421,6 +488,9 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   let proFryer = false
   let proFryerDay: number | null = null
   const FRIES2 = fries2(opts.sharedInterval ?? 80, usePass2)
+  const PUMPKIN = pumpkin(opts.sharedInterval ?? 80)
+  const useTrend = opts.trendSupply !== false
+  const useSeasonal = opts.seasonal !== false
   const run: Run = { state: createRun(defs, seed, opts.meta), defs, failures: [] }
   const built = new Set<string>()
   const failedProjects = new Set<string>()
@@ -518,7 +588,14 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
         spent = true
       }
     }
+    if (useSeasonal && currentSeason(run.state, defs)?.id === 'autumn' && !(cautious && spent)) {
+      // The soup needs the second pass; buy it now if the fries never did.
+      if (usePass2 && built.has('sandwich') && tryBuild(PASS2, bought) === 'built') spent = true
+      if (!(cautious && spent) && tryBuild(PUMPKIN, bought) === 'built') spent = true
+    }
+    seasonPantry(run)
     syncMenu(run, built)
+    if (useTrend) followTrend(run, built, opts.sharedInterval ?? 80)
     noteGoals()
     let branchSpentToday = 0
     if (chain && run.state.won === true) {
@@ -531,6 +608,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     restaurantSpent += spentToday
 
     const moneyStart = run.state.money
+    const pumpkinPantry = pantryAt(run.state, PUMPKIN_PANTRY.x, PUMPKIN_PANTRY.y)
+    const pumpkinPantryOn = pumpkinPantry === undefined ? null : pumpkinPantry.paused !== true
     if (!send(run, { type: 'openService' }, 'open')) break
     friesPatience = 0
     friesMade = 0
@@ -567,6 +646,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       trend,
       season: currentSeason(run.state, defs, d.day)?.id ?? null,
       trendServed: trend === null ? 0 : (d.byDish[trend]?.served ?? 0),
+      pumpkinPantryOn,
+      pumpkinServed: run.state.menu.some((m) => m.dish === 'pumpkinSoup') ? (d.byDish['pumpkinSoup']?.served ?? 0) : null,
       critic: d.critic === undefined ? null : { stars: d.critic.stars, served: d.critic.served },
       repAtStart: run.state.repAtDayStart,
       bought,

@@ -122,6 +122,35 @@ describe('chain stage', () => {
 })
 
 describe('journey table', () => {
+  it('adds the pumpkin soup line in autumn only, pauses its pantry otherwise, and --no-seasonal never builds it', () => {
+    const r = runJourney(DEFS, 'journey-1', { chain: true, maxDays: 30 })
+    expect(r.failures).toEqual([])
+    expect(r.days.some((d) => d.bought.includes('pumpkinSoup'))).toBe(true)
+    const listed = r.days.filter((d) => d.pumpkinServed !== null)
+    expect(listed.length).toBeGreaterThan(0)
+    expect(listed.every((d) => d.season === 'autumn')).toBe(true)
+    expect(listed.some((d) => (d.pumpkinServed ?? 0) > 0)).toBe(true)
+    // After the first autumn the pantry exists but stays paused until the next one.
+    const built = r.days.filter((d) => d.pumpkinPantryOn !== null)
+    expect(built.some((d) => d.season !== 'autumn')).toBe(true)
+    expect(built.every((d) => d.pumpkinPantryOn === (d.season === 'autumn'))).toBe(true)
+    const off = runJourney(DEFS, 'journey-1', { chain: true, maxDays: 30, seasonal: false })
+    expect(off.days.some((d) => d.bought.includes('pumpkinSoup'))).toBe(false)
+  }, 120_000)
+
+  it('speeds up a slowed line on its trend day, so it sells more than with --no-trend', () => {
+    const best = (trendSupply: boolean): number =>
+      Math.max(
+        0,
+        ...['journey-1', 'journey-2', 'journey-3'].flatMap((seed) =>
+          runJourney(DEFS, seed, { chain: true, maxDays: 24, trendSupply }).days.flatMap((d) =>
+            d.trend === 'riceBowl' || d.trend === 'sandwich' ? [d.trendServed] : [],
+          ),
+        ),
+      )
+    expect(best(true)).toBeGreaterThan(best(false))
+  }, 120_000)
+
   it('stat takes the lower median and ignores nulls', () => {
     expect(stat([3, null, 1, 2, 10])).toEqual({ median: 2, min: 1, max: 10, n: 4 })
     expect(stat([null])).toBeNull()

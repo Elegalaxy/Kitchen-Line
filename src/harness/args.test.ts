@@ -74,13 +74,13 @@ describe('parseArgs', () => {
   it('parses journey mode with defaults and flags', () => {
     expect(parse('--journey')).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false },
+      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false },
     })
     expect(
       parse('--journey', '--seeds', '5', '--cautious', '--no-throttle', '--fryer', 'never', '--max-days', '15', '--example', '3'),
     ).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false },
+      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false },
     })
   })
 
@@ -127,6 +127,12 @@ describe('parseArgs', () => {
     expect(m.ok && m.options.mode === 'journey' && [m.options.chain, m.options.maxDays]).toEqual([false, 50])
     const d = parse('--journey')
     expect(d.ok && d.options.mode === 'journey' && [d.options.chain, d.options.maxDays]).toEqual([true, 60])
+  })
+
+  it('--no-trend and --no-seasonal turn those player habits off (on by default)', () => {
+    const parse = (flags: string[]) => parseArgs(['--journey', ...flags], DEFS, ['friesLine'])
+    expect(parse([])).toMatchObject({ options: { trend: true, seasonal: true } })
+    expect(parse(['--no-trend', '--no-seasonal'])).toMatchObject({ options: { trend: false, seasonal: false } })
   })
 
   it('--no-pro turns the pro fryer purchase off (journey only)', () => {

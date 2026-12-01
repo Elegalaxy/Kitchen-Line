@@ -6,7 +6,7 @@ import type { MenuEntry } from './run.ts'
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--fryer auto|always|never] [--no-chain] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only]]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--fryer auto|always|never] [--no-chain] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only]]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -19,6 +19,8 @@ export const USAGE = [
   '  --no-upgrades  journey: never buy the restaurant upgrades',
   '  --no-pass2   journey: the second fryer line joins the east pass side instead of using a second pass',
   '  --no-pro     journey: never swap the fries fryer for a pro fryer',
+  '  --no-trend   journey: never speed up a slowed line on the day its dish trends',
+  '  --no-seasonal  journey: never build the autumn pumpkin soup line',
   '  --fryer      journey: second fryer line at the restaurant tier: auto (default, when fries customers gave up), always, never',
   '  --no-chain   journey: stop at the restaurant end screen (default: keep playing, open branches, stop at the chain end screen)',
   '  --max-days   journey: give up after this many days (default 60, or 40 with --no-chain)',
@@ -36,7 +38,7 @@ export type FryerMode = 'auto' | 'always' | 'never'
 
 export type CliOptions =
   | { mode: 'list' }
-  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean }
+  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean }
   | { mode: 'run'; layout: string; seed: string; days: number; menu: MenuEntry[] | undefined; speedtest: boolean; pause: boolean }
 
 export type ParseResult = { ok: true; options: CliOptions } | { ok: false; error: string }
@@ -74,6 +76,8 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let upgrades = true
   let pass2 = true
   let pro = true
+  let trend = true
+  let seasonal = true
   let pause = true
   let fryer: FryerMode = 'auto'
   let seeds = 20
@@ -95,6 +99,8 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     else if (arg === '--no-upgrades') upgrades = false
     else if (arg === '--no-pass2') pass2 = false
     else if (arg === '--no-pro') pro = false
+    else if (arg === '--no-trend') trend = false
+    else if (arg === '--no-seasonal') seasonal = false
     else if (arg === '--no-chain') chain = false
     else if (arg === '--meta') meta = true
     else if (arg === '--no-starterkit') starterKit = false
@@ -145,7 +151,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   if (journey || meta) {
     if (meta && !chain) return bad('--meta needs the chain (remove --no-chain)')
     if (example > seeds) return bad(`--example ${example} is beyond --seeds ${seeds}`)
-    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly } }
+    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly } }
   }
   if (layout === undefined) return bad('--layout is required')
   if (seed === undefined) return bad('--seed is required')

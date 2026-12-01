@@ -89,6 +89,13 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
   const allDays = results.flatMap((r) => r.days)
   const lossDays = allDays.filter((d) => d.profit < 0).length
   lines.push(`days with a loss: ${lossDays} of ${allDays.length}`)
+  const pumpkinDays = allDays.flatMap((d) => (d.pumpkinServed === null ? [] : [d.pumpkinServed]))
+  if (pumpkinDays.length > 0) {
+    const seeds = results.filter((r) => r.days.some((d) => d.pumpkinServed !== null)).length
+    lines.push(`pumpkin soup on the menu: ${pumpkinDays.length} days in ${seeds} of ${results.length} seeds, sold a day median ${median(pumpkinDays)}, min ${Math.min(...pumpkinDays)}, max ${Math.max(...pumpkinDays)}`)
+  }
+  const trendSales = allDays.flatMap((d) => (d.trend === 'riceBowl' || d.trend === 'sandwich' ? [d.trendServed] : []))
+  if (trendSales.length > 0) lines.push(`rice bowl and sandwich trend days: ${trendSales.length}, trend dish sold median ${median(trendSales)}`)
   const criticDays = allDays.filter((d) => d.critic !== null)
   const criticLost = criticDays.filter((d) => d.critic?.served === false).length
   const seedsHit = results.filter((r) => r.days.some((d) => d.critic !== null && d.rep < 3)).length
