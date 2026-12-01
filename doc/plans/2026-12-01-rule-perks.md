@@ -44,7 +44,8 @@ Limits (20 seeds). Too strong: one rule makes the chain median 4 or more days fa
 - Files: `sim/types.ts`, `sim/constants.ts`, new `sim/rules.ts` (+ test), `content/perks.ts`, `sim/franchise.ts` (perk totals ignore rule perks). Rule perks are hidden from the modal and the harness spend until their steps.
 
 ### Step 3: Sim consumers
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-01: `spoil.ts` (Cold room once per spoil pass; `clearOvernight` now takes `defs` and keeps pass shelves with Night shelf), `season.ts` `itemCost` (Supplier; `SeasonView` has `rules`), `customers.ts` (trend factor), `critic.ts` and `reviews.ts` (Press pass); `sim/ruleHooks.test.ts`. Without rules byte-identical (11 layouts, journey 8, meta 8); perf test passes.
 - Files: `sim/spoil.ts`, `season.ts`, `customers.ts`, `critic.ts`, `reviews.ts`; one test per rule with a no-rules control.
 
 ### Step 4: Meta, run start, save, branches

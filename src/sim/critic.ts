@@ -4,7 +4,8 @@
 // adjacent, and the first possible one is the day after the upgrade to restaurant (`tierDay`), so a
 // visit can always be announced the day before.
 
-import { CRITIC_ARRIVAL_SPAN, CRITIC_BUDGET_PERCENT, CRITIC_DAY_MODULUS, CRITIC_ID_OFFSET, CRITIC_PATIENCE, DAY_PHASE_STARTS } from './constants.ts'
+import { CRITIC_ARRIVAL_SPAN, CRITIC_BUDGET_PERCENT, CRITIC_DAY_MODULUS, CRITIC_ID_OFFSET, DAY_PHASE_STARTS } from './constants.ts'
+import { ruleEffects } from './rules.ts'
 import { inSeason } from './season.ts'
 import type { Customer, Defs, DishId, GameState } from './types.ts'
 
@@ -75,7 +76,7 @@ export function makeCritic(state: GameState, defs: Defs, dish: DishId): Customer
     arriveTick: state.tick,
     prefs: [dish],
     budget: Math.round((ref * CRITIC_BUDGET_PERCENT) / 100),
-    patience: CRITIC_PATIENCE,
+    patience: ruleEffects(state, defs).criticPatience, // longer with the Press pass house rule
     dish,
     price,
     critic: true,

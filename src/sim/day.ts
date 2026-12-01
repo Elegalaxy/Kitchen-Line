@@ -27,7 +27,7 @@ export function phaseAt(dayTick: number): DayPhase {
 /** Mutates `state`: end the day (service -> summary). Called when dayTick reaches DAY_TICKS. */
 export function endDay(state: GameState, defs: Defs): void {
   dropLeftovers(state) // Q6: still-waiting customers leave unrated and uncounted
-  clearOvernight(state) // everything still on the line is thrown away and counts as waste of this day
+  clearOvernight(state, defs) // everything still on the line is thrown away and counts as waste of this day
   runBranchNights(state, defs) // GAME_DESIGN 8.1: each branch's night, before the day is archived and the goals read it
   state.prevDay = state.lastDay
   state.lastDay = state.today

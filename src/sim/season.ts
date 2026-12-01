@@ -3,12 +3,14 @@
 // nothing, so the RNG draw count and order never change. Without `defs.seasons`, or at the stall, there
 // is no season and every helper returns the base value (costs, weights and menus behave as before).
 // A season only scales numbers: pantry prices (rounded to whole cents), taste weights and the branch
-// night ratio. Unlisted ids count as 100 percent.
+// night ratio. Unlisted ids count as 100 percent. The Fixed-price supplier house rule (rules.ts) replaces
+// the season price percents with one fixed percent of the base cost, at both tiers.
 
 import { SEASON_DAYS } from './constants.ts'
+import { ruleEffects } from './rules.ts'
 import type { Defs, DishDef, DishId, GameState, ItemId, SeasonDef } from './types.ts'
 
-type SeasonView = Pick<GameState, 'tier' | 'day'>
+type SeasonView = Pick<GameState, 'tier' | 'day' | 'rules'>
 
 /** Index (0 to 3) of the season on `day` (day 1 is the first day of season 0). */
 export function seasonIndex(day: number): number {
@@ -23,10 +25,15 @@ export function currentSeason(state: SeasonView, defs: Defs, day = state.day): S
   return seasons[seasonIndex(day) % seasons.length]
 }
 
-/** Pantry price of `itemId` in cents, scaled by the season (rounded); undefined for an unknown item. */
+/**
+ * Pantry price of `itemId` in cents, scaled by the season (rounded), or by the Fixed-price supplier rule
+ * instead of the season; undefined for an unknown item.
+ */
 export function itemCost(state: SeasonView, defs: Defs, itemId: ItemId): number | undefined {
   const base = defs.items[itemId]?.cost
   if (base === undefined) return undefined
+  const fixed = ruleEffects(state, defs).fixedPantryPercent
+  if (fixed !== null) return Math.round((base * fixed) / 100)
   const pct = currentSeason(state, defs)?.costPercent[itemId]
   return pct === undefined ? base : Math.round((base * pct) / 100)
 }

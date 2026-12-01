@@ -9,7 +9,10 @@
 // `clearOvernight` (called by day.ts at day end) throws away EVERYTHING still held: it adds to
 // `wasteSpoiled` / `spoiledByItem` like spoilage and also to `wasteOvernight` / `overnightByItem`
 // so the summary can split "left at close" from normal spoilage. No per-item events.
+// House rules (rules.ts, GAME_DESIGN 8.2): Cold room makes every shelf life longer; Night shelf keeps the
+// pass shelves through the cleanup (the kept dishes keep `bornTick`; `tick` only advances during service).
 
+import { ruleEffects, spoilLife } from './rules.ts'
 import type { Building, Defs, GameState, Item } from './types.ts'
 
 /** Every item a building holds, in a fixed order. */
@@ -38,17 +41,17 @@ export function buildingItems(b: Building): Item[] {
   }
 }
 
-/** True when `item` has reached its shelf life at tick `tick`. */
-export function isSpoiled(defs: Defs, item: Item, tick: number): boolean {
+/** True when `item` has reached its shelf life (at `spoilPercent` of the base, see rules.ts) at tick `tick`. */
+export function isSpoiled(defs: Defs, item: Item, tick: number, spoilPercent = 100): boolean {
   const life = defs.items[item.type]?.spoilTicks
-  return life !== undefined && tick - item.bornTick >= life
+  return life !== undefined && tick - item.bornTick >= spoilLife(life, spoilPercent)
 }
 
 /** Remove every spoiled item from `b`; returns the removed items. */
-function removeSpoiled(b: Building, defs: Defs, tick: number): Item[] {
+function removeSpoiled(b: Building, defs: Defs, tick: number, spoilPercent: number): Item[] {
   const gone: Item[] = []
   const bad = (i: Item | null): boolean => {
-    if (i === null || !isSpoiled(defs, i, tick)) return false
+    if (i === null || !isSpoiled(defs, i, tick, spoilPercent)) return false
     gone.push(i)
     return true
   }
@@ -84,7 +87,7 @@ function removeSpoiled(b: Building, defs: Defs, tick: number): Item[] {
       break
     }
     case 'pass':
-      if (b.shelf.some((i) => isSpoiled(defs, i, tick))) b.shelf = b.shelf.filter((i) => !bad(i))
+      if (b.shelf.some((i) => isSpoiled(defs, i, tick, spoilPercent))) b.shelf = b.shelf.filter((i) => !bad(i))
       break
     default:
       break
@@ -94,10 +97,11 @@ function removeSpoiled(b: Building, defs: Defs, tick: number): Item[] {
 
 /** Remove all spoiled items from the state. Mutates `state`. */
 export function stepSpoilage(state: GameState, defs: Defs): void {
+  const { spoilPercent } = ruleEffects(state, defs)
   for (const key of Object.keys(state.buildings)) {
     const b = state.buildings[Number(key)]
     if (b === undefined) continue
-    for (const item of removeSpoiled(b, defs, state.tick)) {
+    for (const item of removeSpoiled(b, defs, state.tick, spoilPercent)) {
       state.today.wasteSpoiled += 1
       state.today.spoiledByItem[item.type] = (state.today.spoiledByItem[item.type] ?? 0) + 1
       state.events.push({ type: 'spoiled', tick: state.tick, x: b.x, y: b.y, item: item.type })
@@ -142,13 +146,15 @@ function emptyBuilding(b: Building): Item[] {
 
 /**
  * Day end: throw away every item still held anywhere (belts, routing buffers, station and
- * assembler inputs and outputs, the pass shelf). Counted as spoiled waste of the ending day and
- * as `wasteOvernight`. Pantries hold no items and keep their cooldown. Mutates `state`.
+ * assembler inputs and outputs, the pass shelf, unless the Night shelf rule keeps it). Counted as
+ * spoiled waste of the ending day and as `wasteOvernight`. Pantries hold no items and keep their
+ * cooldown. Mutates `state`.
  */
-export function clearOvernight(state: GameState): void {
+export function clearOvernight(state: GameState, defs: Defs): void {
+  const { keepPassShelf } = ruleEffects(state, defs)
   for (const key of Object.keys(state.buildings)) {
     const b = state.buildings[Number(key)]
-    if (b === undefined) continue
+    if (b === undefined || (keepPassShelf && b.kind === 'pass')) continue
     for (const item of emptyBuilding(b)) {
       state.today.wasteSpoiled += 1
       state.today.wasteOvernight += 1

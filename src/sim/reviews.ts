@@ -3,7 +3,8 @@
 // not both), price over 90% of budget -1, not their first choice -1; minimum 1. A customer
 // who ran out of patience rates 1; nothing affordable they liked or a full queue rates 2.
 // Customers still waiting at day end are never rated (economy.ts `dropLeftovers`, Q6).
-// A food critic's rating (critic.ts) is stored CRITIC_RATING_WEIGHT times (CRITIC_LOST_STARS x CRITIC_LOST_WEIGHT when lost);
+// A food critic's rating (critic.ts) is stored CRITIC_RATING_WEIGHT times (CRITIC_LOST_STARS x CRITIC_LOST_WEIGHT when lost;
+// the Press pass house rule, rules.ts, raises only the served weight);
 // one review is still written and the result is kept in `today.critic`.
 // Every rating goes onto `state.ratings` (last RATINGS_KEPT kept; reputation is their mean,
 // customers.ts `reputationOf`) and writes a review into `today.reviews` (max REVIEWS_PER_DAY).
@@ -16,7 +17,6 @@
 import {
   CRITIC_LOST_STARS,
   CRITIC_LOST_WEIGHT,
-  CRITIC_RATING_WEIGHT,
   NOT_FIRST_CHOICE_PENALTY,
   OVERPRICED_FRACTION,
   OVERPRICED_PENALTY,
@@ -33,6 +33,7 @@ import {
   WAIT_VERY_LONG_PENALTY,
 } from './constants.ts'
 import { nextInt } from './rng.ts'
+import { ruleEffects } from './rules.ts'
 import type { Customer, Defs, DishId, GameState, LostReason, Review, ReviewReason } from './types.ts'
 
 export type Rating = { stars: number; reason: ReviewReason }
@@ -117,7 +118,7 @@ export function submitRating(state: GameState, defs: Defs, c: Customer, rating: 
   if (c.critic === true) {
     const lost = rating.reason === 'gaveUp' || rating.reason === 'noMatch' || rating.reason === 'queueFull'
     if (lost) stars = CRITIC_LOST_STARS
-    weight = lost ? CRITIC_LOST_WEIGHT : CRITIC_RATING_WEIGHT
+    weight = lost ? CRITIC_LOST_WEIGHT : ruleEffects(state, defs).criticWeight
     state.today.critic = { stars, served: !lost, dish: c.dish === '' ? null : c.dish }
   }
   // A weighted rating is stored as `weight` equal entries, so reputation (the mean) needs no other change.
