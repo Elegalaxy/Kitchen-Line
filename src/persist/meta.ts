@@ -24,6 +24,7 @@ const MAX_HISTORY = 100
 const MAX_BOOK = 200
 const MAX_PERKS = 64
 const MAX_PERK_LEVEL = 99
+const MAX_ACTIVE_RULES = 16
 const MAX_POINTS = 1_000_000
 /** Same as LIBRARY_SLOTS in sim/constants.ts (persist imports no sim values). */
 const MAX_LIBRARY = 3
@@ -94,6 +95,8 @@ function validateMeta(v: unknown): MetaState {
     })
   }
   if (m.activeKit !== undefined && m.activeKit !== null) int(m.activeKit, 'meta.activeKit', 0, MAX_LIBRARY - 1)
+  // The house rules chosen for the next run (ids, shape only; the sim applies at most two owned ones).
+  if (m.activeRules !== undefined) arr(m.activeRules, 'meta.activeRules', MAX_ACTIVE_RULES).forEach((x, i) => str(x, `meta.activeRules[${i}]`))
   return m as unknown as MetaState
 }
 

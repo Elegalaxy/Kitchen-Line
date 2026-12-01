@@ -28,6 +28,9 @@ const MAX_ITEMS_PER_BUILDING = 64
 const MAX_LIST = 100000
 /** Persist cannot import the game's branch limit (sim values); this only bounds a hostile file. */
 const MAX_BRANCHES = 16
+/** House rules in a run (the sim uses at most two); level bound as for perks in the meta. */
+const MAX_RULES = 16
+const MAX_RULE_LEVEL = 99
 
 const KINDS = ['belt', 'pantry', 'splitter', 'merger', 'filter', 'chopper', 'fryer', 'stove', 'assembler', 'pass', 'bin']
 const STATUSES = ['ok', 'idle', 'blocked', 'warming', 'noCash', 'noRecipe', 'paused']
@@ -91,6 +94,17 @@ function oneOf(v: unknown, path: string, allowed: readonly string[]): string {
 
 function strList(v: unknown, path: string): void {
   arr(v, path).forEach((x, i) => str(x, `${path}[${i}]`))
+}
+
+/** The run's house rules: a small map of perk id to level (persist cannot see the defs, so shape only). */
+function ruleLevels(v: unknown, path: string): void {
+  const o = obj(v, path)
+  const ids = Object.keys(o)
+  if (ids.length > MAX_RULES) bad(path, `too many rules (${ids.length})`)
+  for (const id of ids) {
+    if (id === '__proto__') bad(path, 'bad rule id')
+    if (int(o[id], `${path}.${id}`, 1) > MAX_RULE_LEVEL) bad(`${path}.${id}`, `expected an integer <= ${MAX_RULE_LEVEL}`)
+  }
 }
 
 function item(v: unknown, path: string): void {
@@ -374,6 +388,7 @@ function validateState(v: unknown): GameState {
     arr(s.branches, 'state.branches', MAX_BRANCHES).forEach((b, i) => branch(b, `state.branches[${i}]`, seen))
   }
   if (s.stallKit !== undefined) blueprint(s.stallKit, 'state.stallKit')
+  if (s.rules !== undefined) ruleLevels(s.rules, 'state.rules')
   if (s.chainProfit !== undefined) int(s.chainProfit, 'state.chainProfit', Number.MIN_SAFE_INTEGER)
   if (s.chainWon !== undefined && s.chainWon !== true) bad('state.chainWon', 'expected true')
   arr(s.events, 'state.events').forEach((e, i) => {

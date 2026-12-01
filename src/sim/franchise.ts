@@ -9,7 +9,9 @@
 // by the player's choice into one of LIBRARY_SLOTS slots of `meta.library` (`recordFranchise` options); the
 // `starterKit` perk installs the chosen saved kitchen (`meta.activeKit`, default the latest) free on day 1.
 // An old meta with the single `starterKit` reads as library slot 1 (`libraryOf`).
-// No tick rule: with an empty meta, or perks but no kit, `createRun` is exactly `createGame`.
+// House rules (2026-12-01): rule perks are bought like any perk; at most RULE_SLOTS of them are on in a run
+// (`activeRulesOf`, chosen with `chooseRules`) and `applyFranchiseStart` writes those into `GameState.rules`.
+// No tick rule here: with an empty meta, or starting perks but no kit, `createRun` is exactly `createGame`.
 
 import {
   FRANCHISE_BASE_SEED,
@@ -26,6 +28,7 @@ import {
   FRANCHISE_SPEED_CAP,
   FRANCHISE_SPEED_DAYS,
   LIBRARY_SLOTS,
+  RULE_SLOTS,
 } from './constants.ts'
 import { reputationOf } from './customers.ts'
 import { createGame } from './game.ts'
@@ -88,6 +91,34 @@ export function chooseKit(meta: MetaState, slot: number | null | undefined): Fra
   else if (slot === null) next.activeKit = null
   else if (libraryOf(meta)[slot]?.kit === undefined) return { ok: false, reason: 'no saved kitchen in that slot' }
   else next.activeKit = slot
+  return { ok: true, meta: next }
+}
+
+/**
+ * The ids of the rule perks that are on in the next run: the player's choice (`activeRules`), else the owned
+ * rule perks in defs order. Only owned rule perks count, each once, and at most RULE_SLOTS.
+ */
+export function activeRulesOf(meta: MetaState, defs: Defs): string[] {
+  const owned = (defs.perks ?? []).filter((p) => isRulePerk(p) && (meta.perks[p.id] ?? 0) > 0).map((p) => p.id)
+  const wanted = meta.activeRules ?? owned
+  return wanted.filter((id, i) => owned.includes(id) && wanted.indexOf(id) === i).slice(0, RULE_SLOTS)
+}
+
+/** Choose the rules of the next run: owned rule perk ids (at most RULE_SLOTS), undefined for the default. */
+export function chooseRules(meta: MetaState, defs: Defs, ids: string[] | undefined): FranchiseResult {
+  const next = { ...meta }
+  if (ids === undefined) {
+    delete next.activeRules
+    return { ok: true, meta: next }
+  }
+  if (ids.length > RULE_SLOTS) return { ok: false, reason: `only ${RULE_SLOTS} rules can be on` }
+  for (let i = 0; i < ids.length; i += 1) {
+    const perk = perkOf(defs, ids[i])
+    if (perk === undefined || !isRulePerk(perk)) return { ok: false, reason: 'unknown rule' }
+    if ((meta.perks[perk.id] ?? 0) < 1) return { ok: false, reason: 'rule not bought yet' }
+    if (ids.indexOf(ids[i]) !== i) return { ok: false, reason: 'rule chosen twice' }
+  }
+  next.activeRules = [...ids]
   return { ok: true, meta: next }
 }
 
@@ -294,7 +325,8 @@ function installStarterKit(state: GameState, defs: Defs, kit: Blueprint): void {
 
 /**
  * Mutates a fresh `createGame` state: start cash, good starting ratings, the recipe book as unlocked
- * dishes, the free expansion steps, events cleared. Does nothing for an empty meta.
+ * dishes, the free expansion steps, the starter kitchen, the house rules that are on, events cleared.
+ * Does nothing for an empty meta.
  */
 export function applyFranchiseStart(state: GameState, defs: Defs, meta: MetaState): void {
   state.money += perkTotal(meta, defs, 'startMoney')
@@ -322,10 +354,14 @@ export function applyFranchiseStart(state: GameState, defs: Defs, meta: MetaStat
   }
   const kit = activeKitOf(meta)
   if (kit !== undefined && perkTotal(meta, defs, 'starterKit') > 0) installStarterKit(state, defs, kit)
+  const rules = activeRulesOf(meta, defs)
+  if (rules.length > 0) {
+    state.rules = Object.fromEntries(rules.map((id) => [id, Math.min(meta.perks[id] ?? 0, perkOf(defs, id)?.costs.length ?? 0)]))
+  }
   state.events = []
 }
 
-/** A new run: run `meta.runsCompleted + 1`, its seed, and the perks applied. Empty meta equals `createGame`. */
+/** A new run: run `meta.runsCompleted + 1`, its seed, and the perks and rules applied. Empty meta equals `createGame`. */
 export function createRun(defs: Defs, baseSeed: string = FRANCHISE_BASE_SEED, meta: MetaState = emptyMeta()): GameState {
   const state = createGame(defs, runSeed(baseSeed, meta.runsCompleted + 1))
   applyFranchiseStart(state, defs, meta)

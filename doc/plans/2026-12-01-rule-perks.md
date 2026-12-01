@@ -49,7 +49,8 @@ Limits (20 seeds). Too strong: one rule makes the chain median 4 or more days fa
 - Files: `sim/spoil.ts`, `season.ts`, `customers.ts`, `critic.ts`, `reviews.ts`; one test per rule with a no-rules control.
 
 ### Step 4: Meta, run start, save, branches
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-01: `activeRulesOf`, `chooseRules`, `applyFranchiseStart` sets `rules` only when one is on; save and meta validation; unknown rule ids dropped; `BranchContext.rules`; `ui/ruleRun.test.ts` (starting-perk run hash pinned from 6954a01, round trips, undo, branch test day). Byte-identical (11 layouts, journey 8, meta 8); perf test passes.
 - Files: `sim/franchise.ts` (`activeRulesOf`, `chooseRules`), `persist/save.ts`, `persist/meta.ts`, `ui/metaPersistence.ts`, `sim/branches.ts`.
 
 ### Step 5: Harness and measurements

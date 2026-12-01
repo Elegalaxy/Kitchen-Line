@@ -5,7 +5,8 @@
 // The test state is a fresh `createGame` with the blueprint's kitchen put in, restaurant tier, plenty of cash,
 // no goals, no critic (`tierDay` = the day) and no `branches` field (no recursion). The site's demand reuses
 // the upgrade effects: one synthetic upgrade adds `demandPercent - 100` to the arrival chance, so customers.ts
-// needs no change. The flagship's own upgrades do not carry over (kitchen only). Like the harness player, the
+// needs no change. The flagship's own upgrades do not carry over (kitchen only); its house rules do (the
+// test day runs under `ctx.rules`, GAME_DESIGN 8.2). Like the harness player, the
 // pantries are paused for the last `CLOSING_SOON_TICKS` so the overnight cleanup throws little away.
 // The rest of the file is the chain-stage rules the commands share with the UI: the fixed next site, the costs,
 // the refund for closing and the reasons `openBranch` / `refitBranch` / `closeBranch` would be rejected (the
@@ -39,6 +40,8 @@ export type BranchContext = {
   day: number
   /** A snapshot of the flagship's ratings (reputation drives arrivals). Not mutated. */
   ratings: readonly number[]
+  /** The flagship's house rules (`GameState.rules`); absent when none is on. Not mutated. */
+  rules?: Readonly<Record<string, number>>
 }
 
 /** The seed of the test day of branch `id`: its own streams, separate from the flagship's. */
@@ -63,6 +66,7 @@ function testState(bp: Blueprint, ctx: BranchContext, defs: Defs): GameState {
   state.money = TEST_MONEY
   state.ratings = [...ctx.ratings]
   state.upgrades = ['area']
+  if (ctx.rules !== undefined) state.rules = { ...ctx.rules }
   state.phase = 'service'
   state.dayTick = 0
   state.today = emptyDayStats(ctx.day)
@@ -180,9 +184,10 @@ export function closeProblem(state: GameState, id: unknown): RejectReason | null
   return branchById(state, id) === undefined ? 'no such branch' : null
 }
 
-/** The test day of `bp` at `area` for branch `id` with the flagship's current day and ratings. */
+/** The test day of `bp` at `area` for branch `id` with the flagship's current day, ratings and house rules. */
 export function testBranch(state: GameState, defs: Defs, bp: Blueprint, area: BranchAreaDef, id: number): BranchExpected {
-  return branchDayResult(bp, area, { seed: branchSeed(state.seed, id), day: state.day, ratings: state.ratings }, defs)
+  const ctx: BranchContext = { seed: branchSeed(state.seed, id), day: state.day, ratings: state.ratings, rules: state.rules }
+  return branchDayResult(bp, area, ctx, defs)
 }
 
 /** True when the test result would make money on a normal night (profit above the rent). */

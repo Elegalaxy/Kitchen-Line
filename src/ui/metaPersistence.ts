@@ -19,7 +19,9 @@ export function sanitizeMeta(meta: MetaState, defs: Defs): MetaState {
   for (const [id, level] of Object.entries(meta.perks)) {
     if (perkIds.has(id)) perks[id] = level
   }
-  return { ...meta, perks, recipeBook: meta.recipeBook.filter((id) => defs.dishes[id] !== undefined) }
+  const out: MetaState = { ...meta, perks, recipeBook: meta.recipeBook.filter((id) => defs.dishes[id] !== undefined) }
+  if (meta.activeRules !== undefined) out.activeRules = meta.activeRules.filter((id) => perkIds.has(id))
+  return out
 }
 
 /** Read the stored meta. Missing or unreadable storage gives an empty meta; a bad file is kept under the .corrupt key. */
