@@ -11,7 +11,7 @@
   - Earlier slices (pantry pause, restaurant growth, trends, critics, seasons, chain, franchise, library, sound, phone polish): see `doc/plans/`.
 - **Measured (harness, 20 seeds, median days to restaurant / chain end screen):** run 1 17 / 29; run 2 default spend 13 / 23 (36 FP in run 2). With one rule free in run 2: Cold room 13 / 23, Night shelf 13 / 23, Supplier 13 / 22, Trendsetter 14 / 27, Press pass 13 / 23, Cold room + Night shelf 13 / 23.
 - **Active Decisions / Constraints:**
-  - No rule is too strong. **Cold room** now also delays the full-shelf pass drop (user decision, 2026-12-01; `passDropAge` in `sim/rules.ts`): spoiled in service -62% (was -3%), left at close 16 to 40 a day, all waste -23%, FP 37. **Trendsetter** slows that player by 4 days (partly its trend-pantry policy). Press pass cannot be measured (no lost critics even without it).
+  - No rule is too strong. **Cold room** now also delays the full-shelf pass drop (user decision, 2026-12-01; `passDropAge` in `sim/rules.ts`): spoiled in service -62% (was -3%), left at close 16 to 40 a day, all waste -23%, FP 37. **Trendsetter** slows that player by 4 days: x3 demand exceeds line capacity at the flagship and lowers branch test profit; not the player policy (plan "Trendsetter diagnosis"). Press pass cannot be measured (no lost critics even without it).
   - Branches run a stored test-day result with +-10% hash noise minus area rent; closing refunds 50% of the kitchen value; restaurant upgrades do not apply to branches (user decisions 2026-11-24).
   - Library: manual save, 3 slots, no names; the kit perk stays one purchase. Prestige tiers stay [later].
   - Work in a worktree; commit and push each finished piece (CLAUDE.md Workflow). The main checkout had another chat's uncommitted edits (`Inspector.tsx`, `draw.ts`; this round changed `draw.ts` by a few lines) and lags `origin/main`.
@@ -20,4 +20,4 @@
   - House rules were checked in the built-in browser at 360, 375, 768 and 1280 px with a seeded save; no real phone, touch or screen reader.
   - Touch behaviour was only simulated with synthetic events. At 320 px the top bar rows wrap.
   - Not browser-checked: a successful refit and the chain end screen with real branches. Volume levels not checked by ear.
-- **Exact Next Step:** The user decides about Trendsetter (and whether Press pass should do more), then re-run `npm run sim -- --rule-compare --seeds 20` (13 minutes or more).
+- **Exact Next Step:** The user decides how to change Trendsetter (suggested: a price bonus on the trend dish instead of x3 demand) and whether Press pass should do more, then re-run `npm run sim -- --rule-compare --seeds 20` (13 minutes or more).

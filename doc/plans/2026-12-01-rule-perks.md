@@ -90,7 +90,7 @@ Metric definitions: "spoiled in service" is `wasteSpoiled - wasteOvernight` (age
 - Cold room is **too weak** (days and FP unchanged, spoiled waste -3% against a -25% target). **Not tuned:** a 6-seed diagnostic with the shelf life raised without limit (1,000 levels) gave the same -2.4%, so no value of the rule's number can reach the target. Almost all of the scripted player's waste is the full-shelf pass drop (`PASS_DROP_AGE_TICKS`, unchanged by the approved plan). Open for a user decision.
 - Night shelf meets its target (-76% left at close), but much of that food spoils or is dropped the next morning: both waste counts together fall only about 3% (85.6 to 83.1 per day).
 - Supplier meets its target (-9% ingredient cost).
-- Trendsetter is not "too weak" by the definition (days and FP move), but it misses its target (+13% against +30%) and the scripted player is 4 days **slower** to the chain with it (27 against 23) despite higher reputation. The player speeds pantries for the trend dish, so this may be partly its policy. Not tuned.
+- Trendsetter is not "too weak" by the definition (days and FP move), but it misses its target (+13% against +30%) and the scripted player is 4 days **slower** to the chain with it (27 against 23). Cause found on 2026-12-02, section "Trendsetter diagnosis". Not tuned.
 - Press pass: the scripted player lost no critic even without it, so "critics lost halved" cannot be measured; FP +1, days unchanged. Not tuned.
 
 ### Step 6: Franchise modal
@@ -123,3 +123,22 @@ Re-measured over 20 seeds (`--rule-compare --seeds 20`), same player and run-2 s
 - Cold room meets its target (spoiled in service -62%) and is not too strong: chain median unchanged, +1 FP, cost -2.4 points, reputation +0.46.
 - Part of the saving moves to closing time (16 to 40 a day). Likely cause, not checked: a full shelf holds dishes and backs belts up for longer, so more is still around at close. With Night shelf, at close is 25 against 4 for Night shelf alone.
 - Progress: 2026-12-01: built and measured; `ruleHooks.test.ts` covers the 450 / 675 / 900 tick ages. The harness rule-compare test timeout went from 120 s to 360 s (over 100 s on a loaded machine, with and without this change).
+
+## Trendsetter diagnosis (2026-12-02)
+
+Status: cause found; the fix is open for a user decision. 20 seeds, run 2, same seeds and spend as the rule comparison, with temporary switches (not committed) that limit the rule to the flagship or to branch test days.
+
+| Variant | restaurant | chain median (mean) |
+|---|---|---|
+| No rule | 13 | 23 (23.5) |
+| Trendsetter | 14 | 27 (27.0) |
+| Trendsetter, flagship only | 14 | 25 (24.9) |
+| Trendsetter, branch test days only | 13 | 24 (25.4) |
+| No rule, player ignores trends | 14 | 25 (24.9) |
+| Trendsetter, player ignores trends | 16 | 31 (31.1) |
+
+- **Flagship.** Restaurant days up to the end screen: profit a day $480 to $428, served 129 to 118, turned away at a full queue 7.1 to 12.4, gave up waiting 5.0 to 6.9. Mean profit is lower on every trend dish's days (salad almost flat). Lines that are already at capacity serve no more (rice bowl 32.7 to 32.9 a day, pumpkin soup 30.6 to 31.0), so the extra orders wait, give up and fill the queue. On fries days more fries sell but profit falls (likely cheaper dishes replacing dearer ones, not isolated).
+- **Branches.** Test days run under the rule. Five finished kitchens over 40 test days each: mean test profit $294 to $258 (-12%). In the journey, mean net per branch night after rent fell from $291 to $234.
+- **Not the player.** Speeding up the trend line halves the damage; without it the rule costs 6 days instead of 4.
+- The higher "final reputation" in the comparison table (4.56 against 3.84) is an end-of-run snapshot; the average over days is lower with the rule.
+- So the rule is a penalty for any kitchen whose lines cannot take x3 demand. Changing only the factor cannot make it a clear gain.
