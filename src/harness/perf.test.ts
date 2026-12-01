@@ -100,9 +100,13 @@ function slowdown(refMs: number): number {
   return Math.min(MAX_SLOWDOWN, Math.max(1, refMs / REFERENCE_BASELINE_MS))
 }
 
-/** Best of RUNS, each run divided by the larger slowdown measured just before and just after it. */
-function bestMs(label: string, make: () => GameState): number {
+/**
+ * Best of RUNS, each run divided by the larger slowdown measured just before and just after it.
+ * `report` lists every run, so a failed limit shows what was measured.
+ */
+function bestMs(label: string, make: () => GameState): { ms: number; report: string } {
   let best = Infinity
+  const runs: string[] = []
   for (let i = 0; i < RUNS; i += 1) {
     const start = make()
     const before = referenceMs()
@@ -111,10 +115,12 @@ function bestMs(label: string, make: () => GameState): number {
     const raw = performance.now() - t0
     const factor = slowdown(Math.max(before, referenceMs()))
     best = Math.min(best, raw / factor)
-    debug(`${label} run ${i + 1}: ${raw.toFixed(1)} ms, slowdown ${factor.toFixed(2)}`)
+    runs.push(`run ${i + 1}: ${raw.toFixed(1)} ms, slowdown ${factor.toFixed(2)}`)
+    debug(`${label} ${runs[i]}`)
   }
-  debug(`${label} best of ${RUNS}: ${best.toFixed(1)} ms (limit ${LIMIT_MS} ms)`)
-  return best
+  const report = `${label} best of ${RUNS}: ${best.toFixed(1)} ms (limit ${LIMIT_MS} ms)`
+  debug(report)
+  return { ms: best, report: `${report}; ${runs.join('; ')}` }
 }
 
 describe('performance: 7 days (16,800 ticks) under 1 s', () => {
@@ -125,14 +131,14 @@ describe('performance: 7 days (16,800 ticks) under 1 s', () => {
   })
 
   it('16 x 12 grid of looping belts with items', () => {
-    const ms = bestMs('bigLoopGrid', bigLoopGrid)
-    expect(ms).toBeLessThan(LIMIT_MS)
+    const { ms, report } = bestMs('bigLoopGrid', bigLoopGrid)
+    expect(ms, report).toBeLessThan(LIMIT_MS)
   }, TEST_TIMEOUT_MS)
 
   for (const layout of ['saladLine', 'burgerLine', 'soupLine', 'sandwichLine', 'riceBowlLine']) {
     it(`${layout}`, () => {
-      const ms = bestMs(layout, () => buildLayoutState(DEFS, layout, 'perf'))
-      expect(ms).toBeLessThan(LIMIT_MS)
+      const { ms, report } = bestMs(layout, () => buildLayoutState(DEFS, layout, 'perf'))
+      expect(ms, report).toBeLessThan(LIMIT_MS)
     }, TEST_TIMEOUT_MS)
   }
 })
@@ -155,8 +161,9 @@ describe('performance: chain stage', () => {
       best = Math.min(best, performance.now() - t0)
       expect(r.customers).toBeGreaterThan(0)
     }
-    debug(`branch test day best of ${RUNS}: ${best.toFixed(1)} ms`)
-    expect(best).toBeLessThan(LIMIT_MS)
+    const report = `branch test day best of ${RUNS}: ${best.toFixed(1)} ms (limit ${LIMIT_MS} ms)`
+    debug(report)
+    expect(best, report).toBeLessThan(LIMIT_MS)
   }, TEST_TIMEOUT_MS)
 
   it('endDay with 3 branches', () => {
@@ -179,8 +186,9 @@ describe('performance: chain stage', () => {
     const t0 = performance.now()
     for (const s of states) endDay(s, DEFS)
     const avg = (performance.now() - t0) / N
-    debug(`endDay with 3 branches: ${avg.toFixed(3)} ms average over ${N}`)
+    const report = `endDay with 3 branches: ${avg.toFixed(3)} ms average over ${N} (limit ${NIGHT_LIMIT_MS} ms)`
+    debug(report)
     expect(states[0].today.branches ?? states[0].lastDay?.branches).toHaveLength(3)
-    expect(avg).toBeLessThan(NIGHT_LIMIT_MS)
+    expect(avg, report).toBeLessThan(NIGHT_LIMIT_MS)
   }, TEST_TIMEOUT_MS)
 })
