@@ -29,7 +29,7 @@ describe('runRuleLines', () => {
     expect(runRuleLines({}, DEFS)).toEqual([])
     const lines = runRuleLines({ rules: { pressPass: 1, coldRoom: 2, ghost: 1 } }, DEFS)
     expect(lines).toHaveLength(2)
-    expect(lines[0]).toBe('🧊 Cold room: Fresh produce and dishes last 100% longer')
+    expect(lines[0]).toBe('🧊 Cold room: Fresh produce and dishes last 100% longer, also before a full pass drops them')
     expect(lines[1]).toContain('📰 Press pass')
   })
 })

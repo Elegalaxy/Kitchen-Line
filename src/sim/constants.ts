@@ -197,7 +197,7 @@ export const FRANCHISE_HISTORY_MAX = 100
 export const LIBRARY_SLOTS = 3
 /** GAME_DESIGN 8.2 (house rules, provisional, 2026-12-01): at most this many rule perks are on in a run. */
 export const RULE_SLOTS = 2
-/** GAME_DESIGN 8.2, Cold room: extra shelf life of spoiling items per level, as a percent of the base. */
+/** GAME_DESIGN 8.2, Cold room: extra shelf life of spoiling items (and extra pass drop age) per level, as a percent of the base. */
 export const RULE_COLD_ROOM_PERCENT = 50
 /** GAME_DESIGN 8.2, Fixed-price supplier: every ingredient costs this percent of its base cost, in all seasons. */
 export const RULE_SUPPLIER_PERCENT = 90

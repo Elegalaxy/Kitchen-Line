@@ -11,6 +11,7 @@ import { stateHash } from './hash.ts'
 import { itemCost } from './season.ts'
 import { clearOvernight, isSpoiled, stepSpoilage } from './spoil.ts'
 import { runTicks } from './tick.ts'
+import { tryInsert } from './transfer.ts'
 import { currentTrend } from './trend.ts'
 import type { Defs, GameState, Item, PerkDef, SeasonDef } from './types.ts'
 
@@ -66,6 +67,22 @@ describe('Cold room', () => {
     expect(at(900, { coldRoom: 1 })).toBe(0)
     expect(at(1199, { coldRoom: 2 })).toBe(1)
     expect(at(1200, { coldRoom: 2 })).toBe(0)
+  })
+})
+
+describe('Cold room on a full pass shelf', () => {
+  it('gives up the oldest copy at 450 ticks without the rule, 675 at level 1 and 900 at level 2', () => {
+    const accepts = (tick: number, rules?: Record<string, number>): boolean => {
+      const s = createGame(DEFS, 'k')
+      s.rules = rules
+      s.tick = tick
+      passOf(s).shelf = [1, 2, 3, 4].map((id) => item(id, 'fries'))
+      return tryInsert(s, DEFS, passOf(s), item(5, 'fries', tick), 3)
+    }
+    for (const [rules, age] of [[undefined, 450], [{ coldRoom: 1 }, 675], [{ coldRoom: 2 }, 900]] as const) {
+      expect(accepts(age - 1, rules), `before ${age}`).toBe(false)
+      expect(accepts(age, rules), `at ${age}`).toBe(true)
+    }
   })
 })
 

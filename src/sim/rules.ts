@@ -7,6 +7,7 @@
 import {
   CRITIC_PATIENCE,
   CRITIC_RATING_WEIGHT,
+  PASS_DROP_AGE_TICKS,
   RULE_COLD_ROOM_PERCENT,
   RULE_CRITIC_PATIENCE,
   RULE_CRITIC_WEIGHT,
@@ -17,7 +18,7 @@ import {
 import type { Defs, GameState, PerkDef } from './types.ts'
 
 export type RuleEffects = {
-  /** Shelf life of spoiling items as a percent of the base (100 = unchanged). */
+  /** Shelf life of spoiling items, and the pass drop age, as a percent of the base (100 = unchanged). */
   spoilPercent: number
   /** The overnight cleanup leaves the pass shelves alone. */
   keepPassShelf: boolean
@@ -71,6 +72,11 @@ export function ruleEffects(state: Pick<GameState, 'rules'>, defs: Pick<Defs, 'p
     }
   }
   return out
+}
+
+/** Age in ticks at which a full pass shelf gives up its oldest copy (GAME_DESIGN 5.3; longer with Cold room). */
+export function passDropAge(state: Pick<GameState, 'rules'>, defs: Pick<Defs, 'perks'>): number {
+  return spoilLife(PASS_DROP_AGE_TICKS, ruleEffects(state, defs).spoilPercent)
 }
 
 /** Shelf life in ticks of an item whose base life is `base`, at `spoilPercent`. */

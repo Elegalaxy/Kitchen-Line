@@ -56,7 +56,7 @@ describe('house rules in the harness', () => {
     const lines = formatRuleCompare(variants).join('\n')
     expect(lines).toContain('coldRoom+nightShelf')
     expect(lines).toContain('ingredient cost % of sales')
-  }, 120_000)
+  }, 360_000) // seven two-run journeys: over 100 s on a loaded machine
 })
 
 describe('--meta journey', () => {

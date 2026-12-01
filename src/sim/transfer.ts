@@ -14,7 +14,8 @@
 //   pass: accepts dishes only (by the item's def kind), from any side. The shelf keeps at most
 //         PASS_SHELF_CAP of each dish. When it already holds that many, a new copy is REFUSED
 //         (the belt backs up, so the pantries stop buying) unless it would block another dish or
-//         the oldest copy is already PASS_DROP_AGE_TICKS old. "Blocks another dish" means the
+//         the oldest copy is already PASS_DROP_AGE_TICKS old (stretched like the shelf life by the
+//         Cold room house rule, rules.ts). "Blocks another dish" means the
 //         sender is a belt and the item right behind it on that belt is a different item. Then
 //         the oldest copy of the full dish is thrown away (counted as spoiled waste:
 //         `wasteSpoiled`, `spoiledByItem` and a `spoiled` event) and the new dish takes its place.
@@ -27,7 +28,8 @@
 
 import { buildingAt, neighbor } from './grid.ts'
 import { acceptRouting } from './logistics.ts'
-import { ASSEMBLER_INPUT_CAP, PASS_DROP_AGE_TICKS, PASS_SHELF_CAP, STATION_INPUT_CAP } from './constants.ts'
+import { ASSEMBLER_INPUT_CAP, PASS_SHELF_CAP, STATION_INPUT_CAP } from './constants.ts'
+import { passDropAge } from './rules.ts'
 import type { Building, Defs, Dir, GameState, Item, ItemId, StationRecipe } from './types.ts'
 
 export function opposite(dir: Dir): Dir {
@@ -82,7 +84,7 @@ export function tryInsert(state: GameState, defs: Defs, building: Building, item
         const feeder = sender === null ? undefined : state.buildings[sender]
         const behind = feeder !== undefined && feeder.kind === 'belt' ? feeder.slots[0] : null
         const blocksOther = behind !== null && behind.type !== item.type
-        if (!blocksOther && oldest !== undefined && state.tick - oldest.bornTick < PASS_DROP_AGE_TICKS) return false
+        if (!blocksOther && oldest !== undefined && state.tick - oldest.bornTick < passDropAge(state, defs)) return false
         if (oldest !== undefined) {
           building.shelf.splice(building.shelf.indexOf(oldest), 1)
           state.today.wasteSpoiled += 1

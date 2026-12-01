@@ -69,7 +69,7 @@ Building happens while service is paused or running. **[provisional: building is
 | Stove | Cooks (raw patty → cooked patty, rice → cooked rice) | Slower; the usual bottleneck |
 | Fryer | Fries (potato strips → fries) | |
 | Assembler (2 × 1) | Combines up to 3 inputs into a dish per recipe | Recipe selected per station |
-| Pass (output) | Takes finished dishes and serves them to waiting orders | Unmatched dishes wait on the pass and spoil. The shelf holds at most 4 of each dish. A 5th copy is refused (the belt backs up and the pantries stop buying) unless a different dish waits right behind it on the feeding belt, or the oldest copy is 45 s old; then the oldest is thrown away (counted as spoiled waste) and the new one takes its place. So a one-dish line stops buying when nothing sells, and an unsold dish cannot jam a mixed belt (2026-11-20, refined 2026-11-22). One extra pass can be bought at the restaurant tier ($400, at most 2 in total); it serves dishes like the first, and either pass can be sold while another remains (2026-11-23) |
+| Pass (output) | Takes finished dishes and serves them to waiting orders | Unmatched dishes wait on the pass and spoil. The shelf holds at most 4 of each dish. A 5th copy is refused (the belt backs up and the pantries stop buying) unless a different dish waits right behind it on the feeding belt, or the oldest copy is 45 s old (longer with the Cold room house rule, 8.2); then the oldest is thrown away (counted as spoiled waste) and the new one takes its place. So a one-dish line stops buying when nothing sells, and an unsold dish cannot jam a mixed belt (2026-11-20, refined 2026-11-22). One extra pass can be bought at the restaurant tier ($400, at most 2 in total); it serves dishes like the first, and either pass can be sold while another remains (2026-11-23) |
 | Bin | Destroys items | Counts as waste |
 | Pro stations (restaurant tier) | A faster variant of the fryer, stove and assembler: it needs 2/3 of the base time per item or dish, rounded up (fryer 6 s to 4 s, stove 6 s to 4 s, assembler 3 s to 2 s) | **[provisional]** About twice the base price (fryer $80, stove $120, assembler $100), restaurant tier only, placed from Build as its own tile like the fast belt (no separate purchase). Selling refunds the full price. Everything else works like the base station; a second kitchen money sink (2026-11-24) |
 
@@ -194,7 +194,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 | Rule | Effect | Levels and cost (FP) |
 | --- | --- | --- |
-| Cold room | Spoiling items (fresh produce and finished dishes) last +50% per level: shelf life = `round(spoilTicks x (100 + 50L) / 100)`. The pass drop age (45 s, 5.3) is unchanged | 2: 8 / 12 |
+| Cold room | Spoiling items (fresh produce and finished dishes) last +50% per level: shelf life = `round(spoilTicks x (100 + 50L) / 100)`. The pass drop age (45 s, 5.3) is stretched by the same percent: 67.5 s at level 1, 90 s at level 2. The immediate drop for a different dish waiting behind is unchanged | 2: 8 / 12 |
 | Night shelf | The overnight cleanup (4) skips pass shelves. Kept dishes keep their age, so they can still spoil the next morning | 1: 10 |
 | Fixed-price supplier | Every ingredient costs `round(base x 90 / 100)`; the season's pantry price percents are ignored (7) | 1: 10 |
 | Trendsetter | The trend dish's taste weight is x3 instead of x2 (restaurant tier, 9) | 1: 8 |
@@ -202,7 +202,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 Starting perks cost 58 FP in total and rules 56 FP; a first run earns about 36 FP (at most 49).
 
-Measured with the scripted player (20 seeds, run 2, one rule given free; table and verdicts in the plan, 2026-12-01): median chain day 23 without a rule; Supplier 22 (ingredient cost -9%), Night shelf 23 (food left at close -76%), Press pass 23 (the player loses no critic either way), Trendsetter 27 (trend dishes served +13%), Cold room 23 (spoiled food -3%, below its -25% target: almost all of that player's waste is the full-shelf pass drop, which no shelf life changes). No number was changed. **[open]** What to do about Cold room and Trendsetter.
+Measured with the scripted player (20 seeds, run 2, one rule given free; table and verdicts in the plan, 2026-12-01): median chain day 23 without a rule; Supplier 22 (ingredient cost -9%), Night shelf 23 (food left at close -76%), Press pass 23 (the player loses no critic either way), Trendsetter 27 (trend dishes served +13%), Cold room 23 (spoiled in service -62% against a -25% target, once it also delayed the pass drop; food left at close rose from 16 to 40 a day, so all waste together fell 23%; before the drop delay it was -3%). **[open]** What to do about Trendsetter.
 
 ## 9. Demand that moves
 
@@ -267,6 +267,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-01: User decision (Cold room, provisional numbers, no **[confirmed]** rule): Cold room also stretches the full-shelf pass drop age (5.3) by its shelf-life percent, because a longer shelf life alone changed almost nothing (about 99% of the scripted player's in-service waste was pass drops).
 - 2026-12-01: User decision (rule perks, provisional numbers, no **[confirmed]** rule): 8.2 gains "House rules": five rule perks (Cold room, Night shelf, Fixed-price supplier, Trendsetter, Press pass), two slots per run, chosen at franchise out and fixed for the run, used by branch test days. This replaces the 2026-11-24 decision "starting-state perks only, no rule perks"; prestige tiers stay **[later]**. Notes in 4, 7, 9, 10 and 12. Runs without rules keep identical hashes; old saves and meta files load. Plan: doc/plans/2026-12-01-rule-perks.md.
 - 2026-11-29: User decision (sound volume, provisional numbers, no **[confirmed]** rule): section 10 gains a Low / Medium / High volume choice; Medium is the earlier level. UI only. Plan: doc/plans/2026-11-29-bar-and-volume.md.
 - 2026-11-28: Feedback animation built (section 10, provisional, user decision 2026-11-25). Drawing only, no `src/sim` change. Plan: doc/plans/2026-11-25-feedback.md.

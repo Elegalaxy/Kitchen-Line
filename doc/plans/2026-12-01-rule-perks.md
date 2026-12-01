@@ -1,6 +1,6 @@
 # Rule perks ("House rules")
 
-Status: built (Steps 1 to 8 `done`, 2026-12-01); Cold room misses its measurement target and Trendsetter slows the scripted player, both open for a user decision. Approved by the user "as recommended" on 2026-12-01. It replaces the franchise plan's "starting-state perks only, no rule perks"; prestige tiers stay [later]. GAME_DESIGN 8.2 "House rules" is the source of the rules and numbers.
+Status: built (Steps 1 to 8 `done`, 2026-12-01); Cold room now also delays the pass drop (user decision, section below) and meets its target; Trendsetter slows the scripted player, open for a user decision. Approved by the user "as recommended" on 2026-12-01. It replaces the franchise plan's "starting-state perks only, no rule perks"; prestige tiers stay [later]. GAME_DESIGN 8.2 "House rules" is the source of the rules and numbers.
 
 Goal: franchise points can buy rule perks. Owned rules are permanent; at most `RULE_SLOTS` = 2 are on in a run, chosen at franchise out, fixed for the run, saved in `GameState.rules`. A run without rules is byte-identical (11 layouts, `--journey`, `--meta` with the default spend policy).
 
@@ -12,7 +12,7 @@ Working folder: `D:\Coding\project\Kitchen-Line-worktrees\rule-perks`.
 
 | Rule (id) | Effect (neutral = today) | Levels / FP | Touches |
 | --- | --- | --- | --- |
-| Cold room (`coldRoom`) | spoiling items last +50% per level: `round(spoilTicks x (100 + 50L) / 100)`; `PASS_DROP_AGE_TICKS` unchanged | 2: 8 / 12 | `isSpoiled`, `removeSpoiled` (`sim/spoil.ts`) |
+| Cold room (`coldRoom`) | spoiling items last +50% per level: `round(spoilTicks x (100 + 50L) / 100)`; `PASS_DROP_AGE_TICKS` stretched the same way (added after the first measurement) | 2: 8 / 12 | `isSpoiled`, `removeSpoiled` (`sim/spoil.ts`) |
 | Night shelf (`nightShelf`) | overnight cleanup skips pass shelves; kept dishes keep `bornTick` | 1: 10 | `clearOvernight` (`sim/spoil.ts`) |
 | Fixed-price supplier (`supplier`) | every ingredient costs `round(base x 90 / 100)`; season cost percents ignored | 1: 10 | `itemCost` (`sim/season.ts`) |
 | Trendsetter (`trendsetter`) | trend dish weight x3 instead of x2 | 1: 8 | `drawCustomer` (`sim/customers.ts`) |
@@ -107,3 +107,19 @@ Metric definitions: "spoiled in service" is `wasteSpoiled - wasteOvernight` (age
 - Status: `done`
 - Progress: 2026-12-01: handoff replaced, measured numbers in GAME_DESIGN 8.2. At the end: 11 layouts, journey 8 and meta 8 byte-identical to the baselines taken before Step 2; perf test (run alone) and build pass.
 - Files: `HANDOFF.md`, this plan, GAME_DESIGN numbers.
+
+## Cold room: delayed pass drop (2026-12-01)
+
+Status: done. User decision after the measurements above: Cold room also stretches the full-shelf pass drop age by its shelf-life percent (`passDropAge` in `sim/rules.ts`; 675 ticks at level 1, 900 at level 2). The immediate drop for a different dish waiting behind is unchanged. The tables above are from before this change.
+
+Re-measured over 20 seeds (`--rule-compare --seeds 20`), same player and run-2 seeds. Rules without Cold room gave the same medians as before.
+
+| Variant | restaurant | chain (mean) | FP | spoiled/day | at close/day | both/day | cost % | rep |
+|---|---|---|---|---|---|---|---|---|
+| Baseline | 13 | 23 (23.5) | 36 | 69.62 | 16.01 | 85.63 | 24.4 | 3.84 |
+| Cold room 2 | 13 | 23 (23.0) | 37 | 26.53 | 39.60 | 66.13 | 22.0 | 4.30 |
+| Cold room + Night shelf | 13 | 23 (22.8) | 37 | 34.19 | 25.01 | 59.20 | 21.5 | 4.30 |
+
+- Cold room meets its target (spoiled in service -62%) and is not too strong: chain median unchanged, +1 FP, cost -2.4 points, reputation +0.46.
+- Part of the saving moves to closing time (16 to 40 a day). Likely cause, not checked: a full shelf holds dishes and backs belts up for longer, so more is still around at close. With Night shelf, at close is 25 against 4 for Night shelf alone.
+- Progress: 2026-12-01: built and measured; `ruleHooks.test.ts` covers the 450 / 675 / 900 tick ages. The harness rule-compare test timeout went from 120 s to 360 s (over 100 s on a loaded machine, with and without this change).

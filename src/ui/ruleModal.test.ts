@@ -42,8 +42,8 @@ describe('franchiseView house rules', () => {
 
   it('describes each level from the rule numbers', () => {
     const view = franchiseView(won, rich, DEFS, [])
-    expect(card(view, 'coldRoom').nextEffect).toBe('Fresh produce and dishes last 50% longer')
-    expect(card(franchiseView(won, rich, DEFS, ['coldRoom']), 'coldRoom').nextEffect).toBe('Fresh produce and dishes last 100% longer')
+    expect(card(view, 'coldRoom').nextEffect).toBe('Fresh produce and dishes last 50% longer, also before a full pass drops them')
+    expect(card(franchiseView(won, rich, DEFS, ['coldRoom']), 'coldRoom').nextEffect).toBe('Fresh produce and dishes last 100% longer, also before a full pass drops them')
     expect(card(view, 'supplier').nextEffect).toBe('Ingredients cost 90% of base price in every season')
     expect(card(view, 'trendsetter').nextEffect).toBe('Trend dish demand ×3 instead of ×2')
     expect(card(view, 'pressPass').nextEffect).toBe('Critic waits 36 s instead of 24 s; a served critic counts 15x instead of 10x')

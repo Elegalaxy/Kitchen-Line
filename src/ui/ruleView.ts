@@ -12,7 +12,7 @@ export function ruleText(perk: PerkDef, level: number): string {
   const neutral = ruleEffects({}, {})
   switch (perk.effect.rule) {
     case 'coldRoom':
-      return `Fresh produce and dishes last ${e.spoilPercent - 100}% longer`
+      return `Fresh produce and dishes last ${e.spoilPercent - 100}% longer, also before a full pass drops them`
     case 'nightShelf':
       return 'Dishes on the pass stay overnight (they still spoil with age)'
     case 'supplier':
