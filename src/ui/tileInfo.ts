@@ -1,10 +1,11 @@
 // What is on a grid tile, for the hover tooltip and the keyboard tile-info line (plan Step 18):
 // each item held by the building on the tile with its freshness in seconds left. Freshness is
 // `spoilTicks - (tick - bornTick)` (sim/spoil.ts: an item spoils once its age reaches
-// spoilTicks), shown in whole seconds rounded up so "0 s" never shows for a live item.
+// spoilTicks, longer with the Cold room house rule), shown in whole seconds rounded up so "0 s" never shows for a live item.
 // Items without a shelf life (potatoes, patties, ...) read "does not spoil". Pure, no DOM.
 
 import { buildingAt } from '../sim/grid.ts'
+import { ruleEffects, spoilLife } from '../sim/rules.ts'
 import { buildingItems } from '../sim/spoil.ts'
 import { isPro } from '../sim/stations.ts'
 import type { Defs, GameState, Item } from '../sim/types.ts'
@@ -14,11 +15,14 @@ import { shownStatus } from './shownStatus.ts'
 
 export const TICKS_PER_SECOND = 10
 
-/** Whole seconds of shelf life left (at least 1 while the item exists), or null if it never spoils. */
-export function freshnessSeconds(defs: Defs, item: Item, tick: number): number | null {
-  const life = defs.items[item.type]?.spoilTicks
-  if (life === undefined) return null
-  return Math.max(1, Math.ceil((life - (tick - item.bornTick)) / TICKS_PER_SECOND))
+/**
+ * Whole seconds of shelf life left (at least 1 while the item exists), or null if it never spoils.
+ * `spoilPercent` is the run's shelf life percent (sim/rules.ts).
+ */
+export function freshnessSeconds(defs: Defs, item: Item, tick: number, spoilPercent = 100): number | null {
+  const base = defs.items[item.type]?.spoilTicks
+  if (base === undefined) return null
+  return Math.max(1, Math.ceil((spoilLife(base, spoilPercent) - (tick - item.bornTick)) / TICKS_PER_SECOND))
 }
 
 export type TileItem = { name: string; emoji: string; seconds: number | null; text: string }
@@ -27,10 +31,11 @@ export type TileItem = { name: string; emoji: string; seconds: number | null; te
 export function tileItems(state: GameState, defs: Defs, x: number, y: number): TileItem[] {
   const id = buildingAt(state, x, y)
   if (id === null) return []
+  const { spoilPercent } = ruleEffects(state, defs)
   return buildingItems(state.buildings[id]).map((item) => {
     const def = defs.items[item.type]
     const name = def?.name ?? item.type
-    const seconds = freshnessSeconds(defs, item, state.tick)
+    const seconds = freshnessSeconds(defs, item, state.tick, spoilPercent)
     return {
       name,
       emoji: def?.emoji ?? '?',

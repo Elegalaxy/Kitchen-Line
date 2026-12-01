@@ -1,7 +1,7 @@
 // View helpers for daily trends (GAME_DESIGN 9): the build-phase announcement and the summary line.
 // Restaurant tier only (both return null at the stall). Pure, so they are unit-tested.
 
-import { TREND_WEIGHT_FACTOR } from '../sim/constants.ts'
+import { ruleEffects } from '../sim/rules.ts'
 import { currentTrend } from '../sim/trend.ts'
 import type { Defs, GameState } from '../sim/types.ts'
 
@@ -9,7 +9,7 @@ export type TrendView = {
   dish: string
   name: string
   emoji: string
-  /** "Today's trend: Fries, 2x demand" */
+  /** "Today's trend: Fries, 2x demand" (3x with the Trendsetter house rule) */
   text: string
   /** Short form for the top bar: "Fries ×2". */
   short: string
@@ -32,13 +32,14 @@ export function trendView(state: GameState, defs: Defs): TrendView | null {
   const def = defs.dishes[dish]
   const name = def?.name ?? dish
   const onMenu = state.menu.some((m) => m.dish === dish)
+  const factor = ruleEffects(state, defs).trendFactor // ×3 with the Trendsetter house rule
   return {
     dish,
     name,
     emoji: def?.emoji ?? '',
-    text: `Today's trend: ${name}, ${TREND_WEIGHT_FACTOR}x demand`,
-    short: `${name} ×${TREND_WEIGHT_FACTOR}`,
-    factor: `×${TREND_WEIGHT_FACTOR}`,
+    text: `Today's trend: ${name}, ${factor}x demand`,
+    short: `${name} ×${factor}`,
+    factor: `×${factor}`,
     onMenu,
     hint: onMenu
       ? null

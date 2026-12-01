@@ -13,6 +13,7 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { ingredientCostOf } from '../content/dishes.ts'
+import { ruleEffects } from '../sim/rules.ts'
 import { itemCost } from '../sim/season.ts'
 import { report } from './actions.ts'
 import type { Ctx } from './actions.ts'
@@ -140,6 +141,7 @@ function Row({
     report(ctx, store.dispatch({ type: 'setMenu', dishes }))
   }
   const toggleDisabled = readOnly || row.toggleReason !== null
+  const rules = ruleEffects(state, store.defs)
   return (
     <tr className="menu-row" role="row" data-dish={row.id}>
       <td className="cell-toggle" role="cell">
@@ -159,7 +161,7 @@ function Row({
           <span aria-hidden="true">{row.emoji}</span> {row.name}
           <SeasonTagView tag={row.season} />
           {trending && (
-            <span className="trend-tag" title="In demand today: 2x taste weight">
+            <span className="trend-tag" title={`In demand today: ${rules.trendFactor}x taste weight`}>
               <span aria-hidden="true">🔥</span> Trend
             </span>
           )}
@@ -189,7 +191,7 @@ function Row({
       <td className="cell-stat cell-ref num" role="cell" data-label="Ref.">
         {formatMoney(row.refPrice)}
       </td>
-      <td className="cell-stat cell-cost num" role="cell" data-label="Cost" title={costTitle(row.cost, row.baseCost)}>
+      <td className="cell-stat cell-cost num" role="cell" data-label="Cost" title={costTitle(row.cost, row.baseCost, rules.fixedPantryPercent !== null)}>
         <span className="cost-value">
           {formatMoney(row.cost)}
           <CostArrow cost={row.cost} base={row.baseCost} />

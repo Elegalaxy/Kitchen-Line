@@ -99,8 +99,9 @@ Metric definitions: "spoiled in service" is `wasteSpoiled - wasteOvernight` (age
 - Files: `ui/franchiseView.ts`, `FranchiseModal.tsx`, `ruleView.ts`, `session.ts`, `styles.css`, `ui/ruleModal.test.ts`
 
 ### Step 7: In-run UI
-- Status: `todo`
-- Files: `ui/TopBar.tsx`, `trendView.ts`, `criticView.ts`, `tileInfo.ts`, `canvas/draw.ts`, `Inspector.tsx`, `MenuPanel.tsx`, `UpgradesPanel.tsx`, season view; browser check at 360, 375, 768 and 1280 px.
+- Status: `done`
+- Progress: 2026-12-01: the "Run N" stat is a disclosure listing the rules when the run has any; trend, critic, shelf life (tile line and canvas stale cue), cost title and trend tag are rule-aware; with Supplier the season views list no ingredient prices ("Fixed by your supplier"). `Inspector.tsx` and `UpgradesPanel.tsx` needed no change (they already price through `itemCost` with the state). Dev-server check at 360, 375, 768 and 1280 px: Franchise modal (one column up to 600 px, 44 px buttons, no horizontal scroll, no card moves on toggle), franchise out wrote the chosen rules to save and meta; the Run stat has the same width with and without rules (53.9 / 53.9 / 65.5 / 56.9 px) and the top bar the same height (170 / 170 / 214 / 126 px); Enter opens the list; no console errors.
+- Files: `ui/TopBar.tsx`, `trendView.ts`, `criticView.ts`, `tileInfo.ts`, `canvas/draw.ts`, `MenuPanel.tsx`, `seasonView.ts`, `ui/ruleUi.test.ts`
 
 ### Step 8: Wrap-up
 - Status: `todo`

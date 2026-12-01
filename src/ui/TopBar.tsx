@@ -19,6 +19,7 @@ import SettingsMenu from './SettingsMenu.tsx'
 import { SPEEDS } from './store.ts'
 import type { GameStore, Snapshot, Speed } from './store.ts'
 import { criticCueKey, criticNotice, criticShortText } from './criticView.ts'
+import { runRuleLines } from './ruleView.ts'
 import { seasonDetails, seasonView } from './seasonView.ts'
 import StatDisclosure from './StatDisclosure.tsx'
 import { trendDetails, trendView } from './trendView.ts'
@@ -44,6 +45,7 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
   const trend = trendView(s, ctx.store.defs)
   const season = seasonView(s, ctx.store.defs)
   const critic = criticNotice(s, ctx.store.defs)
+  const rules = runRuleLines(s, ctx.store.defs)
   // Phones only (CSS): the cue covers content, so the critic notice can be closed and both cues shrink.
   const [hiddenCue, setHiddenCue] = useState<string | null>(null)
   const criticKey = critic === null ? null : criticCueKey(s.day, critic)
@@ -63,12 +65,19 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
   return (
     <header className="topbar">
       <div className="topbar-group topbar-main">
-        {run >= 2 && (
-          <dl className="stat stat-run" title={`Franchise run ${run}`}>
-            <dt>Run</dt>
-            <dd className="num">{run}</dd>
-          </dl>
-        )}
+        {run >= 2 &&
+          (rules.length === 0 ? (
+            <dl className="stat stat-run" title={`Franchise run ${run}`}>
+              <dt>Run</dt>
+              <dd className="num">{run}</dd>
+            </dl>
+          ) : (
+            // The same stat, pressable: it lists the house rules of this run (no extra width).
+            <StatDisclosure {...disclosure('run')} label="Run" lines={[`House rules of franchise run ${run}`, ...rules]} className="stat-run">
+              {run}
+              <span className="sr-only">: house rules</span>
+            </StatDisclosure>
+          ))}
         <dl className="stat">
           <dt>Day</dt>
           <dd className="num">{s.day}</dd>

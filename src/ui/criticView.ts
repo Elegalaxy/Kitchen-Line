@@ -1,8 +1,8 @@
 // View helpers for food critics (GAME_DESIGN 9): the announcement banner, the orders-strip badge text and
 // the day-summary line. Restaurant tier only (all return null at the stall). Pure, so they are unit-tested.
 
-import { CRITIC_RATING_WEIGHT } from '../sim/constants.ts'
 import { criticArrivalTick, isCriticDay } from '../sim/critic.ts'
+import { ruleEffects } from '../sim/rules.ts'
 import type { Customer, Defs, GameState } from '../sim/types.ts'
 
 export type CriticNotice = { kind: 'tomorrow' | 'today' | 'waiting' | 'result'; text: string }
@@ -17,7 +17,7 @@ function starsText(n: number): string {
  */
 export function criticNotice(state: GameState, defs: Defs): CriticNotice | null {
   if (state.tier !== 'restaurant') return null
-  const weight = `their rating counts ${CRITIC_RATING_WEIGHT}x`
+  const weight = `their rating counts ${ruleEffects(state, defs).criticWeight}x` // 15x with the Press pass house rule
   if (state.phase === 'summary' || state.phase === 'won') {
     return isCriticDay(state, state.day + 1) ? { kind: 'tomorrow', text: `A critic visits tomorrow: ${weight}.` } : null
   }

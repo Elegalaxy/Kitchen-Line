@@ -1,13 +1,21 @@
 // View helpers for seasons (GAME_DESIGN 9): the top bar stat, the cost / taste change lists, the
 // forecast line of the day summary and the per-dish tag of the menu. Restaurant tier only (the
-// functions return null at the stall or without season defs). Pure, so they are unit-tested.
+// functions return null at the stall or without season defs). With the Fixed-price supplier house rule the
+// season's pantry prices are not in force, so none is listed. Pure, so they are unit-tested.
 
 import { SEASON_DAYS } from '../sim/constants.ts'
+import { ruleEffects } from '../sim/rules.ts'
 import { currentSeason, inSeason, seasonIndex } from '../sim/season.ts'
 import { formatMoney } from './format.ts'
 import type { Defs, DishDef, GameState, SeasonDef } from '../sim/types.ts'
 
-type SeasonState = Pick<GameState, 'tier' | 'day'>
+type SeasonState = Pick<GameState, 'tier' | 'day' | 'rules'>
+
+const SUPPLIER_PRICES = 'Fixed by your supplier'
+
+function fixedPrices(state: SeasonState, defs: Defs): boolean {
+  return ruleEffects(state, defs).fixedPantryPercent !== null
+}
 
 export type SeasonView = {
   id: string
@@ -21,10 +29,12 @@ export type SeasonView = {
   short: string
   /** The part of `short` that stays on a crowded top bar: "3/7". */
   count: string
-  /** Pantry price changes, e.g. "Tomato -25%". */
+  /** Pantry price changes, e.g. "Tomato -25%"; empty while a supplier fixes the prices. */
   costChanges: string[]
   /** Taste changes, e.g. "Salad more popular". */
   tasteChanges: string[]
+  /** True with the Fixed-price supplier rule: the season does not move pantry prices. */
+  fixedPrices: boolean
 }
 
 function signedPercent(pct: number): string {
@@ -57,15 +67,18 @@ export function seasonView(state: SeasonState, defs: Defs): SeasonView | null {
     progress: `Day ${dayInSeason} of ${SEASON_DAYS}`,
     short: `${season.name} ${dayInSeason}/${SEASON_DAYS}`,
     count: `${dayInSeason}/${SEASON_DAYS}`,
-    costChanges: costChanges(season, defs),
+    costChanges: fixedPrices(state, defs) ? [] : costChanges(season, defs),
     tasteChanges: tasteChanges(season, defs),
+    fixedPrices: fixedPrices(state, defs),
   }
 }
 
 /** The season's effects as key-value rows, for the Menu tab. */
-export function seasonEffects(view: Pick<SeasonView, 'costChanges' | 'tasteChanges'>): { label: string; value: string }[] {
+export function seasonEffects(
+  view: Pick<SeasonView, 'costChanges' | 'tasteChanges'> & { fixedPrices?: boolean },
+): { label: string; value: string }[] {
   const rows = [
-    { label: 'Prices', value: view.costChanges.join(', ') },
+    { label: 'Prices', value: view.fixedPrices === true ? SUPPLIER_PRICES : view.costChanges.join(', ') },
     { label: 'Demand', value: view.tasteChanges.join(', ') },
   ].filter((r) => r.value !== '')
   return rows.length > 0 ? rows : [{ label: 'Effects', value: 'None this season' }]
@@ -73,7 +86,8 @@ export function seasonEffects(view: Pick<SeasonView, 'costChanges' | 'tasteChang
 
 /** The lines behind the top bar's season stat. */
 export function seasonDetails(view: SeasonView): string[] {
-  return [`${view.name}: ${view.progress.toLowerCase()}`, ...view.costChanges, ...view.tasteChanges]
+  const prices = view.fixedPrices ? [`Prices: ${SUPPLIER_PRICES.toLowerCase()}`] : view.costChanges
+  return [`${view.name}: ${view.progress.toLowerCase()}`, ...prices, ...view.tasteChanges]
 }
 
 export type SeasonForecast = {
@@ -102,7 +116,7 @@ export function seasonForecast(state: SeasonState, defs: Defs): SeasonForecast |
     .filter((d) => d.season === next.id)
     .map((d) => d.name)
   const daysLeft = startDay - day
-  const costs = costChanges(next, defs)
+  const costs = fixedPrices(state, defs) ? [] : costChanges(next, defs)
   const tastes = tasteChanges(next, defs)
   const parts = [...costs, ...tastes, ...dishes.map((n) => `${n} in season`)]
   const when = daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`
@@ -136,8 +150,9 @@ export function seasonTag(dish: Pick<DishDef, 'season'>, state: SeasonState, def
   return null
 }
 
-/** Title for a cost cell whose seasonal cost differs from the base cost (null when equal). */
-export function costTitle(cost: number, base: number): string | undefined {
+/** Title for a cost cell whose cost differs from the base cost, by season or supplier (undefined when equal). */
+export function costTitle(cost: number, base: number, supplier = false): string | undefined {
   if (cost === base) return undefined
+  if (supplier) return `Base ${formatMoney(base)}, now ${formatMoney(cost)} at your supplier's fixed price`
   return `Base ${formatMoney(base)}, now ${formatMoney(cost)} at this season's prices`
 }

@@ -8,6 +8,7 @@ import { ASSEMBLER_TICKS } from '../../sim/constants.ts'
 import { buildingAt, footprint, neighbor } from '../../sim/grid.ts'
 import { isPro, stationTicks } from '../../sim/stations.ts'
 import { buildingItems } from '../../sim/spoil.ts'
+import { ruleEffects, spoilLife } from '../../sim/rules.ts'
 import type { Building, BuildingKind, Defs, Dir, GameState, ItemDef } from '../../sim/types.ts'
 import type { HintTile } from '../tutorial.ts'
 import type { Overlay } from './input.ts'
@@ -434,7 +435,8 @@ function drawStation(ctx: CanvasRenderingContext2D, state: GameState, defs: Defs
   else if (b.kind === 'assembler') count = Object.values(b.inputs).reduce((n, l) => n + l.length, 0) + (b.output === null ? 0 : 1)
   if (count > 0) badge(ctx, String(count), b.x * tile + tile * 0.2, b.y * tile + tile * 0.82, tile, p)
   // A held item in the last third of its shelf life: warning badge plus pulsing outline.
-  if (buildingItems(b).some((i) => isSpoiling(defs.items[i.type], state.tick, i.bornTick))) {
+  const { spoilPercent } = ruleEffects(state, defs)
+  if (buildingItems(b).some((i) => isSpoiling(defs.items[i.type], state.tick, i.bornTick, spoilPercent))) {
     ctx.save()
     ctx.globalAlpha = pulseAlpha(fx)
     outlineTiles(ctx, tiles, tile, p.warn, 3)
@@ -444,9 +446,9 @@ function drawStation(ctx: CanvasRenderingContext2D, state: GameState, defs: Defs
   }
 }
 
-function isSpoiling(def: ItemDef | undefined, tick: number, bornTick: number): boolean {
+function isSpoiling(def: ItemDef | undefined, tick: number, bornTick: number, spoilPercent: number): boolean {
   if (def?.spoilTicks === undefined) return false
-  return tick - bornTick > (def.spoilTicks * 2) / 3
+  return tick - bornTick > (spoilLife(def.spoilTicks, spoilPercent) * 2) / 3
 }
 
 /**
@@ -669,9 +671,10 @@ export function drawScene(
     else stations.push(b.id)
   }
   for (const id of stations) drawStation(ctx, state, defs, id, tile, p, fx)
+  const { spoilPercent } = ruleEffects(state, defs)
   for (const it of items) {
     const def = defs.items[it.type]
-    drawItem(ctx, def, it.pos.x * tile, it.pos.y * tile, tile, isSpoiling(def, state.tick, it.bornTick), p, fx)
+    drawItem(ctx, def, it.pos.x * tile, it.pos.y * tile, tile, isSpoiling(def, state.tick, it.bornTick, spoilPercent), p, fx)
   }
   if (fx !== undefined) drawPuffs(ctx, fx, tile)
 }
