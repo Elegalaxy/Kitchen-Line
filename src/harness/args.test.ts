@@ -74,16 +74,28 @@ describe('parseArgs', () => {
   it('parses journey mode with defaults and flags', () => {
     expect(parse('--journey')).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false },
+      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false },
     })
     expect(
       parse('--journey', '--seeds', '5', '--cautious', '--no-throttle', '--fryer', 'never', '--max-days', '15', '--example', '3'),
     ).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false },
+      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false },
     })
   })
 
+  it('--rule needs --meta and a rule perk; --rule-compare implies the journey and runs on its own', () => {
+    const r = parse('--meta', '--rule', 'coldRoom')
+    expect(r.ok && r.options.mode === 'journey' && [r.options.rule, r.options.ruleCompare]).toEqual(['coldRoom', false])
+    expect(errorOf('--rule', 'coldRoom')).toContain('--meta')
+    expect(errorOf('--meta', '--rule', 'seedMoney')).toContain('--rule')
+    expect(errorOf('--meta', '--rule', 'ghost')).toContain('coldRoom, nightShelf, supplier, trendsetter, pressPass')
+    expect(errorOf('--meta', '--rule')).toContain('--rule')
+    const c = parse('--rule-compare', '--seeds', '4')
+    expect(c.ok && c.options.mode === 'journey' && [c.options.ruleCompare, c.options.seeds, c.options.chain]).toEqual([true, 4, true])
+    expect(errorOf('--rule-compare', '--meta')).toContain('--rule-compare')
+    expect(errorOf('--rule-compare', '--no-chain')).toContain('--rule-compare')
+  })
   it('--meta implies the journey, --runs takes 2 or 3', () => {
     const r = parse('--meta', '--seeds', '3', '--runs', '3')
     expect(r.ok && r.options.mode === 'journey' && r.options.meta && r.options.runs).toBe(3)

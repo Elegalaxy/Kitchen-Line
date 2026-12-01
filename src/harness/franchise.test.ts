@@ -5,7 +5,7 @@ import { DEFS } from '../content/index.ts'
 import { emptyMeta } from '../sim/franchise.ts'
 import { blueprintOf } from '../sim/blueprint.ts'
 import { createGame } from '../sim/game.ts'
-import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, KIT_SPEND_ORDER, runMetaSeed, SPEND_ORDER, spendPoints } from './franchise.ts'
+import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, formatRuleCompare, grantRules, KIT_SPEND_ORDER, runMetaSeed, runRuleCompare, SPEND_ORDER, spendPoints } from './franchise.ts'
 
 describe('spendPoints', () => {
   it('buys by priority order (seed money, good name, bigger stall), skips what it cannot afford, and leaves the rest', () => {
@@ -34,6 +34,29 @@ describe('spendPoints with the starter kitchen', () => {
     const without = spendPoints({ ...emptyMeta(), points: 35 }, DEFS, KIT_SPEND_ORDER)
     expect(without.bought).toEqual(['seedMoney', 'seedMoney', 'seedMoney', 'goodName'])
   })
+})
+
+describe('house rules in the harness', () => {
+  it('the spend policy never buys a rule; a granted rule is free, at its top level and switched on', () => {
+    const spent = spendPoints({ ...emptyMeta(), points: 1000 }, DEFS, KIT_SPEND_ORDER)
+    expect(Object.keys(spent.meta.perks).sort()).toEqual(['biggerStall', 'goodName', 'seedMoney'])
+    const given = grantRules(spent.meta, DEFS, ['coldRoom', 'nightShelf'])
+    expect(given.points).toBe(spent.meta.points)
+    expect(given.perks).toEqual({ ...spent.meta.perks, coldRoom: 2, nightShelf: 1 })
+    expect(given.activeRules).toEqual(['coldRoom', 'nightShelf'])
+  })
+
+  it('compares run 2 of one seed with and without each rule, on the same run-2 seed', () => {
+    const variants = runRuleCompare(DEFS, { maxDays: 60, seeds: 1 })
+    expect(variants.map((v) => v.id)).toEqual(['baseline', 'coldRoom', 'nightShelf', 'supplier', 'trendsetter', 'pressPass', 'coldRoom+nightShelf'])
+    for (const v of variants) {
+      expect(v.runs.map((r) => r.seed)).toEqual(['journey-1-run2'])
+      expect(v.runs[0].state.rules).toEqual(v.rules.length === 0 ? undefined : Object.fromEntries(v.rules.map((r) => [r, r === 'coldRoom' ? 2 : 1])))
+    }
+    const lines = formatRuleCompare(variants).join('\n')
+    expect(lines).toContain('coldRoom+nightShelf')
+    expect(lines).toContain('ingredient cost % of sales')
+  }, 120_000)
 })
 
 describe('--meta journey', () => {

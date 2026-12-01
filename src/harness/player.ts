@@ -125,6 +125,11 @@ export type DayLog = {
   season: string | null
   /** Units of the trend dish served that day. */
   trendServed: number
+  /** The day's sales and ingredient cost (cents), spoiled waste, and the part of it left at close. */
+  sales: number
+  ingredientCost: number
+  wasteSpoiled: number
+  wasteOvernight: number
   /** Was the pumpkin pantry running when the day opened (null before the line is built). */
   pumpkinPantryOn: boolean | null
   /** Pumpkin soup served that day, or null when it was not on the menu. */
@@ -646,6 +651,10 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       trend,
       season: currentSeason(run.state, defs, d.day)?.id ?? null,
       trendServed: trend === null ? 0 : (d.byDish[trend]?.served ?? 0),
+      sales: d.sales,
+      ingredientCost: d.ingredientCost,
+      wasteSpoiled: d.wasteSpoiled,
+      wasteOvernight: d.wasteOvernight,
       pumpkinPantryOn,
       pumpkinServed: run.state.menu.some((m) => m.dish === 'pumpkinSoup') ? (d.byDish['pumpkinSoup']?.served ?? 0) : null,
       critic: d.critic === undefined ? null : { stars: d.critic.stars, served: d.critic.served },

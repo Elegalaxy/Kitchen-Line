@@ -6,7 +6,7 @@
 import { DEFS } from '../content/index.ts'
 import { DAY_TICKS } from '../sim/constants.ts'
 import { USAGE, parseArgs } from './args.ts'
-import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, runMetaSet } from './franchise.ts'
+import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, formatRuleCompare, runMetaSet, runRuleCompare } from './franchise.ts'
 import { formatFailures, formatFryerLoad, formatJourneyDays, formatJourneyTable, runJourneySet } from './journey.ts'
 import { formatRun, layoutNames, runDays } from './run.ts'
 import type { RunResult } from './run.ts'
@@ -48,9 +48,19 @@ if (options.mode === 'list') {
     console.log(`issues (rejected commands, dishes that sold 0): ${failures.length === 0 ? 'none' : ''}`)
     for (const line of failures) console.log(line)
   }
-  if (options.meta) {
-    const sets = runMetaSet(DEFS, { ...playerOptions, seeds: options.seeds, runs: options.runs, starterKit: options.starterKit, kitOnly: options.kitOnly })
-    console.log(`${header}, meta: ${options.runs} runs per seed (spend policy: ${options.kitOnly ? 'only the starterKit perk' : `first affordable perk level in the order ${options.starterKit ? 'starterKit, ' : ''}seedMoney, goodName, biggerStall`})`)
+  if (options.ruleCompare) {
+    console.log(`${header}, rule comparison`)
+    const variants = runRuleCompare(DEFS, { ...playerOptions, seeds: options.seeds, starterKit: options.starterKit, kitOnly: options.kitOnly })
+    for (const line of formatRuleCompare(variants)) console.log(line)
+    for (const v of variants) {
+      const failures = formatFailures(v.runs)
+      console.log(`issues ${v.id}: ${failures.length === 0 ? 'none' : failures.length}`)
+      for (const line of failures) console.log(line)
+    }
+  } else if (options.meta) {
+    const rule = options.rule ?? undefined
+    const sets = runMetaSet(DEFS, { ...playerOptions, seeds: options.seeds, runs: options.runs, starterKit: options.starterKit, kitOnly: options.kitOnly, rule })
+    console.log(`${header}, meta: ${options.runs} runs per seed (spend policy: ${options.kitOnly ? 'only the starterKit perk' : `first affordable perk level in the order ${options.starterKit ? 'starterKit, ' : ''}seedMoney, goodName, biggerStall`}${rule === undefined ? '' : `; house rule ${rule} given free from run 2`})`)
     for (let k = 0; k < options.runs; k += 1) {
       console.log(`=== run ${k + 1}${k === 0 ? '' : ` (seeds journey-N-run${k + 1}, perks from the earlier runs)`}`)
       printBlock(sets.flatMap((s) => (s.runs[k] === undefined ? [] : [s.runs[k]])))

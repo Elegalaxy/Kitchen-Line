@@ -54,8 +54,44 @@ Limits (20 seeds). Too strong: one rule makes the chain median 4 or more days fa
 - Files: `sim/franchise.ts` (`activeRulesOf`, `chooseRules`), `persist/save.ts`, `persist/meta.ts`, `ui/metaPersistence.ts`, `sim/branches.ts`.
 
 ### Step 5: Harness and measurements
-- Status: `todo`
-- Files: `harness/franchise.ts`, `args.ts`, `cli.ts` (+ tests); 20-seed table below.
+- Status: `done`
+- Progress: 2026-12-01: `--rule`, `--rule-compare` (+ tests); `DayLog` gains sales, ingredient cost and the waste counts. Without the new flags the output is byte-identical (11 layouts, journey 8, meta 8). 20-seed table below; no number tuned (see "Verdicts").
+- Files: `harness/franchise.ts`, `args.ts`, `cli.ts`, `player.ts` (+ tests)
+
+#### 20 seeds, run 2 (`npm run sim -- --rule-compare --seeds 20`)
+
+Medians over 20 seeds (every variant reached the chain end screen on all 20); rules free at top level on top of the default spend; same run-2 seed per row.
+
+| variant | restaurant day | chain day (mean) | FP | own metric (baseline) |
+| --- | --- | --- | --- | --- |
+| baseline | 13 | 23 (23.5) | 36 | - |
+| Cold room 2 | 13 | 23 (23.5) | 36 | spoiled in service per day 67.74 (69.62), -3% |
+| Night shelf | 13 | 23 (23.5) | 37 | left at close per day 3.82 (16.01), -76% |
+| Supplier | 13 | 22 (22.9) | 36 | ingredient cost 22.2% of sales (24.4%), -9% |
+| Trendsetter | 14 | 27 (27.0) | 37 | trend dishes served per day 44.55 (39.29), +13% |
+| Press pass | 13 | 23 (23.8) | 37 | critics lost per run 0.00 (0.00); final reputation 3.86 (3.84) |
+| Cold room + Night shelf | 13 | 23 (23.2) | 36 | spoiled in service 78.66 (69.62), +13%; left at close 3.85 (16.01), -76% |
+
+| per variant | spoiled in service / day | left at close / day | cost % of sales | trend served / day | critics / run | final rep |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline | 69.62 | 16.01 | 24.4 | 39.29 | 3.55 | 3.84 |
+| Cold room 2 | 67.74 | 17.89 | 24.4 | 39.29 | 3.55 | 3.84 |
+| Night shelf | 79.30 | 3.82 | 24.1 | 39.70 | 3.50 | 3.78 |
+| Supplier | 69.88 | 16.11 | 22.2 | 39.32 | 3.50 | 3.86 |
+| Trendsetter | 77.80 | 16.01 | 26.6 | 44.55 | 3.85 | 4.56 |
+| Press pass | 69.60 | 16.01 | 24.4 | 39.44 | 3.55 | 3.86 |
+| Cold room + Night shelf | 78.66 | 3.85 | 24.0 | 39.73 | 3.45 | 3.92 |
+
+Metric definitions: "spoiled in service" is `wasteSpoiled - wasteOvernight` (age spoilage and pass drops), "left at close" is `wasteOvernight`.
+
+#### Verdicts
+
+- Too strong: none. No rule is more than 1 day faster, the pair is not faster, and no rule beats another on days and FP together.
+- Cold room is **too weak** (days and FP unchanged, spoiled waste -3% against a -25% target). **Not tuned:** a 6-seed diagnostic with the shelf life raised without limit (1,000 levels) gave the same -2.4%, so no value of the rule's number can reach the target. Almost all of the scripted player's waste is the full-shelf pass drop (`PASS_DROP_AGE_TICKS`, unchanged by the approved plan). Open for a user decision.
+- Night shelf meets its target (-76% left at close), but much of that food spoils or is dropped the next morning: both waste counts together fall only about 3% (85.6 to 83.1 per day).
+- Supplier meets its target (-9% ingredient cost).
+- Trendsetter is not "too weak" by the definition (days and FP move), but it misses its target (+13% against +30%) and the scripted player is 4 days **slower** to the chain with it (27 against 23) despite higher reputation. The player speeds pantries for the trend dish, so this may be partly its policy. Not tuned.
+- Press pass: the scripted player lost no critic even without it, so "critics lost halved" cannot be measured; FP +1, days unchanged. Not tuned.
 
 ### Step 6: Franchise modal
 - Status: `todo`
