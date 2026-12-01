@@ -1,13 +1,16 @@
 // View helper for the Franchise modal and the "Chain built" preview (GAME_DESIGN 8.2): the points
 // breakdown, the perk cards with their next cost and effect, the balance after the picks, and what is
 // kept, and the blueprint library (which slot takes this run's kitchen, which saved kitchen starts the next
-// run). `picks` is the list of perk ids chosen in the modal (one id per level, in order); nothing is
+// run), and the house rules (the same cards for the rule perks, which of them are on in the next run and
+// the slots used). `picks` is the list of perk ids chosen in the modal (one id per level, in order); nothing is
 // bought or saved until the player confirms (session.franchiseOut). Pure and unit-tested.
 
-import { buyPerk, canFranchise, franchisePoints, kitFits, latestSlot, libraryOf, perkCost, recordFranchise, starterKitSummary } from '../sim/franchise.ts'
+import { RULE_SLOTS } from '../sim/constants.ts'
+import { activeRulesOf, buyPerk, canFranchise, franchisePoints, kitFits, latestSlot, libraryOf, perkCost, recordFranchise, starterKitSummary } from '../sim/franchise.ts'
 import { isRulePerk } from '../sim/rules.ts'
 import type { Blueprint, Defs, GameState, LibraryEntry, MetaState, PerkDef } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
+import { ruleText } from './ruleView.ts'
 
 export type PointsRow = { id: string; label: string; text: string }
 
@@ -35,12 +38,22 @@ export type PerkCardView = {
   reason: string | null
 }
 
-/** The player's two library choices in the modal; undefined means "the default". */
+export type RuleCardView = PerkCardView & {
+  /** Switched on for the next run. */
+  on: boolean
+  canToggle: boolean
+  /** Why the "Use in run" toggle is disabled (null when it is enabled). */
+  toggleReason: string | null
+}
+
+/** The player's choices in the modal (library and house rules); undefined means "the default". */
 export type KitChoices = {
   /** Slot that takes this run's kitchen; null = don't save. Default: the first empty slot, else don't save. */
   saveSlot?: number | null
   /** Slot that starts the next run; null = none. Default: the most recently saved. */
   useSlot?: number | null
+  /** Rule perks on in the next run. Default: the stored choice, else the first owned ones in defs order. */
+  activeRules?: string[]
 }
 
 /** One library slot as the modal shows it. */
@@ -67,6 +80,12 @@ export type FranchiseView = {
   spent: number
   left: number
   cards: PerkCardView[]
+  /** The house rules (rule perks), with their toggle for the next run. */
+  ruleCards: RuleCardView[]
+  /** "1 / 2" */
+  slotsText: string
+  /** The rules on for the next run, or undefined while none is owned (nothing to choose or store). */
+  rulesSelected: string[] | undefined
   /** Dish names in the recipe book after this franchise. */
   bookNames: string[]
   /** "Recipe book: 3 dishes" */
@@ -94,6 +113,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 
 /** Text for one level of a perk, built from its effect numbers. */
 export function effectText(perk: PerkDef, level: number, defs: Defs): string {
+  if (isRulePerk(perk)) return ruleText(perk, level)
   const e = perk.effect
   const parts: string[] = []
   if (e.startMoney !== undefined) parts.push(`+${formatMoney(e.startMoney * level)} start cash`)
@@ -162,9 +182,8 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
   const useWanted = choices.useSlot === undefined ? latestSlot(usable) : choices.useSlot
   const useSelected = useWanted === null || usable[useWanted] == null ? null : useWanted
   const spent = booked.meta.points - after.meta.points
-  // Rule perks get their own section (House rules); until it exists they are not offered here.
-  const perks = (defs.perks ?? []).filter((p) => !isRulePerk(p))
-  const cards: PerkCardView[] = perks.map((perk) => {
+  const perks = defs.perks ?? []
+  const allCards: PerkCardView[] = perks.map((perk) => {
     const base = meta.perks[perk.id] ?? 0
     const pending = after.applied.filter((id) => id === perk.id).length
     const level = Math.min(base + pending, perk.costs.length)
@@ -203,11 +222,25 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
   })
   const bookNames = after.meta.recipeBook.map((id) => defs.dishes[id]?.name ?? id)
   const bookText = `Recipe book: ${plural(bookNames.length, 'dish', 'dishes')}`
-  const perkLines = cards.filter((c) => c.level > 0).map((c) => `${c.name} level ${c.level}`)
+  const ruleIds = new Set(perks.filter(isRulePerk).map((p) => p.id))
+  const cards = allCards.filter((c) => !ruleIds.has(c.id))
+  // The choice is checked against what is owned after the picks, so a rule bought now can be switched on at once.
+  const wantedRules = choices.activeRules ?? after.meta.activeRules
+  const active = activeRulesOf({ ...after.meta, activeRules: wantedRules }, defs)
+  const ownsRule = allCards.some((c) => ruleIds.has(c.id) && c.level > 0)
+  const ruleCards: RuleCardView[] = allCards
+    .filter((c) => ruleIds.has(c.id))
+    .map((c) => {
+      const on = active.includes(c.id)
+      const toggleReason = c.level === 0 ? 'Buy it first' : !on && active.length >= RULE_SLOTS ? 'Both slots in use: turn one off' : null
+      return { ...c, on, canToggle: toggleReason === null, toggleReason }
+    })
+  const ruleNames = ruleCards.filter((c) => c.on).map((c) => c.name)
+  const perkLines = allCards.filter((c) => c.level > 0).map((c) => `${c.name} level ${c.level}`)
   const nextRun = meta.runsCompleted + 2
   const dup = meta.history.some((h) => h.seed === state.seed)
   const kitOwned = cards.some((c) => c.id === 'starterKit' && c.level > 0)
-  const chosen = cards.filter((c) => c.pending > 0).map((c) => `${c.name} level ${c.level}`)
+  const chosen = allCards.filter((c) => c.pending > 0).map((c) => `${c.name} level ${c.level}`)
   return {
     nextRun,
     rows,
@@ -217,6 +250,9 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
     spent,
     left: after.meta.points,
     cards,
+    ruleCards,
+    slotsText: `${active.length} / ${RULE_SLOTS}`,
+    rulesSelected: ownsRule ? active : undefined,
     bookNames,
     bookText,
     kept: [bookText, perkLines.length === 0 ? 'Perks: none yet' : `Perks: ${perkLines.join(', ')}`, `Points left: ${after.meta.points}`],
@@ -234,6 +270,7 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
         value: saveSelected === null ? 'Not saved' : `Slot ${saveSelected + 1}${before[saveSelected] === null ? '' : ' (replaces its kitchen)'}`,
       },
       { label: 'Next run starts with', value: kitOwned && useSelected !== null ? `Kitchen in slot ${useSelected + 1}` : 'No saved kitchen' },
+      ...(ownsRule ? [{ label: 'House rules on', value: ruleNames.length === 0 ? 'None' : ruleNames.join(', ') }] : []),
     ],
     blocked: dup ? 'This run is already franchised' : canFranchise(state) ? null : 'Build the chain first',
     startLabel: `Sell chain and start run ${nextRun}`,

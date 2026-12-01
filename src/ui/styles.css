@@ -2772,6 +2772,21 @@ kbd {
   flex: 1 1 auto;
 }
 
+/* House rules: the slots used, and under each rule card its "Use in run N" toggle (pressed = on, with a
+   ticked box so it never depends on colour). Both reason lines keep their height, so nothing moves. */
+.rule-slots {
+  margin: 4px 0 8px;
+}
+
+.rule-toggle {
+  min-height: 44px;
+}
+
+.rule-reason {
+  min-height: 2.4em;
+  margin-top: 0;
+}
+
 .kit-choice {
   display: flex;
   flex-direction: column;
@@ -2905,6 +2920,10 @@ kbd {
 /* Phone width: the two lines under the grid wrap instead of being cut, with their height reserved
    so that picking a tool or pointing at a tile does not move the panel below. */
 @media (max-width: 600px) {
+  .perk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .hint {
     min-height: 4.4em;
   }

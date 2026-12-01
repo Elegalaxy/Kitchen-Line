@@ -1,6 +1,7 @@
 // Franchise modal (GAME_DESIGN 8.2): the only place perks are bought. Shows the points earned this run
 // in four parts, the balance after the picks, the perk cards (level, next cost, next effect, Buy
-// disabled with its reason), what is kept, the blueprint library (which slot saves this run's kitchen, and
+// disabled with its reason), the house rules (the same cards plus a "Use in run N" toggle and the slots
+// used), what is kept, the blueprint library (which slot saves this run's kitchen, and
 // once the Starter kitchen perk is owned which saved kitchen starts the next run), and one primary button
 // that opens the confirm dialog. Picks are local until the player confirms; "Back" (or Esc) leaves without
 // changing anything.
@@ -10,7 +11,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import FranchiseConfirm from './FranchiseConfirm.tsx'
 import { franchiseView } from './franchiseView.ts'
-import type { KitChoices, SlotView } from './franchiseView.ts'
+import type { KitChoices, PerkCardView, SlotView } from './franchiseView.ts'
 import { handleModalKeys } from './modalKeys.ts'
 
 function Row({ k, v, strong }: { k: string; v: ReactNode; strong?: boolean }) {
@@ -69,6 +70,68 @@ function SlotChoice({
   )
 }
 
+/** One perk or house rule: level, effects, cost, Buy (disabled with its reason); `children` adds the rule toggle. */
+function PerkCard({
+  card: c,
+  onBuy,
+  onUndo,
+  children,
+}: {
+  card: PerkCardView
+  onBuy: () => void
+  onUndo: () => void
+  children?: ReactNode
+}) {
+  const reasonId = `perk-reason-${c.id}`
+  return (
+    <li className="perk-card">
+      <div className="perk-head">
+        <span className="dish-name">
+          <span aria-hidden="true">{c.emoji}</span> {c.name}
+        </span>
+        <span className={`branch-badge${c.nextCost === null ? ' ok' : ''}`}>
+          {c.nextCost === null && <span aria-hidden="true">✓ </span>}
+          {c.levelText}
+        </span>
+      </div>
+      <dl className="kv">
+        <div className="kv-row">
+          <dt>Now</dt>
+          <dd>{c.currentEffect}</dd>
+        </div>
+        <div className="kv-row">
+          <dt>Next level</dt>
+          <dd>{c.nextEffect ?? '–'}</dd>
+        </div>
+        {c.kitText !== null && (
+          <div className="kv-row">
+            <dt>Saved kitchen</dt>
+            <dd>{c.kitText}</dd>
+          </div>
+        )}
+        <div className="kv-row">
+          <dt>Cost</dt>
+          <dd className="num">{c.costText}</dd>
+        </div>
+      </dl>
+      <div className="perk-actions">
+        <button type="button" className="btn goal-btn perk-buy" disabled={!c.canBuy} aria-describedby={reasonId} onClick={onBuy}>
+          Buy
+        </button>
+        {c.pending > 0 && (
+          <button type="button" className="btn-quiet" onClick={onUndo}>
+            Undo
+          </button>
+        )}
+      </div>
+      <p id={reasonId} className="pal-reason">
+        {c.reason === null ? '' : `⚠ ${c.reason}`}
+      </p>
+      {children}
+    </li>
+  )
+}
+
 export default function FranchiseModal({
   state,
   meta,
@@ -86,6 +149,7 @@ export default function FranchiseModal({
   // undefined = the default (first empty slot to save into, the newest saved kitchen to start with)
   const [saveSlot, setSaveSlot] = useState<number | null | undefined>(undefined)
   const [useSlot, setUseSlot] = useState<number | null | undefined>(undefined)
+  const [activeRules, setActiveRules] = useState<string[] | undefined>(undefined)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -94,18 +158,23 @@ export default function FranchiseModal({
     // Open at the top: points and perks come before the button at the end.
     startRef.current?.focus({ preventScroll: true })
   }, [])
-  const view = franchiseView(state, meta, defs, picks, { saveSlot, useSlot })
+  const view = franchiseView(state, meta, defs, picks, { saveSlot, useSlot, activeRules })
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     handleModalKeys(e, dialogRef.current)
     if (e.key === 'Escape') onClose()
   }
   const confirm = (): void => {
-    const out = onFranchise(picks, { saveSlot: view.saveSelected, useSlot: view.useSelected })
+    const out = onFranchise(picks, { saveSlot: view.saveSelected, useSlot: view.useSelected, activeRules: view.rulesSelected })
     if (!out.ok) setError(out.reason)
   }
   const undoPick = (id: string): void => {
     const at = picks.lastIndexOf(id)
     if (at >= 0) setPicks(picks.filter((_, i) => i !== at))
+  }
+  const buy = (id: string): void => setPicks([...picks, id])
+  const toggleRule = (id: string): void => {
+    const on = view.rulesSelected ?? []
+    setActiveRules(on.includes(id) ? on.filter((x) => x !== id) : [...on, id])
   }
   return (
     <>
@@ -154,63 +223,44 @@ export default function FranchiseModal({
           <section aria-label="Perks">
             <h3 className="franchise-h">Perks</h3>
             <ul className="perk-grid">
-              {view.cards.map((c) => {
-                const reasonId = `perk-reason-${c.id}`
-                return (
-                  <li key={c.id} className="perk-card">
-                    <div className="perk-head">
-                      <span className="dish-name">
-                        <span aria-hidden="true">{c.emoji}</span> {c.name}
-                      </span>
-                      <span className={`branch-badge${c.nextCost === null ? ' ok' : ''}`}>
-                        {c.nextCost === null && <span aria-hidden="true">✓ </span>}
-                        {c.levelText}
-                      </span>
-                    </div>
-                    <dl className="kv">
-                      <div className="kv-row">
-                        <dt>Now</dt>
-                        <dd>{c.currentEffect}</dd>
-                      </div>
-                      <div className="kv-row">
-                        <dt>Next level</dt>
-                        <dd>{c.nextEffect ?? '–'}</dd>
-                      </div>
-                      {c.kitText !== null && (
-                        <div className="kv-row">
-                          <dt>Saved kitchen</dt>
-                          <dd>{c.kitText}</dd>
-                        </div>
-                      )}
-                      <div className="kv-row">
-                        <dt>Cost</dt>
-                        <dd className="num">{c.costText}</dd>
-                      </div>
-                    </dl>
-                    <div className="perk-actions">
-                      <button
-                        type="button"
-                        className="btn goal-btn perk-buy"
-                        disabled={!c.canBuy}
-                        aria-describedby={reasonId}
-                        onClick={() => setPicks([...picks, c.id])}
-                      >
-                        Buy
-                      </button>
-                      {c.pending > 0 && (
-                        <button type="button" className="btn-quiet" onClick={() => undoPick(c.id)}>
-                          Undo
-                        </button>
-                      )}
-                    </div>
-                    <p id={reasonId} className="pal-reason">
-                      {c.reason === null ? '' : `⚠ ${c.reason}`}
-                    </p>
-                  </li>
-                )
-              })}
+              {view.cards.map((c) => (
+                <PerkCard key={c.id} card={c} onBuy={() => buy(c.id)} onUndo={() => undoPick(c.id)} />
+              ))}
             </ul>
           </section>
+
+          {view.ruleCards.length > 0 && (
+            <section aria-label="House rules">
+              <h3 className="franchise-h">House rules</h3>
+              <p className="franchise-book">Bought once, kept for good. The rules you switch on apply for the whole of run {view.nextRun}.</p>
+              <dl className="sum-kv rule-slots">
+                <Row k="Rule slots" v={view.slotsText} strong />
+              </dl>
+              <ul className="perk-grid">
+                {view.ruleCards.map((c) => {
+                  const toggleId = `rule-reason-${c.id}`
+                  return (
+                    <PerkCard key={c.id} card={c} onBuy={() => buy(c.id)} onUndo={() => undoPick(c.id)}>
+                      <button
+                        type="button"
+                        className="btn goal-btn rule-toggle"
+                        aria-pressed={c.on}
+                        aria-label={`Use ${c.name} in run ${view.nextRun}`}
+                        aria-describedby={toggleId}
+                        disabled={!c.canToggle}
+                        onClick={() => toggleRule(c.id)}
+                      >
+                        <span aria-hidden="true">{c.on ? '☑' : '☐'}</span> Use in run {view.nextRun}
+                      </button>
+                      <p id={toggleId} className="pal-reason rule-reason">
+                        {c.toggleReason === null ? '' : `⚠ ${c.toggleReason}`}
+                      </p>
+                    </PerkCard>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
 
           {view.runKitText !== null && (
             <section aria-label="Blueprint library">

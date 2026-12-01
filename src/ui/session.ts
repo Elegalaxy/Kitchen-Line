@@ -7,7 +7,7 @@
 // - Autosave and the page-hide saves run only when the session is allowed to save.
 
 import { DEFS } from '../content/index.ts'
-import { buyPerk, canFranchise, chooseKit, createRun, emptyMeta, recordFranchise } from '../sim/franchise.ts'
+import { buyPerk, canFranchise, chooseKit, chooseRules, createRun, emptyMeta, recordFranchise } from '../sim/franchise.ts'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import { applyCheat, createStore, newGameState } from './store.ts'
 import type { GameStore } from './store.ts'
@@ -48,9 +48,13 @@ export type GameSession = {
    * then start run N+1 and write the save. Refused (nothing changes, nothing is written) when the chain
    * is not built, the run is already franchised, or a perk cannot be bought.
    * `kit` is the blueprint library choice: `saveSlot` takes this run's kitchen (null or absent: not saved),
-   * `useSlot` starts the next run (null: none; absent: the most recently saved).
+   * `useSlot` starts the next run (null: none; absent: the most recently saved). `activeRules` are the house
+   * rules on in the next run (absent: the first owned ones).
    */
-  franchiseOut(perkIds: string[], kit?: { saveSlot?: number | null; useSlot?: number | null }): { ok: true } | { ok: false; reason: string }
+  franchiseOut(
+    perkIds: string[],
+    kit?: { saveSlot?: number | null; useSlot?: number | null; activeRules?: string[] },
+  ): { ok: true } | { ok: false; reason: string }
 }
 
 export type SessionOptions = {
@@ -152,6 +156,9 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
       const chosen = chooseKit(next, kit.useSlot)
       if (!chosen.ok) return { ok: false, reason: chosen.reason }
       next = chosen.meta
+      const rules = chooseRules(next, defs, kit.activeRules)
+      if (!rules.ok) return { ok: false, reason: rules.reason }
+      next = rules.meta
       if (!ephemeral && storage !== null && !writeMeta(storage, next, now())) {
         return { ok: false, reason: 'The franchise progress could not be saved, so the chain was kept.' }
       }

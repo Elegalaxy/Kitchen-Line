@@ -94,8 +94,9 @@ Metric definitions: "spoiled in service" is `wasteSpoiled - wasteOvernight` (age
 - Press pass: the scripted player lost no critic even without it, so "critics lost halved" cannot be measured; FP +1, days unchanged. Not tuned.
 
 ### Step 6: Franchise modal
-- Status: `todo`
-- Files: `ui/franchiseView.ts`, `FranchiseModal.tsx`, `session.ts`, `styles.css` (+ tests)
+- Status: `done`
+- Progress: 2026-12-01: "House rules" section (rule slots row, the perk card markup plus a "Use in run N" toggle with `aria-pressed` and a ticked box, disabled reasons "Buy it first" / "Both slots in use: turn one off"), a "House rules on" confirm row, `session.franchiseOut` takes `activeRules` and calls `chooseRules`; one column up to 600 px. Browser check with Step 7.
+- Files: `ui/franchiseView.ts`, `FranchiseModal.tsx`, `ruleView.ts`, `session.ts`, `styles.css`, `ui/ruleModal.test.ts`
 
 ### Step 7: In-run UI
 - Status: `todo`
