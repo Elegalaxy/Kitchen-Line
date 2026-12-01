@@ -31,6 +31,7 @@ import { reputationOf } from './customers.ts'
 import { createGame } from './game.ts'
 import { footprint } from './grid.ts'
 import { priceProblem } from './menu.ts'
+import { isRulePerk } from './rules.ts'
 import type { Blueprint, Defs, DishId, GameState, LibraryEntry, MetaState, PerkDef } from './types.ts'
 
 export type PointsPart = { id: 'chain' | 'earnings' | 'speed' | 'reputation'; label: string; points: number }
@@ -192,10 +193,11 @@ export function buyPerk(meta: MetaState, defs: Defs, id: string): FranchiseResul
   }
 }
 
-/** Sum of one effect field over all bought levels. */
+/** Sum of one starting-state effect field over all bought levels (rule perks have none and are skipped). */
 function perkTotal(meta: MetaState, defs: Defs, field: 'startMoney' | 'goodRatings' | 'startExpansion' | 'starterKit'): number {
   let sum = 0
   for (const perk of defs.perks ?? []) {
+    if (isRulePerk(perk)) continue
     const level = Math.min(meta.perks[perk.id] ?? 0, perk.costs.length)
     const v = perk.effect[field]
     sum += level * (typeof v === 'boolean' ? (v ? 1 : 0) : (v ?? 0))

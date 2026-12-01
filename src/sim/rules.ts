@@ -1,0 +1,79 @@
+// House rules (GAME_DESIGN 8.2, rule perks, provisional, 2026-12-01). A rule perk changes a rule for one
+// whole run. The run keeps the rules that are on in `GameState.rules` (perk id to level; absent when none),
+// and `ruleEffects` turns them into the numbers the rules read: spoil.ts, season.ts, customers.ts, critic.ts
+// and reviews.ts. Every neutral value is today's constant, so a consumer behaves exactly as before without
+// rules. Unknown ids and perks without a rule are ignored. Pure: no random draw, no mutation.
+
+import {
+  CRITIC_PATIENCE,
+  CRITIC_RATING_WEIGHT,
+  RULE_COLD_ROOM_PERCENT,
+  RULE_CRITIC_PATIENCE,
+  RULE_CRITIC_WEIGHT,
+  RULE_SUPPLIER_PERCENT,
+  RULE_TREND_FACTOR,
+  TREND_WEIGHT_FACTOR,
+} from './constants.ts'
+import type { Defs, GameState, PerkDef } from './types.ts'
+
+export type RuleEffects = {
+  /** Shelf life of spoiling items as a percent of the base (100 = unchanged). */
+  spoilPercent: number
+  /** The overnight cleanup leaves the pass shelves alone. */
+  keepPassShelf: boolean
+  /** Every ingredient costs this percent of its base cost and season prices are ignored; null: normal prices. */
+  fixedPantryPercent: number | null
+  /** Taste weight multiplier of the day's trend dish. */
+  trendFactor: number
+  /** Patience of a food critic in ticks. */
+  criticPatience: number
+  /** How many times a served critic's rating counts. */
+  criticWeight: number
+}
+
+export function isRulePerk(perk: PerkDef): boolean {
+  return perk.effect.rule !== undefined
+}
+
+export function ruleEffects(state: Pick<GameState, 'rules'>, defs: Pick<Defs, 'perks'>): RuleEffects {
+  const out: RuleEffects = {
+    spoilPercent: 100,
+    keepPassShelf: false,
+    fixedPantryPercent: null,
+    trendFactor: TREND_WEIGHT_FACTOR,
+    criticPatience: CRITIC_PATIENCE,
+    criticWeight: CRITIC_RATING_WEIGHT,
+  }
+  const rules = state.rules
+  if (rules === undefined) return out
+  for (const perk of defs.perks ?? []) {
+    const kind = perk.effect.rule
+    if (kind === undefined || !Object.hasOwn(rules, perk.id)) continue
+    const level = Math.min(rules[perk.id], perk.costs.length)
+    if (!(level >= 1)) continue
+    switch (kind) {
+      case 'coldRoom':
+        out.spoilPercent = 100 + RULE_COLD_ROOM_PERCENT * level
+        break
+      case 'nightShelf':
+        out.keepPassShelf = true
+        break
+      case 'supplier':
+        out.fixedPantryPercent = RULE_SUPPLIER_PERCENT
+        break
+      case 'trendsetter':
+        out.trendFactor = RULE_TREND_FACTOR
+        break
+      case 'pressPass':
+        out.criticPatience = RULE_CRITIC_PATIENCE
+        out.criticWeight = RULE_CRITIC_WEIGHT
+        break
+    }
+  }
+  return out
+}
+
+/** Shelf life in ticks of an item whose base life is `base`, at `spoilPercent`. */
+export function spoilLife(base: number, spoilPercent: number): number {
+  return spoilPercent === 100 ? base : Math.round((base * spoilPercent) / 100)
+}

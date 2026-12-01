@@ -39,7 +39,8 @@ Limits (20 seeds). Too strong: one rule makes the chain median 4 or more days fa
 - Files: `doc/GAME_DESIGN.md`, this plan
 
 ### Step 2: Types and content
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-01: `RuleKind`, `PerkDef.effect.rule`, `GameState.rules`, `MetaState.activeRules`, `RULE_*` constants, `sim/rules.ts` (+ tests), five rule perks; the modal hides rule perks until Step 6 and the harness spend orders do not name them. 11 layouts, `--journey --seeds 8` and `--meta --seeds 8` byte-identical.
 - Files: `sim/types.ts`, `sim/constants.ts`, new `sim/rules.ts` (+ test), `content/perks.ts`, `sim/franchise.ts` (perk totals ignore rule perks). Rule perks are hidden from the modal and the harness spend until their steps.
 
 ### Step 3: Sim consumers

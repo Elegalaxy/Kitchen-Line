@@ -195,5 +195,17 @@ export const FRANCHISE_REP_POINTS = 2
 export const FRANCHISE_HISTORY_MAX = 100
 /** GAME_DESIGN 8.2: how many stall kitchens the blueprint library holds. */
 export const LIBRARY_SLOTS = 3
+/** GAME_DESIGN 8.2 (house rules, provisional, 2026-12-01): at most this many rule perks are on in a run. */
+export const RULE_SLOTS = 2
+/** GAME_DESIGN 8.2, Cold room: extra shelf life of spoiling items per level, as a percent of the base. */
+export const RULE_COLD_ROOM_PERCENT = 50
+/** GAME_DESIGN 8.2, Fixed-price supplier: every ingredient costs this percent of its base cost, in all seasons. */
+export const RULE_SUPPLIER_PERCENT = 90
+/** GAME_DESIGN 8.2, Trendsetter: the trend dish's taste weight multiplier (instead of TREND_WEIGHT_FACTOR). */
+export const RULE_TREND_FACTOR = 3
+/** GAME_DESIGN 8.2, Press pass: critic patience in ticks (instead of CRITIC_PATIENCE). */
+export const RULE_CRITIC_PATIENCE = 360
+/** GAME_DESIGN 8.2, Press pass: how many times a served critic's rating counts (instead of CRITIC_RATING_WEIGHT). */
+export const RULE_CRITIC_WEIGHT = 15
 /** GAME_DESIGN 8.2: run 1 keeps this seed; run N uses `${seed}-runN`. */
 export const FRANCHISE_BASE_SEED = 'kitchen-line'

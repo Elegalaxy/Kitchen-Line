@@ -243,6 +243,11 @@ export type GameState = {
    * Set once by `upgradeTier`; absent in a run that never upgraded and in older saves.
    */
   stallKit?: Blueprint
+  /**
+   * The house rules on in this run (GAME_DESIGN 8.2): rule perk id to level. Set once by `createRun` from the
+   * meta, never changed by a command; absent when none is on.
+   */
+  rules?: Record<string, number>
   events: SimEvent[]
 }
 
@@ -372,9 +377,13 @@ export type Defs = {
   perks?: PerkDef[]
 }
 
+/** The rule a rule perk changes (GAME_DESIGN 8.2, House rules); the numbers are in sim/constants.ts. */
+export type RuleKind = 'coldRoom' | 'nightShelf' | 'supplier' | 'trendsetter' | 'pressPass'
+
 /**
  * A franchise perk (GAME_DESIGN 8.2): permanent levels bought with franchise points between runs.
- * `costs[i]` is the price of level i + 1. The effect is per level and changes the starting state only.
+ * `costs[i]` is the price of level i + 1. A starting perk's effect is per level and changes the starting state
+ * only; a rule perk (`effect.rule`) changes a rule in the runs where it is switched on.
  */
 export type PerkDef = {
   id: string
@@ -390,6 +399,8 @@ export type PerkDef = {
     startExpansion?: number
     /** True: a saved starter kitchen is installed free on day 1 (needs `MetaState.starterKit`). */
     starterKit?: boolean
+    /** Set on a rule perk: the rule it changes (rules.ts `ruleEffects`). */
+    rule?: RuleKind
   }
 }
 
@@ -412,6 +423,8 @@ export type MetaState = {
   library?: (LibraryEntry | null)[]
   /** Slot (0-based) of the kitchen that starts the next run, or null for none. Absent: the most recently saved one. */
   activeKit?: number | null
+  /** Ids of the rule perks switched on for the next run. Absent: the first owned ones in defs order (GAME_DESIGN 8.2). */
+  activeRules?: string[]
 }
 
 /** What a goal reports: `current` and `target` are in the goal's unit (count, cents or stars). */

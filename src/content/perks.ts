@@ -1,5 +1,7 @@
 // Franchise perks (GAME_DESIGN 8.2, provisional, 2026-11-24). Permanent levels bought with franchise
-// points between runs; they change the starting state only. `costs[i]` is the price of level i + 1.
+// points between runs. `costs[i]` is the price of level i + 1. The first four change the starting state
+// only; the rule perks after them (House rules, 2026-12-01) change a rule in the runs they are switched on
+// for (numbers in sim/constants.ts `RULE_*`). Their order is also the default order of the two rule slots.
 
 import type { PerkDef } from '../sim/types.ts'
 
@@ -14,4 +16,10 @@ export const PERKS: PerkDef[] = [
   // The price is the FP only: the $150 start cash could not pay for the buildings. Provisional cost, tuned by
   // the harness; lowered from 14 to 8 by user decision on 2026-11-25 (doc/plans/2026-11-24-starter-kit.md).
   { id: 'starterKit', name: 'Starter kitchen', emoji: '🍳', costs: [8], effect: { starterKit: true } },
+  // House rules (GAME_DESIGN 8.2, provisional costs)
+  { id: 'coldRoom', name: 'Cold room', emoji: '🧊', costs: [8, 12], effect: { rule: 'coldRoom' } },
+  { id: 'nightShelf', name: 'Night shelf', emoji: '🌙', costs: [10], effect: { rule: 'nightShelf' } },
+  { id: 'supplier', name: 'Fixed-price supplier', emoji: '🚚', costs: [10], effect: { rule: 'supplier' } },
+  { id: 'trendsetter', name: 'Trendsetter', emoji: '📈', costs: [8], effect: { rule: 'trendsetter' } },
+  { id: 'pressPass', name: 'Press pass', emoji: '📰', costs: [8], effect: { rule: 'pressPass' } },
 ]

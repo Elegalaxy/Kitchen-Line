@@ -5,6 +5,7 @@
 // bought or saved until the player confirms (session.franchiseOut). Pure and unit-tested.
 
 import { buyPerk, canFranchise, franchisePoints, kitFits, latestSlot, libraryOf, perkCost, recordFranchise, starterKitSummary } from '../sim/franchise.ts'
+import { isRulePerk } from '../sim/rules.ts'
 import type { Blueprint, Defs, GameState, LibraryEntry, MetaState, PerkDef } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
 
@@ -161,7 +162,8 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
   const useWanted = choices.useSlot === undefined ? latestSlot(usable) : choices.useSlot
   const useSelected = useWanted === null || usable[useWanted] == null ? null : useWanted
   const spent = booked.meta.points - after.meta.points
-  const perks = defs.perks ?? []
+  // Rule perks get their own section (House rules); until it exists they are not offered here.
+  const perks = (defs.perks ?? []).filter((p) => !isRulePerk(p))
   const cards: PerkCardView[] = perks.map((perk) => {
     const base = meta.perks[perk.id] ?? 0
     const pending = after.applied.filter((id) => id === perk.id).length
