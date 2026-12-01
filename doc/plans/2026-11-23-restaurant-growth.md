@@ -76,3 +76,9 @@ Findings: the upgrades are worth about one day (end screen 19 without them, 18 w
 
 - What changes: only the goal-7 target, upgrade costs and effect sizes may be tuned.
 - Acceptance: 20/20 seeds reach the end screen within 40 days; end-screen median day 17 to 20, no seed beyond day 28; 0 loss days; `--no-upgrades` ends at least 1 day later (median); before the second fryer at least 50% of restaurant days have 2+ fries customers giving up, after it at most 0.5 per day.
+
+## Follow-up: the scripted player and trends and seasons (approved by the user 2026-12-01, "go with ideas")
+
+- Status: `verified`
+- What changed (harness only, no sim or content change): on the day a slowed line's dish trends (rice bowl, sandwich, second-fryer fries) its pantries run at 40 ticks instead of 80 (`--no-trend`); in the first autumn with all dish lines built the player adds the second pass if missing and a pumpkin soup line (pantry (11,2), stove (10,2), pantry 40 ticks), lists it in autumn only and pauses its pantry otherwise (`--no-seasonal`). Spring roll, fish taco and beef stew are still not played; no price changes. Timing tests now put the measured times in their failure message.
+- Progress: 2026-12-01, 20 seeds, medians (restaurant end screen / chain end screen): both habits off 18 / 32 (same table as before the change); trend only 17 / 30; seasonal only 18 / 32; both 17 / 29. No day with a loss in any variant. Rice bowl and sandwich trend days: median sold 23 to 33. Pumpkin soup: on the menu in 20 of 20 seeds, median 28 sold a day (at an 80 tick pantry: 23, the cap). "soup sold 0 (on the menu)" still shows up twice in 20 seeds (summer days); not explained.

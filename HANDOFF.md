@@ -11,7 +11,7 @@
   - Perf test: the local 1 s limit now scales (up to 4x) with a reference workload timed around each run; CI keeps 8 s (`src/harness/perf.test.ts`).
   - Sound and feedback (`doc/plans/2026-11-25-feedback.md`): `src/ui/sound/` (Web Audio blips, off by default, switch in settings, key `kitchen-line.sound.v1`) and `src/ui/canvas/{effects,drawEffects}.ts` (sale label, flashes, working pulse; off under reduced motion), both fed by `store.onFeedback`. No `src/sim` change. Audibility not checked by ear.
   - Warnings: unfit saved kitchens are marked and not selectable (`kitFits`); a corrupt meta file shows a dismissible banner (`src/ui/MetaNotice.tsx`).
-- **Measured (harness, 20 seeds, median days to restaurant / chain end screen):** run 1 18 / 32; run 2 with seed money 3 + good name 1: 14 / 27; kit + seed money 2 + good name 1: 14 / 27; kit only: 16 / 29. Restaurant goal 7 puts a floor near day 14. With the kit at 8 FP (2026-11-25) run 2 is still 14 / 27.
+- **Measured (harness, 20 seeds, median days to restaurant / chain end screen, 2026-12-01):** run 1 17 / 29; run 2 default spend 13 / 23; `--no-starterkit` 13 / 23; `--starterkit-only` 15 / 25. Restaurant goal 7 puts a floor on run 1. Earlier numbers used a player that ignored trends and seasons.
 - **Active Decisions / Constraints:**
   - Branches run a stored test-day result with +-10% hash noise minus area rent; closing refunds 50% of the kitchen value, the fee is lost; restaurant upgrades do not apply to branches (user decisions 2026-11-24).
   - Library: manual save, 3 slots, no names; the kit perk stays one purchase (user decisions 2026-11-24/25). Rule perks and prestige tiers stay [later].
@@ -26,7 +26,7 @@
   - Phone follow-up 4 (2026-12-01, plan Steps 13-15): tap a notice for its full text; smaller shift at opening; the tutorial card sits below the grid while a tool is selected.
 - **Known gaps:**
   - Touch behaviour was only simulated with synthetic events; no real device or pen.
-  - The scripted player ignores trend and seasonal dishes; some seeds report "soup sold 0 (on the menu)".
+  - The scripted player follows trends only through slowed lines and builds only pumpkin soup of the four seasonal dishes (no price changes). 2 of 20 seeds still report "soup sold 0 (on the menu)" on a summer day; not explained.
   - Not browser-checked: a successful refit and the chain end screen with real branches.
   - At 320 px the top bar rows wrap, so its height can change during service (170 to 239 px); at 360 px the widest first row has 5 px to spare. Widths depend on the system font (measured on Windows).
   - Volume levels were not checked by ear; the "no sound in this browser" menu state is only unit tested.
