@@ -427,6 +427,16 @@ describe('food critics', () => {
     if (back.ok) expect(stateHash(back.state)).toBe(stateHash(s))
     expect(loadSave(serializeSave(createGame(DEFS, 'demo'), 'x')).ok).toBe(true)
   })
+  it('round-trips writeUpDay; rejects a bad one', () => {
+    const s = createGame(DEFS, 'demo')
+    s.writeUpDay = 5
+    const back = loadSave(serializeSave(s, 'x'))
+    expect(back.ok && back.state.writeUpDay).toBe(5)
+    s.writeUpDay = 0
+    expect(loadSave(serializeSave(s, 'x')).ok).toBe(false)
+    s.writeUpDay = 2.5
+    expect(loadSave(serializeSave(s, 'x')).ok).toBe(false)
+  })
   it('rejects a malformed critic result', () => {
     const s = createGame(DEFS, 'demo')
     ;(s.today as unknown as Record<string, unknown>).critic = { stars: 'x', served: true, dish: null }

@@ -17,6 +17,7 @@
 import {
   CRITIC_LOST_STARS,
   CRITIC_LOST_WEIGHT,
+  RULE_WRITEUP_MIN_STARS,
   NOT_FIRST_CHOICE_PENALTY,
   OVERPRICED_FRACTION,
   OVERPRICED_PENALTY,
@@ -120,6 +121,8 @@ export function submitRating(state: GameState, defs: Defs, c: Customer, rating: 
     if (lost) stars = CRITIC_LOST_STARS
     weight = lost ? CRITIC_LOST_WEIGHT : ruleEffects(state, defs).criticWeight
     state.today.critic = { stars, served: !lost, dish: c.dish === '' ? null : c.dish }
+    // Press pass write-up: a served critic with enough stars brings more customers tomorrow.
+    if (!lost && stars >= RULE_WRITEUP_MIN_STARS && ruleEffects(state, defs).writeUpPercent > 0) state.writeUpDay = state.day + 1
   }
   // A weighted rating is stored as `weight` equal entries, so reputation (the mean) needs no other change.
   for (let i = 0; i < weight; i += 1) state.ratings.push(stars)

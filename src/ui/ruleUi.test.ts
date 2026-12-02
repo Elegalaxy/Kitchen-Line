@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFS } from '../content/index.ts'
 import { criticDay } from '../sim/critic.ts'
 import { itemCost } from '../sim/season.ts'
-import { criticNotice } from './criticView.ts'
+import { criticNotice, writeUpSummary } from './criticView.ts'
 import { runRuleLines } from './ruleView.ts'
 import { costTitle, seasonDetails, seasonEffects, seasonForecast, seasonView } from './seasonView.ts'
 import { createStore, newGameState } from './store.ts'
@@ -47,6 +47,17 @@ describe('rule-aware texts', () => {
     s.day = day
     expect(criticNotice(s, DEFS)?.text).toContain('counts 10x')
     expect(criticNotice({ ...s, rules: { pressPass: 1 } }, DEFS)?.text).toContain('counts 15x')
+  })
+
+  it('write-up text', () => {
+    const s = restaurant({ pressPass: 1 })
+    expect(writeUpSummary(s, DEFS)).toBeNull()
+    s.writeUpDay = s.day + 1
+    expect(writeUpSummary(s, DEFS)).toBe('Write-up: +25% customers tomorrow')
+    expect(writeUpSummary({ ...s, rules: undefined }, DEFS)).toBeNull()
+    s.writeUpDay = s.day
+    s.phase = 'build'
+    expect(criticNotice(s, DEFS)?.text).toBe('Write-up: +25% customers today.')
   })
 
   it('shelf life', () => {

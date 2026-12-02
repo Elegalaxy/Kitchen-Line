@@ -16,7 +16,7 @@ Working folder: `D:\Coding\project\Kitchen-Line-worktrees\rule-perks`.
 | Night shelf (`nightShelf`) | overnight cleanup skips pass shelves; kept dishes keep `bornTick` | 1: 10 | `clearOvernight` (`sim/spoil.ts`) |
 | Fixed-price supplier (`supplier`) | every ingredient costs `round(base x 90 / 100)`; season cost percents ignored | 1: 10 | `itemCost` (`sim/season.ts`) |
 | Trendsetter (`trendsetter`) | trend dish weight x3 instead of x2 | 1: 8 | `drawCustomer` (`sim/customers.ts`) |
-| Press pass (`pressPass`) | critic patience 360 (not 240); a served critic counts 15x (not 10); a lost critic stays 3x | 1: 8 | `makeCritic`, `submitRating` |
+| Press pass (`pressPass`) | critic patience 360 (not 240); a served critic counts 15x (not 10); a lost critic stays 3x; write-up: a served critic with 4+ stars gives +25% arrivals the next day (section "Press pass: write-up") | 1: 8 | `makeCritic`, `submitRating` |
 
 - `GameState.rules?: Record<string, number>` (perk id to level), set by `applyFranchiseStart` only when non-empty. No command changes it. No rule draws RNG or changes the draw order.
 - `sim/rules.ts`: `ruleEffects(state, defs)` returns `{ spoilPercent, keepPassShelf, fixedPantryPercent, trendFactor, criticPatience, criticWeight }`, neutral values from the constants, unknown ids ignored.
@@ -155,3 +155,24 @@ Re-measured over 20 seeds (`--rule-compare --seeds 20`):
 | Trendsetter | 12 | 22 (21.9) | 37 | $638.15 (+6%) | 22.5 | 4.28 | none |
 
 - Not too strong (1 day faster, +1 FP) and no longer a penalty. The other rules gave the same medians as before. The "soup sold 0" issue of the x3 version is gone.
+
+## Press pass: write-up (2026-12-03)
+
+Status: built; measurement below. User decision: the scripted player lost no critic, so patience and weight changed nothing it could feel. Press pass keeps patience 360 and weight 15x and gains a write-up: when a served critic leaves 4 or more stars (`RULE_WRITEUP_MIN_STARS`), the next day's customer arrivals are `RULE_WRITEUP_PERCENT` = 25% higher. A lost critic or 1 to 3 stars gives none. Restaurant tier, only with the rule on.
+
+- Sim: `RuleEffects.writeUpPercent` (0 neutral); `GameState.writeUpDay?` is set to `day + 1` in `submitRating` (`reviews.ts`) and exists only after a write-up, so runs without the rule keep their hashes. `arrivalChance` adds `writeUpBonus` (`rules.ts`) to the upgrade arrival percent when `day === writeUpDay`; an older value never matches again because the day only grows. No extra RNG draw: the same one float a tick, compared with a higher chance.
+- Save: `writeUpDay` optional, integer >= 1.
+- UI: rule text, top bar cue "Write-up: +25% customers today." on the bonus day (build and service), day summary line "Write-up: +25% customers tomorrow".
+- Harness: own metric is sales/day plus write-ups per run.
+
+### Measurement
+
+20 seeds, `--rule-compare --seeds 20` (all variants reached the chain end screen 20/20; other rules gave the same medians as before):
+
+| Variant | restaurant | chain (mean) | FP | sales/day | write-ups/run | rep |
+|---|---|---|---|---|---|---|
+| Baseline | 13 | 23 (23.5) | 36 | $601.43 | - | 3.84 |
+| Press pass | 13 | 23 (23.9) | 37 | $605.74 (+1%) | 3.55 | 3.94 |
+
+- Every critic the scripted player met was served with 4+ stars (3.55 write-ups per run, 0 lost), so the rule fires on every critic day. Result is under the +5-8% sales target and the chain day is not faster: +25% on about 3.5 days a run is about +2% of customers at best, and a kitchen at line capacity cannot serve the extra arrivals (same effect as the Trendsetter x3 diagnosis). Not too strong. Percent not raised: the plan only allowed lowering it; a raise needs a user decision (a larger percent, or a 2-day write-up).
+- Issue flag in the Press pass row: "soup sold 0 (on the menu)" in one seed (the other variants: none). Not investigated.

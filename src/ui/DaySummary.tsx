@@ -31,7 +31,7 @@ import { clipText } from './format.ts'
 import { handleModalKeys } from './modalKeys.ts'
 import { pantryPauseView } from './pantryPause.ts'
 import { tutorialView } from './tutorial.ts'
-import { criticSummary } from './criticView.ts'
+import { criticSummary, writeUpSummary } from './criticView.ts'
 import { seasonForecast } from './seasonView.ts'
 import { trendSummary } from './trendView.ts'
 
@@ -101,6 +101,7 @@ export default function DaySummary({
   const trend = trendSummary(state, defs)
   const forecast = seasonForecast(state, defs)
   const critic = criticSummary(state)
+  const writeUp = writeUpSummary(state, defs)
   const chain = branchSummary(state, defs)
   const hint = hintText(sum.bottleneckHint, defs)
   const guide = tutorialView(state)
@@ -180,6 +181,12 @@ export default function DaySummary({
         {critic !== null && (
           <p className="sum-trend sum-critic num">
             <span aria-hidden="true">★</span> {critic.text}
+          </p>
+        )}
+
+        {writeUp !== null && (
+          <p className="sum-trend sum-critic num">
+            <span aria-hidden="true">★</span> {writeUp}
           </p>
         )}
 

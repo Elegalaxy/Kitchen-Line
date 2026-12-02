@@ -14,6 +14,7 @@
 // free at its top level from run 2 on top of that spend, and `--rule-compare` plays run 1 once per seed and then
 // run 2 on the same seed once without a rule and once per variant (each rule alone, plus one pair).
 
+import { RULE_WRITEUP_MIN_STARS } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { activeKitOf, buyPerk, emptyMeta, franchisePoints, libraryOf, perkCost, recordFranchise } from '../sim/franchise.ts'
 import { isRulePerk } from '../sim/rules.ts'
@@ -234,6 +235,8 @@ export type RuleStats = {
   /** Critic visits and how many were lost, per run (mean); final reputation (median). */
   criticsPerRun: number
   criticsLostPerRun: number
+  /** Served critics with 4+ stars per run (mean): the write-ups a Press pass run earns. */
+  writeUpsPerRun: number
   finalRep: number | null
 }
 
@@ -256,6 +259,7 @@ export function ruleStats(runs: JourneyResult[]): RuleStats {
     trendServedPerDay: per(sum((d) => d.trendServed), days.filter((d) => d.trend !== null).length),
     criticsPerRun: per(days.filter((d) => d.critic !== null).length, runs.length),
     criticsLostPerRun: per(days.filter((d) => d.critic !== null && !d.critic.served).length, runs.length),
+    writeUpsPerRun: per(days.filter((d) => d.critic !== null && d.critic.served && d.critic.stars >= RULE_WRITEUP_MIN_STARS).length, runs.length),
     finalRep: medianOf(runs.map((r) => reputationOf(r.state))),
   }
 }
@@ -280,7 +284,7 @@ function ownMetric(rule: string, s: RuleStats, base: RuleStats): string {
     case 'trendsetter':
       return `sales/day ${versus(s.salesPerDay / 100, base.salesPerDay / 100, 2)}`
     case 'pressPass':
-      return `critics lost/run ${versus(s.criticsLostPerRun, base.criticsLostPerRun, 2)}; final reputation ${show(s.finalRep, 2)} (base ${show(base.finalRep, 2)})`
+      return `sales/day ${versus(s.salesPerDay / 100, base.salesPerDay / 100, 2)}; write-ups/run ${show(s.writeUpsPerRun, 2)}`
     default:
       return '-'
   }

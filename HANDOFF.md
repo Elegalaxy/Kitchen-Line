@@ -1,23 +1,15 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, franchise rule perks, 2026-12-01)
-- **Current Goal:** "House rules" (franchise rule perks) are built and pushed. Open: a user decision on two weak rules.
-- **Recent Changes & Files Touched (all on `origin/main`; plan `doc/plans/2026-12-01-rule-perks.md`, rules in GAME_DESIGN 8.2):**
-  - Five rule perks (Cold room, Night shelf, Fixed-price supplier, Trendsetter, Press pass): bought with FP, permanent, `RULE_SLOTS` = 2 per run, chosen at franchise out (`MetaState.activeRules`), fixed in `GameState.rules`; branch test days use them.
-  - Sim: `src/sim/rules.ts` (`ruleEffects`), read by `spoil.ts`, `season.ts`, `customers.ts`, `critic.ts`, `reviews.ts`; `franchise.ts` (`activeRulesOf`, `chooseRules`); `branches.ts`; validation in `persist/{save,meta}.ts`.
-  - UI: House rules section in `FranchiseModal.tsx` (`franchiseView.ts`, `ruleView.ts`), Run stat disclosure (`TopBar.tsx`), rule-aware trend, critic, shelf life, price and season texts.
-  - Harness: `--meta --rule <id>`, `--rule-compare` (`src/harness/franchise.ts`, `args.ts`, `cli.ts`).
-  - Without rules nothing changes: 11 layouts, `--journey` and `--meta` (8 seeds) byte-identical.
-  - Earlier slices (pantry pause, restaurant growth, trends, critics, seasons, chain, franchise, library, sound, phone polish): see `doc/plans/`.
-- **Measured (harness, 20 seeds, median days to restaurant / chain end screen):** run 1 17 / 29; run 2 default spend 13 / 23 (36 FP in run 2). With one rule free in run 2: Cold room 13 / 23, Night shelf 13 / 23, Supplier 13 / 22, Trendsetter 12 / 22, Press pass 13 / 23, Cold room + Night shelf 13 / 23.
+- **Last Updated By:** Claude (implementer, Press pass write-up, 2026-12-03)
+- **Current Goal:** Press pass rework: a served critic with 4+ stars gives +25% customer arrivals the next day (user decision 2026-12-03).
+- **Recent Changes & Files Touched:**
+  - Sim: `RULE_WRITEUP_PERCENT` / `RULE_WRITEUP_MIN_STARS` (`constants.ts`), `RuleEffects.writeUpPercent` and `writeUpBonus` (`rules.ts`), optional `GameState.writeUpDay` (`types.ts`) set in `submitRating` (`reviews.ts`), applied in `arrivalChance` (`customers.ts`). No RNG change; runs without the rule keep their hashes.
+  - Persist: `writeUpDay` validated as an integer >= 1 when present (`save.ts`).
+  - UI: rule text (`ruleView.ts`), top bar cue "Write-up: +25% customers today." and summary line "Write-up: +25% customers tomorrow" (`criticView.ts`, `DaySummary.tsx`).
+  - Harness: Press pass own metric is sales/day plus write-ups/run (`harness/franchise.ts`).
+  - Docs: GAME_DESIGN 8.2, 9, changelog; plan section "Press pass: write-up".
 - **Active Decisions / Constraints:**
-  - No rule is too strong. **Cold room** now also delays the full-shelf pass drop (user decision, 2026-12-01; `passDropAge` in `sim/rules.ts`): spoiled in service -62% (was -3%), left at close 16 to 40 a day, all waste -23%, FP 37. **Trendsetter** now pays +20% on the trend dish with normal demand (user decision 2026-12-02; was x3 demand, which cost 4 days): chain day 22 against 23, sales +6%. Press pass cannot be measured (no lost critics even without it).
-  - Branches run a stored test-day result with +-10% hash noise minus area rent; closing refunds 50% of the kitchen value; restaurant upgrades do not apply to branches (user decisions 2026-11-24).
-  - Library: manual save, 3 slots, no names; the kit perk stays one purchase. Prestige tiers stay [later].
-  - Work in a worktree; commit and push each finished piece (CLAUDE.md Workflow). The main checkout had another chat's uncommitted edits (`Inspector.tsx`, `draw.ts`; this round changed `draw.ts` by a few lines) and lags `origin/main`.
-- **Known gaps:**
-  - The scripted player never buys rules; `--rule` gives them free. Portfolio brief `../docs/ideas/kitchen-line.md` was not updated for rule perks.
-  - House rules were checked in the built-in browser at 360, 375, 768 and 1280 px with a seeded save; no real phone, touch or screen reader.
-  - Touch behaviour was only simulated with synthetic events. At 320 px the top bar rows wrap.
-  - Not browser-checked: a successful refit and the chain end screen with real branches. Volume levels not checked by ear.
-- **Exact Next Step:** The user decides whether Press pass should do more (no lost critics even without it), then re-run `npm run sim -- --rule-compare --seeds 20` (13 minutes or more).
+  - 20-seed `--rule-compare`: Press pass sales/day +1% ($605.74 vs $601.43), chain median 23 (same as baseline), 3.55 write-ups per run. Below the +5-8% target; no number changed.
+  - One seed shows "soup sold 0 (on the menu)" with Press pass; not investigated.
+  - Perf and harness timing tests may time out on a loaded machine; run them alone.
+- **Exact Next Step:** The user decides whether +1% is acceptable or raises the write-up (higher percent, or two days), then re-run `npm run sim -- --rule-compare --seeds 20 > log` (13+ minutes).

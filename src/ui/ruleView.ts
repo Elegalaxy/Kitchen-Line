@@ -2,7 +2,7 @@
 // in the current run. The numbers come from `ruleEffects` (sim/rules.ts), so the text follows the constants.
 // Pure and unit-tested.
 
-import { TICKS_PER_SECOND } from '../sim/constants.ts'
+import { RULE_WRITEUP_MIN_STARS, TICKS_PER_SECOND } from '../sim/constants.ts'
 import { isRulePerk, ruleEffects } from '../sim/rules.ts'
 import type { Defs, GameState, PerkDef } from '../sim/types.ts'
 
@@ -20,7 +20,7 @@ export function ruleText(perk: PerkDef, level: number): string {
     case 'trendsetter':
       return `The day's trend dish sells for ${e.trendBonusPercent}% extra`
     case 'pressPass':
-      return `Critic waits ${e.criticPatience / TICKS_PER_SECOND} s instead of ${neutral.criticPatience / TICKS_PER_SECOND} s; a served critic counts ${e.criticWeight}x instead of ${neutral.criticWeight}x`
+      return `Critic waits ${e.criticPatience / TICKS_PER_SECOND} s instead of ${neutral.criticPatience / TICKS_PER_SECOND} s; a served critic counts ${e.criticWeight}x instead of ${neutral.criticWeight}x; a critic who leaves ${RULE_WRITEUP_MIN_STARS}+ stars brings +${e.writeUpPercent}% customers the next day`
     default:
       return ''
   }

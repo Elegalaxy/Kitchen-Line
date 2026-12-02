@@ -2,10 +2,10 @@
 // the day-summary line. Restaurant tier only (all return null at the stall). Pure, so they are unit-tested.
 
 import { criticArrivalTick, isCriticDay } from '../sim/critic.ts'
-import { ruleEffects } from '../sim/rules.ts'
+import { ruleEffects, writeUpBonus } from '../sim/rules.ts'
 import type { Customer, Defs, GameState } from '../sim/types.ts'
 
-export type CriticNotice = { kind: 'tomorrow' | 'today' | 'waiting' | 'result'; text: string }
+export type CriticNotice = { kind: 'tomorrow' | 'today' | 'waiting' | 'result' | 'writeUp'; text: string }
 
 function starsText(n: number): string {
   return `${n} ${n === 1 ? 'star' : 'stars'}`
@@ -16,6 +16,13 @@ function starsText(n: number): string {
  * day itself (before they arrive, while they wait, and their result). Null when nothing to say.
  */
 export function criticNotice(state: GameState, defs: Defs): CriticNotice | null {
+  const base = criticNoticeBase(state, defs)
+  if (base !== null || state.phase === 'summary' || state.phase === 'won') return base
+  const today = writeUpBonus(state, defs)
+  return today > 0 ? { kind: 'writeUp', text: `Write-up: +${today}% customers today.` } : null
+}
+
+function criticNoticeBase(state: GameState, defs: Defs): CriticNotice | null {
   if (state.tier !== 'restaurant') return null
   const weight = `their rating counts ${ruleEffects(state, defs).criticWeight}x` // 15x with the Press pass house rule
   if (state.phase === 'summary' || state.phase === 'won') {
@@ -65,4 +72,11 @@ export function criticSummary(state: GameState): CriticSummary | null {
   const c = state.lastDay?.critic
   if (c === undefined) return null
   return { stars: c.stars, served: c.served, text: `Critic: ${starsText(c.stars)} (${c.served ? 'served' : 'lost'})` }
+}
+
+/** Press pass (GAME_DESIGN 8.2): "Write-up: +25% customers tomorrow" in the day summary, or null. */
+export function writeUpSummary(state: GameState, defs: Defs): string | null {
+  const percent = ruleEffects(state, defs).writeUpPercent
+  if (percent === 0 || state.tier !== 'restaurant' || state.writeUpDay !== state.day + 1) return null
+  return `Write-up: +${percent}% customers tomorrow`
 }

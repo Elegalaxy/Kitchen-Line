@@ -389,6 +389,7 @@ function validateState(v: unknown): GameState {
   }
   if (s.stallKit !== undefined) blueprint(s.stallKit, 'state.stallKit')
   if (s.rules !== undefined) ruleLevels(s.rules, 'state.rules')
+  if (s.writeUpDay !== undefined) int(s.writeUpDay, 'state.writeUpDay', 1)
   if (s.chainProfit !== undefined) int(s.chainProfit, 'state.chainProfit', Number.MIN_SAFE_INTEGER)
   if (s.chainWon !== undefined && s.chainWon !== true) bad('state.chainWon', 'expected true')
   arr(s.events, 'state.events').forEach((e, i) => {
