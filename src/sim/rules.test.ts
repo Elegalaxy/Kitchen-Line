@@ -17,7 +17,7 @@ const PERKS: PerkDef[] = [
 ]
 const DEFS: Defs = { ...BASE, perks: PERKS }
 
-const NEUTRAL = { spoilPercent: 100, keepPassShelf: false, fixedPantryPercent: null, trendFactor: 2, criticPatience: 240, criticWeight: 10 }
+const NEUTRAL = { spoilPercent: 100, keepPassShelf: false, fixedPantryPercent: null, trendBonusPercent: 0, criticPatience: 240, criticWeight: 10 }
 
 describe('ruleEffects', () => {
   it('is neutral without rules, with empty rules and without perk defs', () => {
@@ -31,7 +31,7 @@ describe('ruleEffects', () => {
     expect(ruleEffects({ rules: { coldRoom: 2 } }, DEFS)).toEqual({ ...NEUTRAL, spoilPercent: 200 })
     expect(ruleEffects({ rules: { nightShelf: 1 } }, DEFS)).toEqual({ ...NEUTRAL, keepPassShelf: true })
     expect(ruleEffects({ rules: { supplier: 1 } }, DEFS)).toEqual({ ...NEUTRAL, fixedPantryPercent: 90 })
-    expect(ruleEffects({ rules: { trendsetter: 1 } }, DEFS)).toEqual({ ...NEUTRAL, trendFactor: 3 })
+    expect(ruleEffects({ rules: { trendsetter: 1 } }, DEFS)).toEqual({ ...NEUTRAL, trendBonusPercent: 20 })
     expect(ruleEffects({ rules: { pressPass: 1 } }, DEFS)).toEqual({ ...NEUTRAL, criticPatience: 360, criticWeight: 15 })
   })
 

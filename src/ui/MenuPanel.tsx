@@ -13,6 +13,7 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { ingredientCostOf } from '../content/dishes.ts'
+import { TREND_WEIGHT_FACTOR } from '../sim/constants.ts'
 import { ruleEffects } from '../sim/rules.ts'
 import { itemCost } from '../sim/season.ts'
 import { report } from './actions.ts'
@@ -161,7 +162,7 @@ function Row({
           <span aria-hidden="true">{row.emoji}</span> {row.name}
           <SeasonTagView tag={row.season} />
           {trending && (
-            <span className="trend-tag" title={`In demand today: ${rules.trendFactor}x taste weight`}>
+            <span className="trend-tag" title={`In demand today: ${TREND_WEIGHT_FACTOR}x taste weight${rules.trendBonusPercent > 0 ? `, sells for ${rules.trendBonusPercent}% extra` : ''}`}>
               <span aria-hidden="true">🔥</span> Trend
             </span>
           )}

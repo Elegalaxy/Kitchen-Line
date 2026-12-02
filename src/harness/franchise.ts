@@ -227,6 +227,8 @@ export type RuleStats = {
   overnightPerDay: number
   /** Ingredient cost as a percent of sales, over all days. */
   costOfSales: number
+  /** Sales in cents per day played. */
+  salesPerDay: number
   /** Trend dishes served per day that had a trend. */
   trendServedPerDay: number
   /** Critic visits and how many were lost, per run (mean); final reputation (median). */
@@ -250,6 +252,7 @@ export function ruleStats(runs: JourneyResult[]): RuleStats {
     spoiledPerDay: per(sum((d) => d.wasteSpoiled - d.wasteOvernight), days.length),
     overnightPerDay: per(sum((d) => d.wasteOvernight), days.length),
     costOfSales: per(100 * sum((d) => d.ingredientCost), sum((d) => d.sales)),
+    salesPerDay: per(sum((d) => d.sales), days.length),
     trendServedPerDay: per(sum((d) => d.trendServed), days.filter((d) => d.trend !== null).length),
     criticsPerRun: per(days.filter((d) => d.critic !== null).length, runs.length),
     criticsLostPerRun: per(days.filter((d) => d.critic !== null && !d.critic.served).length, runs.length),
@@ -275,7 +278,7 @@ function ownMetric(rule: string, s: RuleStats, base: RuleStats): string {
     case 'supplier':
       return `ingredient cost % of sales ${versus(s.costOfSales, base.costOfSales, 1)}`
     case 'trendsetter':
-      return `trend dishes served/day ${versus(s.trendServedPerDay, base.trendServedPerDay, 2)}`
+      return `sales/day ${versus(s.salesPerDay / 100, base.salesPerDay / 100, 2)}`
     case 'pressPass':
       return `critics lost/run ${versus(s.criticsLostPerRun, base.criticsLostPerRun, 2)}; final reputation ${show(s.finalRep, 2)} (base ${show(base.finalRep, 2)})`
     default:

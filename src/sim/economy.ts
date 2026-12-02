@@ -25,18 +25,22 @@ function dishStats(stats: DayStats, dish: DishId): { served: number; lost: numbe
   return fresh
 }
 
-/** Mutates `state`: a dish reached the customer who ordered it. Pays the price and records the wait. */
-export function recordSale(state: GameState, customer: Customer): void {
+/**
+ * Mutates `state`: a dish reached the customer who ordered it. Pays the menu price plus `bonus` cents
+ * (Trendsetter, trend.ts) and records the wait.
+ */
+export function recordSale(state: GameState, customer: Customer, bonus = 0): void {
+  const paid = customer.price + bonus
   const wait = state.tick - customer.arriveTick
-  state.money += customer.price
-  state.today.sales += customer.price
+  state.money += paid
+  state.today.sales += paid
   state.today.served += 1
   state.today.waitTicksTotal += wait
   state.totals.served += 1
   const d = dishStats(state.today, customer.dish)
   d.served += 1
-  d.sales += customer.price
-  state.events.push({ type: 'served', tick: state.tick, id: customer.id, dish: customer.dish, price: customer.price, wait })
+  d.sales += paid
+  state.events.push({ type: 'served', tick: state.tick, id: customer.id, dish: customer.dish, price: paid, wait })
 }
 
 /**

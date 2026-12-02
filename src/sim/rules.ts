@@ -1,6 +1,6 @@
 // House rules (GAME_DESIGN 8.2, rule perks, provisional, 2026-12-01). A rule perk changes a rule for one
 // whole run. The run keeps the rules that are on in `GameState.rules` (perk id to level; absent when none),
-// and `ruleEffects` turns them into the numbers the rules read: spoil.ts, season.ts, customers.ts, critic.ts
+// and `ruleEffects` turns them into the numbers the rules read: spoil.ts, season.ts, trend.ts, critic.ts
 // and reviews.ts. Every neutral value is today's constant, so a consumer behaves exactly as before without
 // rules. Unknown ids and perks without a rule are ignored. Pure: no random draw, no mutation.
 
@@ -12,8 +12,7 @@ import {
   RULE_CRITIC_PATIENCE,
   RULE_CRITIC_WEIGHT,
   RULE_SUPPLIER_PERCENT,
-  RULE_TREND_FACTOR,
-  TREND_WEIGHT_FACTOR,
+  RULE_TREND_BONUS_PERCENT,
 } from './constants.ts'
 import type { Defs, GameState, PerkDef } from './types.ts'
 
@@ -24,8 +23,8 @@ export type RuleEffects = {
   keepPassShelf: boolean
   /** Every ingredient costs this percent of its base cost and season prices are ignored; null: normal prices. */
   fixedPantryPercent: number | null
-  /** Taste weight multiplier of the day's trend dish. */
-  trendFactor: number
+  /** Extra money on a sale of the day's trend dish, as a percent of its price (0 = none). */
+  trendBonusPercent: number
   /** Patience of a food critic in ticks. */
   criticPatience: number
   /** How many times a served critic's rating counts. */
@@ -41,7 +40,7 @@ export function ruleEffects(state: Pick<GameState, 'rules'>, defs: Pick<Defs, 'p
     spoilPercent: 100,
     keepPassShelf: false,
     fixedPantryPercent: null,
-    trendFactor: TREND_WEIGHT_FACTOR,
+    trendBonusPercent: 0,
     criticPatience: CRITIC_PATIENCE,
     criticWeight: CRITIC_RATING_WEIGHT,
   }
@@ -63,7 +62,7 @@ export function ruleEffects(state: Pick<GameState, 'rules'>, defs: Pick<Defs, 'p
         out.fixedPantryPercent = RULE_SUPPLIER_PERCENT
         break
       case 'trendsetter':
-        out.trendFactor = RULE_TREND_FACTOR
+        out.trendBonusPercent = RULE_TREND_BONUS_PERCENT
         break
       case 'pressPass':
         out.criticPatience = RULE_CRITIC_PATIENCE

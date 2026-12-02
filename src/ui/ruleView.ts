@@ -18,7 +18,7 @@ export function ruleText(perk: PerkDef, level: number): string {
     case 'supplier':
       return `Ingredients cost ${e.fixedPantryPercent}% of base price in every season`
     case 'trendsetter':
-      return `Trend dish demand ×${e.trendFactor} instead of ×${neutral.trendFactor}`
+      return `The day's trend dish sells for ${e.trendBonusPercent}% extra`
     case 'pressPass':
       return `Critic waits ${e.criticPatience / TICKS_PER_SECOND} s instead of ${neutral.criticPatience / TICKS_PER_SECOND} s; a served critic counts ${e.criticWeight}x instead of ${neutral.criticWeight}x`
     default:

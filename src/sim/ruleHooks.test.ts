@@ -180,12 +180,36 @@ describe('Trendsetter', () => {
     return { share: first / n, rng: JSON.stringify(s.rng.arrivals) }
   }
 
-  it('makes the trend dish the first choice more often (weight 3 instead of 2)', () => {
+  it('leaves the demand and the arrival draws unchanged', () => {
     const plain = arrivals()
     const strong = arrivals({ trendsetter: 1 })
     expect(plain.share).toBeCloseTo(2 / 4, 1)
-    expect(strong.share).toBeCloseTo(3 / 5, 1)
-    expect(strong.share).toBeGreaterThan(plain.share + 0.05)
+    expect(strong).toEqual(plain)
+  })
+
+  it('pays 20% extra on the trend dish only, at the restaurant tier only, and rates the menu price', () => {
+    const sell = (dishAt: 'trend' | 'other', rules?: Record<string, number>, tier: 'stall' | 'restaurant' = 'restaurant') => {
+      const s = createGame(THREE, 'demo')
+      s.tier = 'restaurant'
+      s.day = 3
+      const trend = currentTrend(s, THREE) as string
+      const dish = dishAt === 'trend' ? trend : (['fries', 'salad', 'soup'].find((d) => d !== trend) as string)
+      s.tier = tier
+      s.rules = rules
+      const pass = Object.values(s.buildings).find((b) => b.kind === 'pass')
+      if (pass === undefined || pass.kind !== 'pass') throw new Error('no pass')
+      pass.shelf = [item(1, dish)]
+      s.waiting = [{ id: 7, arriveTick: 0, prefs: [dish], dish, price: 333, budget: 400, patience: 500 }]
+      const money = s.money
+      s.dayTick = DAY_TICKS - 1 // closing: no arrivals, only the sale
+      stepCustomers(s, THREE)
+      return { paid: s.money - money, sales: s.today.sales, byDish: s.today.byDish[dish]?.sales, stars: s.ratings.at(-1) }
+    }
+    const plain = sell('trend')
+    expect(plain).toMatchObject({ paid: 333, sales: 333, byDish: 333 })
+    expect(sell('trend', { trendsetter: 1 })).toEqual({ paid: 400, sales: 400, byDish: 400, stars: plain.stars })
+    expect(sell('other', { trendsetter: 1 }).paid).toBe(333)
+    expect(sell('trend', { trendsetter: 1 }, 'stall').paid).toBe(333)
   })
 })
 

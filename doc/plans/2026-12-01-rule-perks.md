@@ -1,6 +1,6 @@
 # Rule perks ("House rules")
 
-Status: built (Steps 1 to 8 `done`, 2026-12-01); Cold room now also delays the pass drop (user decision, section below) and meets its target; Trendsetter slows the scripted player, open for a user decision. Approved by the user "as recommended" on 2026-12-01. It replaces the franchise plan's "starting-state perks only, no rule perks"; prestige tiers stay [later]. GAME_DESIGN 8.2 "House rules" is the source of the rules and numbers.
+Status: built (Steps 1 to 8 `done`, 2026-12-01). Cold room now also delays the pass drop and Trendsetter now pays a price bonus (user decisions, sections below); both meet the limits. Approved by the user "as recommended" on 2026-12-01. It replaces the franchise plan's "starting-state perks only, no rule perks"; prestige tiers stay [later]. GAME_DESIGN 8.2 "House rules" is the source of the rules and numbers.
 
 Goal: franchise points can buy rule perks. Owned rules are permanent; at most `RULE_SLOTS` = 2 are on in a run, chosen at franchise out, fixed for the run, saved in `GameState.rules`. A run without rules is byte-identical (11 layouts, `--journey`, `--meta` with the default spend policy).
 
@@ -126,7 +126,7 @@ Re-measured over 20 seeds (`--rule-compare --seeds 20`), same player and run-2 s
 
 ## Trendsetter diagnosis (2026-12-02)
 
-Status: cause found; the fix is open for a user decision. 20 seeds, run 2, same seeds and spend as the rule comparison, with temporary switches (not committed) that limit the rule to the flagship or to branch test days.
+Status: done; the user chose the price bonus (next section). 20 seeds, run 2, same seeds and spend as the rule comparison, with temporary switches (not committed) that limit the rule to the flagship or to branch test days.
 
 | Variant | restaurant | chain median (mean) |
 |---|---|---|
@@ -142,3 +142,16 @@ Status: cause found; the fix is open for a user decision. 20 seeds, run 2, same 
 - **Not the player.** Speeding up the trend line halves the damage; without it the rule costs 6 days instead of 4.
 - The higher "final reputation" in the comparison table (4.56 against 3.84) is an end-of-run snapshot; the average over days is lower with the rule.
 - So the rule is a penalty for any kitchen whose lines cannot take x3 demand. Changing only the factor cannot make it a clear gain.
+
+## Trendsetter: price bonus (2026-12-02)
+
+Status: done. User decision after the diagnosis: normal trend demand (x2) and each sale of the trend dish pays its menu price plus 20% (`RULE_TREND_BONUS_PERCENT`, `trendBonus` in `sim/trend.ts`). The customer's choice, budget and rating use the menu price. Branch test days include the bonus of their day's trend dish. This replaces the table row above and the harness own metric (now sales a day).
+
+Re-measured over 20 seeds (`--rule-compare --seeds 20`):
+
+| Variant | restaurant | chain (mean) | FP | sales/day | cost % | rep | issues |
+|---|---|---|---|---|---|---|---|
+| Baseline | 13 | 23 (23.5) | 36 | $601.43 | 24.4 | 3.84 | none |
+| Trendsetter | 12 | 22 (21.9) | 37 | $638.15 (+6%) | 22.5 | 4.28 | none |
+
+- Not too strong (1 day faster, +1 FP) and no longer a penalty. The other rules gave the same medians as before. The "soup sold 0" issue of the x3 version is gone.

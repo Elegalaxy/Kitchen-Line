@@ -201,8 +201,8 @@ export const RULE_SLOTS = 2
 export const RULE_COLD_ROOM_PERCENT = 50
 /** GAME_DESIGN 8.2, Fixed-price supplier: every ingredient costs this percent of its base cost, in all seasons. */
 export const RULE_SUPPLIER_PERCENT = 90
-/** GAME_DESIGN 8.2, Trendsetter: the trend dish's taste weight multiplier (instead of TREND_WEIGHT_FACTOR). */
-export const RULE_TREND_FACTOR = 3
+/** GAME_DESIGN 8.2, Trendsetter: extra money on each sale of the day's trend dish, as a percent of its menu price. */
+export const RULE_TREND_BONUS_PERCENT = 20
 /** GAME_DESIGN 8.2, Press pass: critic patience in ticks (instead of CRITIC_PATIENCE). */
 export const RULE_CRITIC_PATIENCE = 360
 /** GAME_DESIGN 8.2, Press pass: how many times a served critic's rating counts (instead of CRITIC_RATING_WEIGHT). */

@@ -2,8 +2,10 @@
 // customers draw it with `TREND_WEIGHT_FACTOR` times its taste weight (customers.ts). The trend is a
 // pure function of the seed, the day number and the candidate list: an FNV-1a hash picks the index.
 // It uses NO random stream and stores nothing, so the RNG draw count and order never change.
+// With the Trendsetter house rule (rules.ts) a sale of the trend dish pays extra (`trendBonus`).
 
 import { TREND_MIN_CANDIDATES } from './constants.ts'
+import { ruleEffects } from './rules.ts'
 import { inSeason } from './season.ts'
 import type { Defs, DishId, GameState } from './types.ts'
 
@@ -35,4 +37,11 @@ export function trendCandidates(state: Pick<GameState, 'unlocked' | 'tier' | 'da
 export function currentTrend(state: Pick<GameState, 'seed' | 'day' | 'tier' | 'unlocked'>, defs: Defs, day = state.day): DishId | null {
   if (state.tier !== 'restaurant') return null
   return trendFor(state.seed, day, trendCandidates(state, defs, day))
+}
+
+/** Cents paid on top of `price` for a sale of `dish` today: the Trendsetter bonus on the trend dish, else 0. */
+export function trendBonus(state: Pick<GameState, 'seed' | 'day' | 'tier' | 'unlocked' | 'rules'>, defs: Defs, dish: DishId, price: number): number {
+  const percent = ruleEffects(state, defs).trendBonusPercent
+  if (percent === 0 || currentTrend(state, defs) !== dish) return 0
+  return Math.round((price * percent) / 100)
 }

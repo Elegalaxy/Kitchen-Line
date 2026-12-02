@@ -38,8 +38,9 @@ describe('rule-aware texts', () => {
   it('trend and critic numbers', () => {
     expect(trendView(restaurant(), DEFS)?.factor).toBe('×2')
     const strong = trendView(restaurant({ trendsetter: 1 }), DEFS)
-    expect(strong?.factor).toBe('×3')
-    expect(strong?.text).toContain('3x demand')
+    expect(strong?.factor).toBe('×2')
+    expect(strong?.text).toContain('2x demand, sells for 20% extra')
+    expect(trendView(restaurant(), DEFS)?.text).not.toContain('extra')
     const s = restaurant()
     let day = 2
     while (!criticDay(s.seed, day)) day += 1
