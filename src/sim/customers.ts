@@ -14,7 +14,7 @@
 //      customer who ordered exactly that dish (a sale, economy.ts). Unmatched dishes stay.
 // The taste pool leaves out dishes of a higher tier and tiered dishes not unlocked (no `requiresTier` = always in).
 // At the restaurant tier the day's trending dish (trend.ts) has double taste weight; the draw count is unchanged.
-// With the Press pass house rule a critic's 4+ star visit raises the next day's arrival chance (rules.ts `writeUpBonus`).
+// With the Press pass house rule a critic's 4+ star visit makes the next day's sales pay extra (rules.ts `writeUpPay`).
 // With the Trendsetter house rule its sales pay a bonus (trend.ts); the choice and the rating use the menu price.
 // Seasons (season.ts, restaurant tier): a seasonal dish is in the pool only in its season, and the season scales the
 // taste weight (popularity x percent / 100). The weights are floats; still one draw per liked dish, same order.
@@ -47,7 +47,7 @@ import { phaseAt } from './day.ts'
 import { recordLoss, recordSale } from './economy.ts'
 import { rateLost, rateServed, submitRating } from './reviews.ts'
 import { nextFloat, nextInt, pickWeighted } from './rng.ts'
-import { writeUpBonus } from './rules.ts'
+import { writeUpPay } from './rules.ts'
 import { inSeason, tastePercent } from './season.ts'
 import { criticArrivalTick, criticDish, isCriticDay, makeCritic } from './critic.ts'
 import { currentTrend, trendBonus } from './trend.ts'
@@ -64,14 +64,13 @@ export function reputationOf(state: Pick<GameState, 'ratings'>): number {
 }
 
 /** Per-tick arrival chance for the part of the day at `dayTick` (0 while closing). */
-export function arrivalChance(state: Pick<GameState, 'dayTick' | 'ratings' | 'tier' | 'upgrades' | 'day' | 'rules' | 'writeUpDay'>, defs: Defs): number {
+export function arrivalChance(state: Pick<GameState, 'dayTick' | 'ratings' | 'tier' | 'upgrades'>, defs: Defs): number {
   const phase = phaseAt(state.dayTick)
   if (phase === 'closing') return 0
   const gap = phase === 'lunchRush' || phase === 'dinnerRush' ? ARRIVAL_GAP_RUSH : ARRIVAL_GAP_QUIET
   const repFactor = Math.max(0, REPUTATION_FACTOR_BASE + REPUTATION_FACTOR_PER_STAR * reputationOf(state))
   const base = (1 / gap) * repFactor * TIER_ARRIVAL_FACTOR[state.tier]
-  // The Press pass write-up (rules.ts) adds to the upgrade percent the day after a good critic visit.
-  const percent = upgradeEffects(state, defs).arrivalPercent + writeUpBonus(state, defs)
+  const percent = upgradeEffects(state, defs).arrivalPercent
   return percent === 0 ? base : (base * (100 + percent)) / 100
 }
 
@@ -204,7 +203,7 @@ function matchShelf(state: GameState, defs: Defs): void {
         continue
       }
       const [customer] = state.waiting.splice(at, 1)
-      recordSale(state, customer, trendBonus(state, defs, customer.dish, customer.price))
+      recordSale(state, customer, trendBonus(state, defs, customer.dish, customer.price) + writeUpPay(state, defs, customer.price))
       submitRating(state, defs, customer, rateServed(customer, state.tick - customer.arriveTick))
     }
     b.shelf = kept

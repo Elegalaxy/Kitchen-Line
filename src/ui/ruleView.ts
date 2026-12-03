@@ -20,7 +20,7 @@ export function ruleText(perk: PerkDef, level: number): string {
     case 'trendsetter':
       return `The day's trend dish sells for ${e.trendBonusPercent}% extra`
     case 'pressPass':
-      return `Critic waits ${e.criticPatience / TICKS_PER_SECOND} s instead of ${neutral.criticPatience / TICKS_PER_SECOND} s; a served critic counts ${e.criticWeight}x instead of ${neutral.criticWeight}x; a critic who leaves ${RULE_WRITEUP_MIN_STARS}+ stars brings +${e.writeUpPercent}% customers the next day`
+      return `Critic waits ${e.criticPatience / TICKS_PER_SECOND} s instead of ${neutral.criticPatience / TICKS_PER_SECOND} s; a served critic counts ${e.criticWeight}x instead of ${neutral.criticWeight}x; a critic who leaves ${RULE_WRITEUP_MIN_STARS}+ stars makes every sale pay +${e.writeUpPercent}% the next day`
     default:
       return ''
   }

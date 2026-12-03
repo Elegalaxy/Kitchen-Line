@@ -32,7 +32,7 @@ describe('ruleEffects', () => {
     expect(ruleEffects({ rules: { nightShelf: 1 } }, DEFS)).toEqual({ ...NEUTRAL, keepPassShelf: true })
     expect(ruleEffects({ rules: { supplier: 1 } }, DEFS)).toEqual({ ...NEUTRAL, fixedPantryPercent: 90 })
     expect(ruleEffects({ rules: { trendsetter: 1 } }, DEFS)).toEqual({ ...NEUTRAL, trendBonusPercent: 20 })
-    expect(ruleEffects({ rules: { pressPass: 1 } }, DEFS)).toEqual({ ...NEUTRAL, criticPatience: 360, criticWeight: 15, writeUpPercent: 25 })
+    expect(ruleEffects({ rules: { pressPass: 1 } }, DEFS)).toEqual({ ...NEUTRAL, criticPatience: 360, criticWeight: 15, writeUpPercent: 30 })
   })
 
   it('combines two rules, clamps levels, and ignores unknown ids, starting perks and level 0', () => {

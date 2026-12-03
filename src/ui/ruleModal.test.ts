@@ -46,7 +46,7 @@ describe('franchiseView house rules', () => {
     expect(card(franchiseView(won, rich, DEFS, ['coldRoom']), 'coldRoom').nextEffect).toBe('Fresh produce and dishes last 100% longer, also before a full pass drops them')
     expect(card(view, 'supplier').nextEffect).toBe('Ingredients cost 90% of base price in every season')
     expect(card(view, 'trendsetter').nextEffect).toBe("The day's trend dish sells for 20% extra")
-    expect(card(view, 'pressPass').nextEffect).toBe('Critic waits 36 s instead of 24 s; a served critic counts 15x instead of 10x; a critic who leaves 4+ stars brings +25% customers the next day')
+    expect(card(view, 'pressPass').nextEffect).toBe('Critic waits 36 s instead of 24 s; a served critic counts 15x instead of 10x; a critic who leaves 4+ stars makes every sale pay +30% the next day')
   })
 
   it('a rule bought now is on at once, and a third needs a free slot', () => {

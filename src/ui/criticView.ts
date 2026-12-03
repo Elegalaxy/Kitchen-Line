@@ -19,7 +19,7 @@ export function criticNotice(state: GameState, defs: Defs): CriticNotice | null 
   const base = criticNoticeBase(state, defs)
   if (base !== null || state.phase === 'summary' || state.phase === 'won') return base
   const today = writeUpBonus(state, defs)
-  return today > 0 ? { kind: 'writeUp', text: `Write-up: +${today}% customers today.` } : null
+  return today > 0 ? { kind: 'writeUp', text: `Write-up: sales pay +${today}% today.` } : null
 }
 
 function criticNoticeBase(state: GameState, defs: Defs): CriticNotice | null {
@@ -74,9 +74,9 @@ export function criticSummary(state: GameState): CriticSummary | null {
   return { stars: c.stars, served: c.served, text: `Critic: ${starsText(c.stars)} (${c.served ? 'served' : 'lost'})` }
 }
 
-/** Press pass (GAME_DESIGN 8.2): "Write-up: +25% customers tomorrow" in the day summary, or null. */
+/** Press pass (GAME_DESIGN 8.2): "Write-up: sales pay +30% tomorrow" in the day summary, or null. */
 export function writeUpSummary(state: GameState, defs: Defs): string | null {
   const percent = ruleEffects(state, defs).writeUpPercent
   if (percent === 0 || state.tier !== 'restaurant' || state.writeUpDay !== state.day + 1) return null
-  return `Write-up: +${percent}% customers tomorrow`
+  return `Write-up: sales pay +${percent}% tomorrow`
 }

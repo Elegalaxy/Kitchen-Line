@@ -53,11 +53,11 @@ describe('rule-aware texts', () => {
     const s = restaurant({ pressPass: 1 })
     expect(writeUpSummary(s, DEFS)).toBeNull()
     s.writeUpDay = s.day + 1
-    expect(writeUpSummary(s, DEFS)).toBe('Write-up: +25% customers tomorrow')
+    expect(writeUpSummary(s, DEFS)).toBe('Write-up: sales pay +30% tomorrow')
     expect(writeUpSummary({ ...s, rules: undefined }, DEFS)).toBeNull()
     s.writeUpDay = s.day
     s.phase = 'build'
-    expect(criticNotice(s, DEFS)?.text).toBe('Write-up: +25% customers today.')
+    expect(criticNotice(s, DEFS)?.text).toBe('Write-up: sales pay +30% today.')
   })
 
   it('shelf life', () => {

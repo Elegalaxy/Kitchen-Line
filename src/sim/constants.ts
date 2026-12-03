@@ -205,8 +205,8 @@ export const RULE_SUPPLIER_PERCENT = 90
 export const RULE_TREND_BONUS_PERCENT = 20
 /** GAME_DESIGN 8.2, Press pass: critic patience in ticks (instead of CRITIC_PATIENCE). */
 export const RULE_CRITIC_PATIENCE = 360
-/** GAME_DESIGN 8.2, Press pass: when a served critic leaves at least `RULE_WRITEUP_MIN_STARS` stars, the next day's customer arrivals are this percent higher (provisional, 2026-12-03). */
-export const RULE_WRITEUP_PERCENT = 25
+/** GAME_DESIGN 8.2, Press pass: when a served critic leaves at least `RULE_WRITEUP_MIN_STARS` stars, every sale the next day pays this percent extra (provisional, 2026-12-03; arrivals were tried first, but a kitchen at capacity cannot serve more customers). */
+export const RULE_WRITEUP_PERCENT = 30
 /** GAME_DESIGN 8.2, Press pass: stars a served critic must give for a write-up. */
 export const RULE_WRITEUP_MIN_STARS = 4
 /** GAME_DESIGN 8.2, Press pass: how many times a served critic's rating counts (instead of CRITIC_RATING_WEIGHT). */

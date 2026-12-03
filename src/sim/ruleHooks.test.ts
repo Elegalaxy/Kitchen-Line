@@ -9,6 +9,7 @@ import { criticArrivalTick, criticDay } from './critic.ts'
 import { createGame } from './game.ts'
 import { stateHash } from './hash.ts'
 import { itemCost } from './season.ts'
+import { writeUpPay } from './rules.ts'
 import { clearOvernight, isSpoiled, stepSpoilage } from './spoil.ts'
 import { runTicks } from './tick.ts'
 import { tryInsert } from './transfer.ts'
@@ -256,14 +257,13 @@ describe('Press pass', () => {
       passOf(s).shelf = [item(1, 'fries', at + wait - 1)]
       return later(s, wait)
     }
-    const arrivals = (writeUpDay: number | undefined, dayNo: number, tier: 'restaurant' | 'stall' = 'restaurant'): number => {
+    const pay = (writeUpDay: number | undefined, dayNo: number, tier: 'restaurant' | 'stall' = 'restaurant', rules: Record<string, number> | undefined = { pressPass: 1 }): number => {
       const s = createGame(DEFS, 'demo')
       s.tier = tier
       s.day = dayNo
-      s.rules = { pressPass: 1 }
+      s.rules = rules
       s.writeUpDay = writeUpDay
-      s.dayTick = 300
-      return arrivalChance(s, DEFS)
+      return writeUpPay(s, DEFS, 333)
     }
     it('a served 4+ star critic sets the next day', () => {
       const s = served({ pressPass: 1 }, 1)
@@ -279,18 +279,23 @@ describe('Press pass', () => {
       expect(slow.writeUpDay).toBeUndefined()
       expect(later(visit({ pressPass: 1 }), 360).writeUpDay).toBeUndefined()
     })
-    it('raises arrivals 25% on that day only', () => {
-      const plain = arrivals(undefined, day + 1)
-      expect(arrivals(day + 1, day + 1)).toBeCloseTo(plain * 1.25, 12)
-      expect(arrivals(day + 1, day)).toBe(plain)
-      expect(arrivals(day + 1, day + 2)).toBe(plain)
-      expect(arrivals(day + 1, day + 1, 'stall')).toBe(arrivals(undefined, day + 1, 'stall'))
+    it('makes every sale pay 30% extra on that day only, at the restaurant tier only, with the rule on', () => {
+      expect(pay(day + 1, day + 1)).toBe(100) // round(333 x 30 / 100)
+      expect(pay(undefined, day + 1)).toBe(0)
+      expect(pay(day + 1, day)).toBe(0)
+      expect(pay(day + 1, day + 2)).toBe(0)
+      expect(pay(day + 1, day + 1, 'stall')).toBe(0)
+      expect(pay(day + 1, day + 1, 'restaurant', {})).toBe(0) // a stray writeUpDay does nothing without the rule
+    })
+    it('does not change the arrival chance', () => {
       const s = createGame(DEFS, 'demo')
       s.tier = 'restaurant'
       s.day = day + 1
-      s.writeUpDay = day + 1
       s.dayTick = 300
-      expect(arrivalChance(s, DEFS)).toBe(plain) // the rule is off: a stray writeUpDay does nothing
+      const plain = arrivalChance(s, DEFS)
+      s.rules = { pressPass: 1 }
+      s.writeUpDay = day + 1
+      expect(arrivalChance(s, DEFS)).toBe(plain)
     })
   })
   it('still counts a lost critic 3 times', () => {

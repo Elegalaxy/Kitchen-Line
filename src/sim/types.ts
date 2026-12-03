@@ -249,7 +249,7 @@ export type GameState = {
    */
   rules?: Record<string, number>
   /**
-   * Press pass write-up (GAME_DESIGN 8.2): the day whose customer arrivals get the bonus, set to `day + 1` when a served
+   * Press pass write-up (GAME_DESIGN 8.2): the day whose sales pay the bonus, set to `day + 1` when a served
    * critic leaves 4+ stars. Absent until the first write-up, so runs without the rule keep their hashes.
    */
   writeUpDay?: number
