@@ -15,15 +15,22 @@
 // run 2 on the same seed once without a rule and once per variant (each rule alone, plus one pair).
 // `--spend-compare` lets the player BUY rules instead (spendWithRules): starter kitchen first, then the chosen rule perks
 // (each at its top level when affordable, at most RULE_SLOTS, switched on), then the leftover the old way.
+// The "kit+best by need" policy of `--spend-compare` chooses the rules per seed from that seed's run 1 (ruleNeeds): each rule is
+// scored by the money per restaurant day it would have earned in the player's own run-1 days, divided by its franchise point price.
+// Approximations (the day stats carry no per-item or per-dish money, and the sim is not touched):
+//  - the average ingredient cost is the mean pantry cost of the raw items in the defs (wasted items are counted, not priced);
+//  - the trend dish sales are trendServed x the dish's refPrice (the player's menu price is not in the day stats);
+//  - a write-up day is a restaurant day with a served critic of RULE_WRITEUP_MIN_STARS or more stars (the bonus pays the day after,
+//    and is not counted when the run ends first).
 
-import { RULE_SLOTS, RULE_WRITEUP_MIN_STARS } from '../sim/constants.ts'
+import { RULE_SLOTS, RULE_SUPPLIER_PERCENT, RULE_TREND_BONUS_PERCENT, RULE_WRITEUP_MIN_STARS, RULE_WRITEUP_PERCENT } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { activeKitOf, buyPerk, chooseRules, emptyMeta, franchisePoints, libraryOf, perkCost, recordFranchise } from '../sim/franchise.ts'
 import { isRulePerk } from '../sim/rules.ts'
 import type { FranchisePoints } from '../sim/franchise.ts'
 import type { Defs, MetaState } from '../sim/types.ts'
 import { runJourney } from './player.ts'
-import type { JourneyResult, PlayerOptions } from './player.ts'
+import type { DayLog, JourneyResult, PlayerOptions } from './player.ts'
 
 /** Priority order of the spend policy. */
 export const SPEND_ORDER = ['seedMoney', 'goodName', 'biggerStall']
@@ -378,11 +385,59 @@ export function spendWithRules(meta: MetaState, defs: Defs, wanted: readonly str
   return { meta: rest.meta, bought: [...bought, ...rest.bought], rules, ruleSpent }
 }
 
+/** Share of the food spoiled in service that Cold room saves (measured: -62% spoiled in service, plan 2026-12-01 "Step 5" table). */
+export const NEED_COLD_ROOM_SAVED = 0.6
+/** Share of the food left at close that Night shelf saves (measured: -76% left at close, plan 2026-12-01 "Step 5" table). */
+export const NEED_NIGHT_SHELF_SAVED = 0.75
+
+/** Mean pantry cost in cents of the raw items of the defs (the price of one wasted ingredient, approximated). */
+function averageIngredientCost(defs: Defs): number {
+  const costs = Object.values(defs.items).flatMap((i) => (i.kind === 'raw' && i.cost !== undefined ? [i.cost] : []))
+  return costs.length === 0 ? 0 : costs.reduce((a, b) => a + b, 0) / costs.length
+}
+
+/**
+ * What each rule would have earned per restaurant day in the given run-1 days, in cents per franchise point of its price
+ * (all levels). Only restaurant-tier days count. Rules without a score formula, or with no restaurant day, score 0.
+ */
+export function ruleNeeds(days: readonly DayLog[], defs: Defs): Record<string, number> {
+  const restaurant = days.filter((d) => d.tier === 'restaurant')
+  const n = restaurant.length
+  const perDay = (f: (d: DayLog) => number): number => (n === 0 ? 0 : restaurant.reduce((a, d) => a + f(d), 0) / n)
+  const unit = averageIngredientCost(defs)
+  const writeUps = restaurant.filter((d) => d.critic !== null && d.critic.served && d.critic.stars >= RULE_WRITEUP_MIN_STARS).length
+  const money: Record<string, number> = {
+    coldRoom: perDay((d) => d.wasteSpoiled - d.wasteOvernight) * unit * NEED_COLD_ROOM_SAVED,
+    nightShelf: perDay((d) => d.wasteOvernight) * unit * NEED_NIGHT_SHELF_SAVED,
+    supplier: perDay((d) => d.ingredientCost) * ((100 - RULE_SUPPLIER_PERCENT) / 100),
+    trendsetter: perDay((d) => (d.trend === null ? 0 : d.trendServed * (defs.dishes[d.trend]?.refPrice ?? 0))) * (RULE_TREND_BONUS_PERCENT / 100),
+    pressPass: n === 0 ? 0 : perDay((d) => d.sales) * (RULE_WRITEUP_PERCENT / 100) * (writeUps / n),
+  }
+  const out: Record<string, number> = {}
+  for (const id of ruleIdsOf(defs)) out[id] = (money[id] ?? 0) / Math.max(1, totalCostOf(defs, id))
+  return out
+}
+
+/** All scored rule ids, best score first (ties: the order of `needs`, which ruleNeeds builds in defs order). spendWithRules takes the first two it can afford. */
+export function needRules(needs: Record<string, number>): string[] {
+  return Object.keys(needs)
+    .map((id, i) => ({ id, i, score: needs[id] }))
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .map((x) => x.id)
+}
+
+/** Rule-aware spend with the two best-scoring affordable rules (kit first, leftover the old way). */
+export function spendByNeed(meta: MetaState, defs: Defs, needs: Record<string, number>): RuleSpend {
+  return spendWithRules(meta, defs, needRules(needs))
+}
+
 export type SpendPolicy = {
   /** Display id: "current", "kit+coldRoom", ... */
   id: string
-  /** The rules wanted, in order (empty: the current policy, no rule is bought). */
+  /** The rules wanted, in order (empty: the current policy, no rule is bought, unless `need`). */
   rules: string[]
+  /** True: the rules are chosen per seed from that seed's run-1 days (ruleNeeds); `rules` stays empty. */
+  need?: boolean
 }
 
 export type SpendPolicyRun = SpendPolicy & {
@@ -392,6 +447,8 @@ export type SpendPolicyRun = SpendPolicy & {
   ruleSpent: number[]
   left: number[]
   boughtRules: string[][]
+  /** The need policy only: the rule scores (cents per day per FP) of each seed, in seed order. */
+  needs: Record<string, number>[]
 }
 
 const ruleIdsOf = (defs: Defs): string[] => (defs.perks ?? []).filter(isRulePerk).map((p) => p.id)
@@ -439,7 +496,7 @@ export function compareFinish(a: Rankable, b: Rankable): number {
 /** The best pair: the two best single rules by compareFinish (the single-rule policies are those with one rule). */
 export function bestPair(policies: SpendPolicyRun[]): string[] {
   const singles = policies
-    .filter((p) => p.rules.length === 1)
+    .filter((p) => p.need !== true && p.rules.length === 1)
     .map((p) => ({ id: p.rules[0], s: ruleStats(p.runs) }))
     .sort((a, b) => compareFinish(a.s, b.s))
   return singles.slice(0, RULE_SLOTS).map((x) => x.id)
@@ -451,10 +508,17 @@ export function bestPair(policies: SpendPolicyRun[]): string[] {
  */
 export function runSpendCompare(defs: Defs, opts: Omit<MetaOptions, 'runs' | 'rule'>): SpendPolicyRun[] {
   const prefix = opts.seedPrefix ?? 'journey'
-  const policies: SpendPolicyRun[] = spendPolicies(defs).map((p) => ({ ...p, runs: [], ruleSpent: [], left: [], boughtRules: [] }))
-  const franchised: { base: string; meta: MetaState }[] = []
-  const play = (p: SpendPolicyRun, base: string, meta: MetaState): void => {
-    const spent = p.rules.length === 0 ? { meta: spendPoints(meta, defs, KIT_SPEND_ORDER).meta, ruleSpent: 0, rules: [] as string[] } : spendWithRules(meta, defs, p.rules)
+  const fresh = (p: SpendPolicy): SpendPolicyRun => ({ ...p, runs: [], ruleSpent: [], left: [], boughtRules: [], needs: [] })
+  const policies: SpendPolicyRun[] = [...spendPolicies(defs), { id: 'kit+best by need', rules: [], need: true }].map(fresh)
+  const franchised: { base: string; meta: MetaState; needs: Record<string, number> }[] = []
+  const play = (p: SpendPolicyRun, base: string, meta: MetaState, needs: Record<string, number>): void => {
+    if (p.need === true) p.needs.push(needs)
+    const spent =
+      p.need === true
+        ? spendByNeed(meta, defs, needs)
+        : p.rules.length === 0
+          ? { meta: spendPoints(meta, defs, KIT_SPEND_ORDER).meta, ruleSpent: 0, rules: [] as string[] }
+          : spendWithRules(meta, defs, p.rules)
     p.runs.push(runJourney(defs, base, { ...opts, chain: true, meta: spent.meta }))
     p.ruleSpent.push(spent.ruleSpent)
     p.left.push(spent.meta.points)
@@ -465,12 +529,13 @@ export function runSpendCompare(defs: Defs, opts: Omit<MetaOptions, 'runs' | 'ru
     const first = runJourney(defs, base, { ...opts, chain: true, meta: undefined })
     const rec = recordFranchise(emptyMeta(), first.state, defs, { saveSlot: 0 })
     if (!rec.ok) continue
-    franchised.push({ base, meta: rec.meta })
-    for (const p of policies) play(p, base, rec.meta)
+    const needs = ruleNeeds(first.days, defs)
+    franchised.push({ base, meta: rec.meta, needs })
+    for (const p of policies) play(p, base, rec.meta, needs)
   }
   const pair = bestPair(policies)
-  const best: SpendPolicyRun = { id: `kit+${pair.join('+')} (best pair)`, rules: pair, runs: [], ruleSpent: [], left: [], boughtRules: [] }
-  for (const f of franchised) play(best, f.base, f.meta)
+  const best: SpendPolicyRun = { id: `kit+${pair.join('+')} (best pair)`, rules: pair, runs: [], ruleSpent: [], left: [], boughtRules: [], needs: [] }
+  for (const f of franchised) play(best, f.base, f.meta, f.needs)
   return [...policies, best]
 }
 
@@ -484,7 +549,7 @@ export function countRules(boughtRules: string[][]): string {
 /** One row per policy, then the verdict line. */
 export function formatSpendCompare(policies: SpendPolicyRun[]): string[] {
   const rows = policies.map((p) => ({ p, s: ruleStats(p.runs) }))
-  const current = rows.find((r) => r.p.rules.length === 0)
+  const current = rows.find((r) => r.p.rules.length === 0 && r.p.need !== true)
   if (current === undefined) return []
   const lines = [
     `scripted player buys rules in run 2 over ${current.s.seeds} seeds (medians; same run-2 seed and run-1 state; only the spend differs; kit first, leftover seedMoney, goodName, biggerStall)`,
@@ -495,9 +560,17 @@ export function formatSpendCompare(policies: SpendPolicyRun[]): string[] {
       `${p.id.padEnd(40)}${pad(show(s.restaurantDay), 11)}${pad(show(s.chainDay), 7)}${pad(show(s.chainDayMean, 1), 7)}${pad(`${s.chainReached}/${s.seeds}`, 9)}${pad(show(s.fp), 5)}${pad(`$${(s.salesPerDay / 100).toFixed(2)}`, 11)}${pad(show(medianOf(p.ruleSpent)), 9)}${pad(show(medianOf(p.left)), 6)}  ${countRules(p.boughtRules)}`,
     )
   }
+  const needRow = rows.find((r) => r.p.need === true)
+  if (needRow !== undefined) {
+    lines.push('rules picked by need per seed (scores: cents per restaurant day per franchise point, best first):')
+    needRow.p.needs.forEach((needs, i) => {
+      const scores = needRules(needs).map((id) => `${id} ${needs[id].toFixed(1)}`).join(', ')
+      lines.push(`  seed ${i + 1}: ${(needRow.p.boughtRules[i] ?? []).join('+') || 'none'}  [${scores}]`)
+    })
+  }
   const ranked = [...rows].sort((a, b) => compareFinish(a.s, b.s))
   const fastest = ranked[0]
-  const ruleBest = ranked.find((r) => r.p.rules.length > 0)
+  const ruleBest = ranked.find((r) => r.p.rules.length > 0 || r.p.need === true)
   const beats = ruleBest !== undefined && compareFinish(ruleBest.s, current.s) < 0
   const day = (s: RuleStats): string => `chain day median ${show(s.chainDay)}, mean ${show(s.chainDayMean, 1)}`
   lines.push(

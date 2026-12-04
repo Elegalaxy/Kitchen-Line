@@ -5,7 +5,8 @@ import { DEFS } from '../content/index.ts'
 import { activeRulesOf, emptyMeta } from '../sim/franchise.ts'
 import { blueprintOf } from '../sim/blueprint.ts'
 import { createGame } from '../sim/game.ts'
-import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, bestPair, cheapestPair, compareFinish, countRules, formatRuleCompare, formatSpendCompare, grantRules, KIT_SPEND_ORDER, runMetaSeed, runRuleCompare, runSpendCompare, SPEND_ORDER, spendPoints, spendPolicies, spendWithRules } from './franchise.ts'
+import type { DayLog } from './player.ts'
+import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, bestPair, cheapestPair, compareFinish, countRules, formatRuleCompare, needRules, ruleNeeds, spendByNeed, formatSpendCompare, grantRules, KIT_SPEND_ORDER, runMetaSeed, runRuleCompare, runSpendCompare, SPEND_ORDER, spendPoints, spendPolicies, spendWithRules } from './franchise.ts'
 
 describe('spendPoints', () => {
   it('buys by priority order (seed money, good name, bigger stall), skips what it cannot afford, and leaves the rest', () => {
@@ -162,16 +163,76 @@ describe('spend comparison helpers', () => {
 
   it('plays run 2 once per policy on the same seed, with the rules bought and switched on, and prints one row each plus a verdict', () => {
     const policies = runSpendCompare(DEFS, { maxDays: 60, seeds: 1 })
-    expect(policies).toHaveLength(9)
+    expect(policies).toHaveLength(10)
     for (const p of policies) {
       expect(p.runs.map((r) => r.seed)).toEqual(['journey-1-run2'])
-      if (p.rules.length === 0) expect(p.runs[0].state.rules).toBeUndefined()
+      if (p.rules.length === 0 && p.need !== true) expect(p.runs[0].state.rules).toBeUndefined()
       else expect(Object.keys(p.runs[0].state.rules ?? {}).sort()).toEqual(p.boughtRules[0].slice().sort())
     }
     expect(policies[policies.length - 1].id).toContain('(best pair)')
     const lines = formatSpendCompare(policies)
-    expect(lines).toHaveLength(2 + policies.length + 1)
+    expect(lines).toHaveLength(2 + policies.length + 2 + 1) // header, rows, need picks (title + 1 seed), verdict
+    expect(policies.find((p) => p.need === true)?.needs).toHaveLength(1)
+    expect(lines.join('\n')).toContain('rules picked by need per seed')
     expect(lines[lines.length - 1]).toMatch(/^verdict: fastest /)
     expect(lines.join('\n')).toContain('rules bought')
   }, 600_000) // nine two-run journeys: slow on a loaded machine
+})
+
+describe('rule choice by kitchen need', () => {
+  const day = (over: Partial<DayLog>): DayLog => ({ tier: 'restaurant', sales: 0, ingredientCost: 0, wasteSpoiled: 0, wasteOvernight: 0, trend: null, trendServed: 0, critic: null, ...over }) as DayLog
+  const unit = (() => {
+    const raws = Object.values(DEFS.items).filter((i) => i.kind === 'raw' && i.cost !== undefined).map((i) => i.cost as number)
+    return raws.reduce((a, b) => a + b, 0) / raws.length
+  })()
+  const price = (id: string): number => DEFS.perks!.find((p) => p.id === id)!.costs.reduce((a, b) => a + b, 0)
+
+  it('scores each rule in cents per restaurant day per franchise point, and ignores stall days', () => {
+    const days = [
+      day({ tier: 'stall', wasteSpoiled: 999, ingredientCost: 99999, sales: 99999 }),
+      // 10 spoiled in service + 4 left at close; the critic served with 4 stars; trend dish sold 5
+      day({ wasteSpoiled: 14, wasteOvernight: 4, ingredientCost: 1000, sales: 5000, trend: 'salad', trendServed: 5, critic: { stars: 4, served: true } }),
+      day({ wasteSpoiled: 0, wasteOvernight: 0, ingredientCost: 1000, sales: 3000 }),
+    ]
+    const n = ruleNeeds(days, DEFS)
+    expect(n.coldRoom).toBeCloseTo((5 * unit * 0.6) / price('coldRoom'), 6)
+    expect(n.nightShelf).toBeCloseTo((2 * unit * 0.75) / price('nightShelf'), 6)
+    expect(n.supplier).toBeCloseTo(1000 * 0.1 / price('supplier'), 6)
+    expect(n.trendsetter).toBeCloseTo(((5 * DEFS.dishes.salad.refPrice) / 2) * 0.2 / price('trendsetter'), 6)
+    expect(n.pressPass).toBeCloseTo((4000 * 0.3 * 0.5) / price('pressPass'), 6)
+    expect(Object.keys(n)).toEqual(['coldRoom', 'nightShelf', 'supplier', 'trendsetter', 'pressPass'])
+    expect(Object.values(ruleNeeds([], DEFS)).every((v) => v === 0)).toBe(true)
+  })
+
+  it('a lost critic or fewer than 4 stars is no write-up', () => {
+    const days = [day({ sales: 1000, critic: { stars: 3, served: true } }), day({ sales: 1000, critic: { stars: 5, served: false } })]
+    expect(ruleNeeds(days, DEFS).pressPass).toBe(0)
+  })
+
+  it('orders rules best first and by defs order on a tie', () => {
+    expect(needRules({ coldRoom: 1, nightShelf: 3, supplier: 3, trendsetter: 0, pressPass: 2 })).toEqual(['nightShelf', 'supplier', 'pressPass', 'coldRoom', 'trendsetter'])
+    expect(needRules({ a: 0, b: 0, c: 0 })).toEqual(['a', 'b', 'c'])
+  })
+
+  const kit = blueprintOf(createGame(DEFS, 'k'), DEFS)
+  const needs = { coldRoom: 9, nightShelf: 8, supplier: 7, trendsetter: 6, pressPass: 5 }
+
+  it('buys the kitchen first, then the two best rules, at most two', () => {
+    const r = spendByNeed({ ...emptyMeta(), points: 60, starterKit: kit }, DEFS, needs)
+    expect(r.bought.slice(0, 1)).toEqual(['starterKit'])
+    expect(r.rules).toEqual(['coldRoom', 'nightShelf'])
+  })
+
+  it('skips a rule it cannot afford and takes the next best', () => {
+    // 8 kit + 8 for night shelf fits; cold room needs 16 of the 15 left
+    const r = spendByNeed({ ...emptyMeta(), points: 23, starterKit: kit }, DEFS, needs)
+    expect(r.rules).toEqual(['nightShelf', 'supplier'].slice(0, r.rules.length))
+    expect(r.rules).not.toContain('coldRoom')
+    expect(r.meta.perks.coldRoom).toBeUndefined()
+  })
+
+  it('the existing policies are unchanged', () => {
+    expect(spendPolicies(DEFS).some((p) => p.need === true)).toBe(false)
+    expect(bestPair([])).toEqual([])
+  })
 })

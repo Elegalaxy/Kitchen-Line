@@ -1,14 +1,14 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (rule prices, 2026-12-04)
-- **Current Goal:** First playable is finished (Steps 1 to 18 `done`); house rules (8.2) are in. This round measured whether the scripted player is better off buying rules with its points than the seed-money + good-name spend.
+- **Last Updated By:** Claude (implementer, rule choice by need, 2026-12-04)
+- **Current Goal:** Rule perks (GAME_DESIGN 8.2) are balanced for the scripted player. This round only added a harness policy that picks rules from the kitchen's own numbers.
 - **Recent Changes & Files Touched:**
-  - Harness only (no sim, content or save change, no hash changed): `spendWithRules` and `runSpendCompare` in `src/harness/franchise.ts`, `--spend-compare` in `src/harness/args.ts` and `cli.ts`, tests in `franchise.test.ts` and `args.test.ts`.
-  - `npm run sim -- --spend-compare [--seeds N]`: run 1 once per seed, run 2 on the same seed and state once per policy (current; kit + each rule; kit + the two cheapest rules; kit + the best pair of the first pass); one row per policy and a verdict line.
-  - Docs: GAME_DESIGN 8.2 (one sentence), plan `doc/plans/2026-12-01-rule-perks.md` section "Scripted player buys rules (2026-12-04)" with the table.
+  - `src/harness/franchise.ts`: `ruleNeeds` (score per rule: cents per restaurant day per franchise point, from run-1 day stats), `needRules`, `spendByNeed`; `SpendPolicy.need`, `SpendPolicyRun.needs`; `--spend-compare` has the row "kit+best by need" plus a per-seed picks and scores listing. `bestPair` still uses single-rule policies only. No sim, content or persist change; no hash changed.
+  - `src/harness/franchise.test.ts`: scores on hand-made days, two-slot limit, affordability skip, tie order, kit first, existing policies unchanged.
+  - Docs: plan section "Rule choice by kitchen need (2026-12-04)" in `doc/plans/2026-12-01-rule-perks.md` (table), one sentence in GAME_DESIGN 8.2.
 - **Active Decisions / Constraints:**
-  - Result (20 seeds): kit + Trendsetter + Press pass (16 points) finishes the chain fastest, median day 22, mean 21.9, against 23 and 23.5 for the current spend; Trendsetter alone gets 22 too. Cold room (20 points), Night shelf and Supplier (10 each) stay at 23.
-  - The default spend order of the scripted player and of `--meta` is unchanged; rules are only bought under `--spend-compare`.
-  - Wall-clock perf tests (`src/harness/perf.test.ts`) and the chain and player tests can time out when the machine is loaded; run them alone.
-  - Work in a worktree; commit and push each finished piece (CLAUDE.md Workflow).
-- **Exact Next Step:** Night shelf, Supplier and Cold room level 2 now cost 8 (user decisions 2026-12-04). Open idea: pick rules by what the run-1 kitchen lacks (needs a plan and the user's OK). Prestige tiers stay [later].
+  - Result (20 seeds): the need policy picked Trendsetter + Press pass in all seeds and ties the previous best pair (chain day 22, mean 21.9, sales $660.23); current policy is 23 (23.5). Score constants (60% Cold room, 75% Night shelf) were not tuned: the ranking does not depend on them.
+  - Approximations: wasted items priced at the mean raw pantry cost, trend sales at the dish refPrice. Not run on a second layout (the journey has no layout option).
+  - Timing tests (perf, chain, architecture, player, harness compare) can fail when the machine is loaded; run them alone.
+  - Work in a worktree; commit and push each finished piece.
+- **Exact Next Step:** No open decision. Optional ideas: a second-layout compare if the journey ever gets a layout option; the earlier playtest asks still stand.

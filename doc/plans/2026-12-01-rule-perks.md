@@ -213,3 +213,35 @@ Status: done. User decision ("go with ideas", after the spend comparison): Night
 Re-measured (`--spend-compare --seeds 20`, run 2): current 23 (23.5); kit + Night shelf 23 (23.7, $604.32); kit + Supplier 23 (23.1, $603.95); kit + Night shelf + Supplier 23 (23.3, $598.64); kit + Trendsetter + Press pass 22 (21.9, $660.23, still the fastest); other rows as before. The cheaper prices make the two rules free of cost against seed money but give no day gain for this player. One seed under kit + Night shelf still flags "soup sold 0 (on the menu)"; not investigated.
 
 Cold room food left at close (reading of the code and the table, not measured by building): `clearOvernight` (`sim/spoil.ts`) bins everything still held at day end. Longer shelf life means food that used to expire during service is still alive at close. Spoiled in service fell by about 43 a day and left at close rose by about 24, so about 19 a day are really saved. No belt jam is needed to explain it.
+
+## Rule choice by kitchen need (2026-12-04)
+
+Status: done (harness only; no sim, content or save change, no hash changed). `--spend-compare` has a new policy "kit+best by need": per seed, `ruleNeeds` (`harness/franchise.ts`) scores every rule by what it would have earned in that seed's own run-1 restaurant days, in cents per day per franchise point of its total price, and `spendByNeed` hands the ranked list to `spendWithRules` (kit first, the two best affordable rules at top level, leftover the old way; ties by defs order). Scores:
+
+- Cold room: food spoiled in service per day x mean raw pantry cost x 60% (`NEED_COLD_ROOM_SAVED`, the measured -62%).
+- Night shelf: food left at close per day x mean raw pantry cost x 75% (`NEED_NIGHT_SHELF_SAVED`, the measured -76%).
+- Supplier: ingredient cost per day x (100 - `RULE_SUPPLIER_PERCENT`)%.
+- Trendsetter: trend dish units served per day x the dish's `refPrice` x `RULE_TREND_BONUS_PERCENT`%.
+- Press pass: sales per day x `RULE_WRITEUP_PERCENT`% x (write-up days / restaurant days), a write-up day being a served critic with `RULE_WRITEUP_MIN_STARS` or more stars.
+
+Approximations (the day stats have no per-item or per-dish money): wasted items are priced at the mean pantry cost of all raw items; trend sales use the dish's reference price, not the player's menu price; a write-up on the last day is counted though it would pay nothing. The need policy is in the verdict ranking; `bestPair` still uses single-rule policies only. A second layout was not run: the journey player has no layout option.
+
+20 seeds (`--spend-compare --seeds 20`, all policies 20/20 at the chain end screen):
+
+| Policy | restaurant | chain (mean) | FP | sales/day | rule pts | left | rules bought |
+|---|---|---|---|---|---|---|---|
+| Current | 13 | 23 (23.5) | 36 | $601.43 | 0 | 2 | - |
+| Kit + Cold room | 13 | 23 (23.4) | 36 | $600.09 | 16 | 2 | 20 |
+| Kit + Night shelf | 13 | 23 (23.7) | 37 | $604.32 | 8 | 2 | 20 |
+| Kit + Supplier | 13 | 23 (23.1) | 37 | $603.95 | 8 | 2 | 20 |
+| Kit + Trendsetter | 12 | 22 (22.1) | 37 | $638.23 | 8 | 2 | 20 |
+| Kit + Press pass | 13 | 23 (23.3) | 37 | $632.32 | 8 | 2 | 20 |
+| Kit + Night shelf + Supplier (cheapest) | 13 | 23 (23.3) | 37 | $598.64 | 16 | 2 | 20 + 20 |
+| Kit + Trendsetter + Press pass (previous best) | 12 | 22 (21.9) | 38 | $660.23 | 16 | 2 | 20 + 20 |
+| Kit + best by need | 12 | 22 (21.9) | 38 | $660.23 | 16 | 2 | Press pass 20, Trendsetter 20 |
+| Kit + Trendsetter + Supplier (best pair of single rules) | 12 | 22 (22.1) | 38 | $632.08 | 16 | 2 | 20 + 20 |
+
+- The need picks matched Trendsetter + Press pass in all 20 seeds (Trendsetter scored first in 15, Press pass in 5; the order does not matter). The need policy therefore plays the same runs as the previous best pair and ties it exactly (chain day 22, mean 21.9, sales $660.23). It beats the old best-pair-of-singles row (22.1) and the current policy (23.5).
+- Scores were far apart: Trendsetter 403 to 533 and Press pass 191 to 578 cents per day per point, against Supplier 181 to 195, Cold room 123 to 184 and Night shelf 79 to 94. The ranking is the same whatever the 60% and 75% constants are (Cold room and Night shelf would need to be several times larger to enter the top two), so no constants were tuned.
+- What it shows: the kitchen's own numbers point at the two price-bonus rules, so a player reading their kitchen's stats would reach the same choice that the brute-force comparison found. No open decision.
+- Issue lines: only "soup sold 0 (on the menu)" for Night shelf in one seed, as before.
