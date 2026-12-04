@@ -17,7 +17,7 @@ export const PERKS: PerkDef[] = [
   // the harness; lowered from 14 to 8 by user decision on 2026-11-25 (doc/plans/2026-11-24-starter-kit.md).
   { id: 'starterKit', name: 'Starter kitchen', emoji: '🍳', costs: [8], effect: { starterKit: true } },
   // House rules (GAME_DESIGN 8.2, provisional costs)
-  { id: 'coldRoom', name: 'Cold room', emoji: '🧊', costs: [8, 12], effect: { rule: 'coldRoom' } },
+  { id: 'coldRoom', name: 'Cold room', emoji: '🧊', costs: [8, 8], effect: { rule: 'coldRoom' } },
   { id: 'nightShelf', name: 'Night shelf', emoji: '🌙', costs: [10], effect: { rule: 'nightShelf' } },
   { id: 'supplier', name: 'Fixed-price supplier', emoji: '🚚', costs: [10], effect: { rule: 'supplier' } },
   { id: 'trendsetter', name: 'Trendsetter', emoji: '📈', costs: [8], effect: { rule: 'trendsetter' } },

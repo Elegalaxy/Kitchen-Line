@@ -109,16 +109,16 @@ describe('spendWithRules (scripted player buys rules)', () => {
 
   it('buys the kitchen first, then the wanted rules at their top level, switches them on, and spends the leftover the old way', () => {
     const r = spendWithRules(withKit(46), DEFS, ['coldRoom', 'trendsetter'])
-    expect(r.bought).toEqual(['starterKit', 'coldRoom', 'coldRoom', 'trendsetter', 'seedMoney'])
+    expect(r.bought).toEqual(['starterKit', 'coldRoom', 'coldRoom', 'trendsetter', 'seedMoney', 'goodName'])
     expect(r.rules).toEqual(['coldRoom', 'trendsetter'])
-    expect(r.ruleSpent).toBe(28)
-    expect(r.meta.points).toBe(46 - 8 - 28 - 6)
-    expect(r.meta.perks).toEqual({ starterKit: 1, coldRoom: 2, trendsetter: 1, seedMoney: 1 })
+    expect(r.ruleSpent).toBe(24)
+    expect(r.meta.points).toBe(46 - 8 - 24 - 6 - 5)
+    expect(r.meta.perks).toEqual({ starterKit: 1, coldRoom: 2, trendsetter: 1, seedMoney: 1, goodName: 1 })
     expect(activeRulesOf(r.meta, DEFS)).toEqual(['coldRoom', 'trendsetter'])
   })
 
   it('skips an unaffordable rule (not partly bought) and tries the next; the leftover goes the old way', () => {
-    // 8 kit, 15 left: coldRoom needs 20 in all, nightShelf 10 fits
+    // 8 kit, 15 left: coldRoom needs 16 in all, nightShelf 10 fits
     const r = spendWithRules(withKit(23), DEFS, ['coldRoom', 'nightShelf'])
     expect(r.rules).toEqual(['nightShelf'])
     expect(r.meta.perks.coldRoom).toBeUndefined()

@@ -12,7 +12,7 @@ Working folder: `D:\Coding\project\Kitchen-Line-worktrees\rule-perks`.
 
 | Rule (id) | Effect (neutral = today) | Levels / FP | Touches |
 | --- | --- | --- | --- |
-| Cold room (`coldRoom`) | spoiling items last +50% per level: `round(spoilTicks x (100 + 50L) / 100)`; `PASS_DROP_AGE_TICKS` stretched the same way (added after the first measurement) | 2: 8 / 12 | `isSpoiled`, `removeSpoiled` (`sim/spoil.ts`) |
+| Cold room (`coldRoom`) | spoiling items last +50% per level: `round(spoilTicks x (100 + 50L) / 100)`; `PASS_DROP_AGE_TICKS` stretched the same way (added after the first measurement) | 2: 8 / 8 | `isSpoiled`, `removeSpoiled` (`sim/spoil.ts`) |
 | Night shelf (`nightShelf`) | overnight cleanup skips pass shelves; kept dishes keep `bornTick` | 1: 10 | `clearOvernight` (`sim/spoil.ts`) |
 | Fixed-price supplier (`supplier`) | every ingredient costs `round(base x 90 / 100)`; season cost percents ignored | 1: 10 | `itemCost` (`sim/season.ts`) |
 | Trendsetter (`trendsetter`) | trend dish weight x3 instead of x2 | 1: 8 | `drawCustomer` (`sim/customers.ts`) |
@@ -199,3 +199,9 @@ Status: done (harness only; no sim, content or save change, no hash changed). Un
 - Both cheap rules (8 points each) are the only ones that pay back in days. Cold room (20 points) and Night shelf, Supplier (10 points each) cost the seed money they replace and land on the current median of 23 (Supplier's mean is 0.4 days better). So by the scripted player's measure the price of the cheap rules is right and Cold room is the one that is dear for what it gives.
 - Every rule is affordable next to the kitchen with the typical 36 points; the 2-rule policies still leave 1 or 2 points.
 - Issue lines: only "soup sold 0" for Night shelf in one seed.
+
+## Cold room price (2026-12-04)
+
+Status: done. User decision after the spend comparison above: Cold room level 2 costs 8 points instead of 12 (both levels 16 in total, was 20). Cost array `[8, 8]` in `content/perks.ts`; no sim number changed.
+
+Re-measured with `--spend-compare --seeds 20`: kit + Cold room now gives chain day 23 (mean 23.4, was 23.6), FP 36, sales/day $600.09, 16 rule points and 2 left. It no longer loses to the current seed-money + good-name policy (23.5), but it still does not beat it for this player; the other rows are unchanged. Cold room's value is the spoilage cut (-62% in service), which the scripted player cannot turn into speed.
