@@ -18,8 +18,8 @@ export const PERKS: PerkDef[] = [
   { id: 'starterKit', name: 'Starter kitchen', emoji: '🍳', costs: [8], effect: { starterKit: true } },
   // House rules (GAME_DESIGN 8.2, provisional costs)
   { id: 'coldRoom', name: 'Cold room', emoji: '🧊', costs: [8, 8], effect: { rule: 'coldRoom' } },
-  { id: 'nightShelf', name: 'Night shelf', emoji: '🌙', costs: [10], effect: { rule: 'nightShelf' } },
-  { id: 'supplier', name: 'Fixed-price supplier', emoji: '🚚', costs: [10], effect: { rule: 'supplier' } },
+  { id: 'nightShelf', name: 'Night shelf', emoji: '🌙', costs: [8], effect: { rule: 'nightShelf' } },
+  { id: 'supplier', name: 'Fixed-price supplier', emoji: '🚚', costs: [8], effect: { rule: 'supplier' } },
   { id: 'trendsetter', name: 'Trendsetter', emoji: '📈', costs: [8], effect: { rule: 'trendsetter' } },
   { id: 'pressPass', name: 'Press pass', emoji: '📰', costs: [8], effect: { rule: 'pressPass' } },
 ]

@@ -118,13 +118,13 @@ describe('spendWithRules (scripted player buys rules)', () => {
   })
 
   it('skips an unaffordable rule (not partly bought) and tries the next; the leftover goes the old way', () => {
-    // 8 kit, 15 left: coldRoom needs 16 in all, nightShelf 10 fits
+    // 8 kit, 15 left: coldRoom needs 16 in all, nightShelf 8 fits
     const r = spendWithRules(withKit(23), DEFS, ['coldRoom', 'nightShelf'])
     expect(r.rules).toEqual(['nightShelf'])
     expect(r.meta.perks.coldRoom).toBeUndefined()
-    expect(r.ruleSpent).toBe(10)
-    expect(r.meta.points).toBe(0)
-    expect(r.bought).toEqual(['starterKit', 'nightShelf', 'goodName'])
+    expect(r.ruleSpent).toBe(8)
+    expect(r.meta.points).toBe(1)
+    expect(r.bought).toEqual(['starterKit', 'nightShelf', 'seedMoney'])
   })
 
   it('switches on at most two rules', () => {
@@ -146,9 +146,10 @@ describe('spendWithRules (scripted player buys rules)', () => {
 
 describe('spend comparison helpers', () => {
   it('lists the policies, the cheapest pair and ranks by median chain day, then mean, then FP', () => {
-    expect(cheapestPair(DEFS)).toEqual(['trendsetter', 'pressPass'])
+    expect(cheapestPair(DEFS)).toEqual(['nightShelf', 'supplier'])
     expect(spendPolicies(DEFS).map((p) => p.id)).toEqual([
-      'current', 'kit+coldRoom', 'kit+nightShelf', 'kit+supplier', 'kit+trendsetter', 'kit+pressPass', 'kit+trendsetter+pressPass (cheapest)',
+      'current', 'kit+coldRoom', 'kit+nightShelf', 'kit+supplier', 'kit+trendsetter', 'kit+pressPass', 'kit+nightShelf+supplier (cheapest)',
+      'kit+trendsetter+pressPass (previous best)',
     ])
     expect(compareFinish({ chainDay: 20, chainDayMean: 25, fp: 1 }, { chainDay: 21, chainDayMean: 10, fp: 9 })).toBeLessThan(0)
     expect(compareFinish({ chainDay: 20, chainDayMean: 21, fp: 1 }, { chainDay: 20, chainDayMean: 22, fp: 9 })).toBeLessThan(0)
@@ -161,7 +162,7 @@ describe('spend comparison helpers', () => {
 
   it('plays run 2 once per policy on the same seed, with the rules bought and switched on, and prints one row each plus a verdict', () => {
     const policies = runSpendCompare(DEFS, { maxDays: 60, seeds: 1 })
-    expect(policies).toHaveLength(8)
+    expect(policies).toHaveLength(9)
     for (const p of policies) {
       expect(p.runs.map((r) => r.seed)).toEqual(['journey-1-run2'])
       if (p.rules.length === 0) expect(p.runs[0].state.rules).toBeUndefined()

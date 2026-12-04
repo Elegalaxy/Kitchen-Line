@@ -407,14 +407,21 @@ export function cheapestPair(defs: Defs): string[] {
     .map((x) => x.id)
 }
 
-/** Policies of the first pass: the current one, kit + each rule alone, kit + the two cheapest rules. */
+/** The pair that won the first spend comparison (2026-12-04), kept as a fixed policy so later price changes do not hide it. */
+const PREVIOUS_BEST_PAIR = ['trendsetter', 'pressPass']
+
+/** Policies of the first pass: the current one, kit + each rule alone, kit + the two cheapest rules, and the previous best pair. */
 export function spendPolicies(defs: Defs): SpendPolicy[] {
   const pair = cheapestPair(defs)
-  return [
+  const ids = ruleIdsOf(defs)
+  const out: SpendPolicy[] = [
     { id: 'current', rules: [] },
-    ...ruleIdsOf(defs).map((id) => ({ id: `kit+${id}`, rules: [id] })),
+    ...ids.map((id) => ({ id: `kit+${id}`, rules: [id] })),
     { id: `kit+${pair.join('+')} (cheapest)`, rules: pair },
   ]
+  const same = PREVIOUS_BEST_PAIR.every((id) => pair.includes(id))
+  if (!same && PREVIOUS_BEST_PAIR.every((id) => ids.includes(id))) out.push({ id: `kit+${PREVIOUS_BEST_PAIR.join('+')} (previous best)`, rules: [...PREVIOUS_BEST_PAIR] })
+  return out
 }
 
 type Rankable = { chainDay: number | null; chainDayMean: number | null; fp: number | null }

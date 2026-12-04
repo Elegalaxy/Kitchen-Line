@@ -13,8 +13,8 @@ Working folder: `D:\Coding\project\Kitchen-Line-worktrees\rule-perks`.
 | Rule (id) | Effect (neutral = today) | Levels / FP | Touches |
 | --- | --- | --- | --- |
 | Cold room (`coldRoom`) | spoiling items last +50% per level: `round(spoilTicks x (100 + 50L) / 100)`; `PASS_DROP_AGE_TICKS` stretched the same way (added after the first measurement) | 2: 8 / 8 | `isSpoiled`, `removeSpoiled` (`sim/spoil.ts`) |
-| Night shelf (`nightShelf`) | overnight cleanup skips pass shelves; kept dishes keep `bornTick` | 1: 10 | `clearOvernight` (`sim/spoil.ts`) |
-| Fixed-price supplier (`supplier`) | every ingredient costs `round(base x 90 / 100)`; season cost percents ignored | 1: 10 | `itemCost` (`sim/season.ts`) |
+| Night shelf (`nightShelf`) | overnight cleanup skips pass shelves; kept dishes keep `bornTick` | 1: 8 | `clearOvernight` (`sim/spoil.ts`) |
+| Fixed-price supplier (`supplier`) | every ingredient costs `round(base x 90 / 100)`; season cost percents ignored | 1: 8 | `itemCost` (`sim/season.ts`) |
 | Trendsetter (`trendsetter`) | trend dish weight x3 instead of x2 | 1: 8 | `drawCustomer` (`sim/customers.ts`) |
 | Press pass (`pressPass`) | critic patience 360 (not 240); a served critic counts 15x (not 10); a lost critic stays 3x; write-up: a served critic with 4+ stars makes every sale the next day pay +30% (section "Press pass: write-up") | 1: 8 | `makeCritic`, `submitRating` |
 
@@ -205,3 +205,11 @@ Status: done (harness only; no sim, content or save change, no hash changed). Un
 Status: done. User decision after the spend comparison above: Cold room level 2 costs 8 points instead of 12 (both levels 16 in total, was 20). Cost array `[8, 8]` in `content/perks.ts`; no sim number changed.
 
 Re-measured with `--spend-compare --seeds 20`: kit + Cold room now gives chain day 23 (mean 23.4, was 23.6), FP 36, sales/day $600.09, 16 rule points and 2 left. It no longer loses to the current seed-money + good-name policy (23.5), but it still does not beat it for this player; the other rows are unchanged. Cold room's value is the spoilage cut (-62% in service), which the scripted player cannot turn into speed.
+
+## Night shelf and Supplier price, and why Cold room leaves more food at close (2026-12-04)
+
+Status: done. User decision ("go with ideas", after the spend comparison): Night shelf and Fixed-price supplier cost 8 franchise points instead of 10 (`content/perks.ts`; no sim number changed). With four rules at 8, the "two cheapest" spend policy now picks Night shelf + Supplier, so the pair that won the first comparison (Trendsetter + Press pass) is kept as a fixed "previous best" policy in `--spend-compare`.
+
+Re-measured (`--spend-compare --seeds 20`, run 2): current 23 (23.5); kit + Night shelf 23 (23.7, $604.32); kit + Supplier 23 (23.1, $603.95); kit + Night shelf + Supplier 23 (23.3, $598.64); kit + Trendsetter + Press pass 22 (21.9, $660.23, still the fastest); other rows as before. The cheaper prices make the two rules free of cost against seed money but give no day gain for this player. One seed under kit + Night shelf still flags "soup sold 0 (on the menu)"; not investigated.
+
+Cold room food left at close (reading of the code and the table, not measured by building): `clearOvernight` (`sim/spoil.ts`) bins everything still held at day end. Longer shelf life means food that used to expire during service is still alive at close. Spoiled in service fell by about 43 a day and left at close rose by about 24, so about 19 a day are really saved. No belt jam is needed to explain it.
