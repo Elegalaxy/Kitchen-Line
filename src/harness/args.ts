@@ -6,7 +6,7 @@ import type { MenuEntry } from './run.ts'
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--fryer auto|always|never] [--no-chain] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only] [--rule <id>]] [--rule-compare]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--fryer auto|always|never] [--no-chain] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only] [--rule <id>]] [--rule-compare] [--spend-compare]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -31,6 +31,7 @@ export const USAGE = [
   '  --starterkit-only  --meta: buy only the starter kitchen perk (measures it on its own; the other points stay unspent)',
   '  --rule       --meta: from run 2 give this house rule free at its top level and switch it on, on top of the default spend (measurement only)',
   '  --rule-compare  run 1 once per seed, then run 2 without a rule, with each house rule and with Cold room + Night shelf; one row per variant (implies --journey; uses the --meta spend)',
+  '  --spend-compare  run 1 once per seed, then run 2 on the same seed once per spend policy: the current one, the starter kitchen + each house rule bought (not free) alone, + the two cheapest rules, + the best pair; one row per policy and a verdict (implies --journey; runs on its own)',
 ].join('\n')
 
 export const DAYS_MAX = 100
@@ -40,7 +41,7 @@ export type FryerMode = 'auto' | 'always' | 'never'
 
 export type CliOptions =
   | { mode: 'list' }
-  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean }
+  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean }
   | { mode: 'run'; layout: string; seed: string; days: number; menu: MenuEntry[] | undefined; speedtest: boolean; pause: boolean }
 
 export type ParseResult = { ok: true; options: CliOptions } | { ok: false; error: string }
@@ -92,6 +93,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let kitOnly = false
   let rule: string | null = null
   let ruleCompare = false
+  let spendCompare = false
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--list') list = true
@@ -110,6 +112,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     else if (arg === '--no-starterkit') starterKit = false
     else if (arg === '--starterkit-only') kitOnly = true
     else if (arg === '--rule-compare') ruleCompare = true
+    else if (arg === '--spend-compare') spendCompare = true
     else if (arg === '--rule') {
       const value = argv[i + 1]
       const rules = (defs.perks ?? []).filter((p) => p.effect.rule !== undefined).map((p) => p.id)
@@ -161,12 +164,14 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   }
   if (list) return { ok: true, options: { mode: 'list' } }
   if (rule !== null && !meta) return bad('--rule needs --meta')
-  if (journey || meta || ruleCompare) {
+  if (journey || meta || ruleCompare || spendCompare) {
     if (meta && !chain) return bad('--meta needs the chain (remove --no-chain)')
     if (ruleCompare && !chain) return bad('--rule-compare needs the chain (remove --no-chain)')
     if (ruleCompare && meta) return bad('--rule-compare runs on its own (remove --meta)')
+    if (spendCompare && !chain) return bad('--spend-compare needs the chain (remove --no-chain)')
+    if (spendCompare && (meta || ruleCompare)) return bad('--spend-compare runs on its own (remove --meta and --rule-compare)')
     if (example > seeds) return bad(`--example ${example} is beyond --seeds ${seeds}`)
-    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly, rule, ruleCompare } }
+    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly, rule, ruleCompare, spendCompare } }
   }
   if (layout === undefined) return bad('--layout is required')
   if (seed === undefined) return bad('--seed is required')

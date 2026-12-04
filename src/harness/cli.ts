@@ -6,7 +6,7 @@
 import { DEFS } from '../content/index.ts'
 import { DAY_TICKS } from '../sim/constants.ts'
 import { USAGE, parseArgs } from './args.ts'
-import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, formatRuleCompare, runMetaSet, runRuleCompare } from './franchise.ts'
+import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, formatRuleCompare, formatSpendCompare, runMetaSet, runRuleCompare, runSpendCompare } from './franchise.ts'
 import { formatFailures, formatFryerLoad, formatJourneyDays, formatJourneyTable, runJourneySet } from './journey.ts'
 import { formatRun, layoutNames, runDays } from './run.ts'
 import type { RunResult } from './run.ts'
@@ -48,7 +48,16 @@ if (options.mode === 'list') {
     console.log(`issues (rejected commands, dishes that sold 0): ${failures.length === 0 ? 'none' : ''}`)
     for (const line of failures) console.log(line)
   }
-  if (options.ruleCompare) {
+  if (options.spendCompare) {
+    console.log(`${header}, spend comparison`)
+    const policies = runSpendCompare(DEFS, { ...playerOptions, seeds: options.seeds })
+    for (const line of formatSpendCompare(policies)) console.log(line)
+    for (const p of policies) {
+      const failures = formatFailures(p.runs)
+      console.log(`issues ${p.id}: ${failures.length === 0 ? 'none' : failures.length}`)
+      for (const line of failures) console.log(line)
+    }
+  } else if (options.ruleCompare) {
     console.log(`${header}, rule comparison`)
     const variants = runRuleCompare(DEFS, { ...playerOptions, seeds: options.seeds, starterKit: options.starterKit, kitOnly: options.kitOnly })
     for (const line of formatRuleCompare(variants)) console.log(line)

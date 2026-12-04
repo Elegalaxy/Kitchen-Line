@@ -13,10 +13,12 @@
 // House rules (GAME_DESIGN 8.2) are never bought by the policy. For measurement only, `--rule <id>` gives a rule
 // free at its top level from run 2 on top of that spend, and `--rule-compare` plays run 1 once per seed and then
 // run 2 on the same seed once without a rule and once per variant (each rule alone, plus one pair).
+// `--spend-compare` lets the player BUY rules instead (spendWithRules): starter kitchen first, then the chosen rule perks
+// (each at its top level when affordable, at most RULE_SLOTS, switched on), then the leftover the old way.
 
-import { RULE_WRITEUP_MIN_STARS } from '../sim/constants.ts'
+import { RULE_SLOTS, RULE_WRITEUP_MIN_STARS } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
-import { activeKitOf, buyPerk, emptyMeta, franchisePoints, libraryOf, perkCost, recordFranchise } from '../sim/franchise.ts'
+import { activeKitOf, buyPerk, chooseRules, emptyMeta, franchisePoints, libraryOf, perkCost, recordFranchise } from '../sim/franchise.ts'
 import { isRulePerk } from '../sim/rules.ts'
 import type { FranchisePoints } from '../sim/franchise.ts'
 import type { Defs, MetaState } from '../sim/types.ts'
@@ -314,5 +316,190 @@ export function formatRuleCompare(variants: RuleVariant[]): string[] {
       `${v.id.padEnd(22)}${pad(s.spoiledPerDay.toFixed(2), 9)}${pad(s.overnightPerDay.toFixed(2), 9)}${pad(s.costOfSales.toFixed(1), 7)}${pad(s.trendServedPerDay.toFixed(2), 7)}${pad(s.criticsPerRun.toFixed(2), 9)}${pad(s.criticsLostPerRun.toFixed(2), 6)}${pad(show(s.finalRep, 2), 6)}`,
     )
   }
+  return lines
+}
+
+
+// ---- Scripted player buys rules (`--spend-compare`) -----------------------------------------------
+
+export type RuleSpend = {
+  meta: MetaState
+  /** Every perk level bought, in order. */
+  bought: string[]
+  /** The rules bought (and switched on), in order; at most RULE_SLOTS. */
+  rules: string[]
+  /** Points spent on rule perks. */
+  ruleSpent: number
+}
+
+/** Points still needed to take a perk to its top level (0 when there); null for an unknown perk. */
+function topCostLeft(meta: MetaState, defs: Defs, id: string): number | null {
+  const perk = defs.perks?.find((p) => p.id === id)
+  if (perk === undefined) return null
+  return perk.costs.slice(meta.perks[id] ?? 0).reduce((a, b) => a + b, 0)
+}
+
+/**
+ * Rule-aware spend: the starter kitchen first, then each wanted rule perk in the given order taken to its top level
+ * when all its levels are affordable (otherwise skipped), at most RULE_SLOTS rules; the bought rules are switched on
+ * (chooseRules); the leftover is spent in the old order (seedMoney, goodName, biggerStall). Nothing is free.
+ */
+export function spendWithRules(meta: MetaState, defs: Defs, wanted: readonly string[], leftover: string[] = SPEND_ORDER): RuleSpend {
+  const first = spendPoints(meta, defs, KIT_ONLY_ORDER)
+  let current = first.meta
+  const bought = [...first.bought]
+  const rules: string[] = []
+  const pointsBeforeRules = current.points
+  for (const id of wanted) {
+    if (rules.length >= RULE_SLOTS || rules.includes(id)) continue
+    const perk = defs.perks?.find((p) => p.id === id)
+    if (perk === undefined || !isRulePerk(perk)) continue
+    const need = topCostLeft(current, defs, id)
+    if (need === null || need === 0 || need > current.points) continue
+    let next = current
+    const levels: string[] = []
+    while (topCostLeft(next, defs, id) !== 0) {
+      const r = buyPerk(next, defs, id)
+      if (!r.ok) break
+      next = r.meta
+      levels.push(id)
+    }
+    if (topCostLeft(next, defs, id) !== 0) continue
+    current = next
+    bought.push(...levels)
+    rules.push(id)
+  }
+  const ruleSpent = pointsBeforeRules - current.points
+  if (rules.length > 0) {
+    const chosen = chooseRules(current, defs, rules)
+    if (chosen.ok) current = chosen.meta
+  }
+  const rest = spendPoints(current, defs, leftover)
+  return { meta: rest.meta, bought: [...bought, ...rest.bought], rules, ruleSpent }
+}
+
+export type SpendPolicy = {
+  /** Display id: "current", "kit+coldRoom", ... */
+  id: string
+  /** The rules wanted, in order (empty: the current policy, no rule is bought). */
+  rules: string[]
+}
+
+export type SpendPolicyRun = SpendPolicy & {
+  /** Run 2 of each seed, in seed order. */
+  runs: JourneyResult[]
+  /** Points spent on rules, points left after the spend, and the rules bought, per run in seed order. */
+  ruleSpent: number[]
+  left: number[]
+  boughtRules: string[][]
+}
+
+const ruleIdsOf = (defs: Defs): string[] => (defs.perks ?? []).filter(isRulePerk).map((p) => p.id)
+const totalCostOf = (defs: Defs, id: string): number => (defs.perks?.find((p) => p.id === id)?.costs ?? []).reduce((a, b) => a + b, 0)
+
+/** The two cheapest rules by total price (ties: defs order). */
+export function cheapestPair(defs: Defs): string[] {
+  const ids = ruleIdsOf(defs)
+  return ids
+    .map((id, i) => ({ id, i, cost: totalCostOf(defs, id) }))
+    .sort((a, b) => a.cost - b.cost || a.i - b.i)
+    .slice(0, RULE_SLOTS)
+    .map((x) => x.id)
+}
+
+/** Policies of the first pass: the current one, kit + each rule alone, kit + the two cheapest rules. */
+export function spendPolicies(defs: Defs): SpendPolicy[] {
+  const pair = cheapestPair(defs)
+  return [
+    { id: 'current', rules: [] },
+    ...ruleIdsOf(defs).map((id) => ({ id: `kit+${id}`, rules: [id] })),
+    { id: `kit+${pair.join('+')} (cheapest)`, rules: pair },
+  ]
+}
+
+type Rankable = { chainDay: number | null; chainDayMean: number | null; fp: number | null }
+
+/** Negative when a finishes the chain sooner than b: median chain day, then mean day, then more FP. */
+export function compareFinish(a: Rankable, b: Rankable): number {
+  const k = (v: number | null): number => (v === null ? Infinity : v)
+  const d = k(a.chainDay) - k(b.chainDay)
+  if (d !== 0 && !Number.isNaN(d)) return d
+  const m = k(a.chainDayMean) - k(b.chainDayMean)
+  if (m !== 0 && !Number.isNaN(m)) return m
+  return (b.fp ?? 0) - (a.fp ?? 0)
+}
+
+/** The best pair: the two best single rules by compareFinish (the single-rule policies are those with one rule). */
+export function bestPair(policies: SpendPolicyRun[]): string[] {
+  const singles = policies
+    .filter((p) => p.rules.length === 1)
+    .map((p) => ({ id: p.rules[0], s: ruleStats(p.runs) }))
+    .sort((a, b) => compareFinish(a.s, b.s))
+  return singles.slice(0, RULE_SLOTS).map((x) => x.id)
+}
+
+/**
+ * Run 1 once per seed, then run 2 on the same seed and the same post-franchise meta once per policy; only the spend
+ * differs. The last policy is the best pair found by the first pass.
+ */
+export function runSpendCompare(defs: Defs, opts: Omit<MetaOptions, 'runs' | 'rule'>): SpendPolicyRun[] {
+  const prefix = opts.seedPrefix ?? 'journey'
+  const policies: SpendPolicyRun[] = spendPolicies(defs).map((p) => ({ ...p, runs: [], ruleSpent: [], left: [], boughtRules: [] }))
+  const franchised: { base: string; meta: MetaState }[] = []
+  const play = (p: SpendPolicyRun, base: string, meta: MetaState): void => {
+    const spent = p.rules.length === 0 ? { meta: spendPoints(meta, defs, KIT_SPEND_ORDER).meta, ruleSpent: 0, rules: [] as string[] } : spendWithRules(meta, defs, p.rules)
+    p.runs.push(runJourney(defs, base, { ...opts, chain: true, meta: spent.meta }))
+    p.ruleSpent.push(spent.ruleSpent)
+    p.left.push(spent.meta.points)
+    p.boughtRules.push(spent.rules)
+  }
+  for (let i = 1; i <= opts.seeds; i += 1) {
+    const base = `${prefix}-${i}`
+    const first = runJourney(defs, base, { ...opts, chain: true, meta: undefined })
+    const rec = recordFranchise(emptyMeta(), first.state, defs, { saveSlot: 0 })
+    if (!rec.ok) continue
+    franchised.push({ base, meta: rec.meta })
+    for (const p of policies) play(p, base, rec.meta)
+  }
+  const pair = bestPair(policies)
+  const best: SpendPolicyRun = { id: `kit+${pair.join('+')} (best pair)`, rules: pair, runs: [], ruleSpent: [], left: [], boughtRules: [] }
+  for (const f of franchised) play(best, f.base, f.meta)
+  return [...policies, best]
+}
+
+/** Rule perks bought, counted over the seeds: "coldRoom 12, nightShelf 3" or "-". */
+export function countRules(boughtRules: string[][]): string {
+  const counts = new Map<string, number>()
+  for (const list of boughtRules) for (const id of list) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return counts.size === 0 ? '-' : [...counts].map(([id, n]) => `${id} ${n}`).join(', ')
+}
+
+/** One row per policy, then the verdict line. */
+export function formatSpendCompare(policies: SpendPolicyRun[]): string[] {
+  const rows = policies.map((p) => ({ p, s: ruleStats(p.runs) }))
+  const current = rows.find((r) => r.p.rules.length === 0)
+  if (current === undefined) return []
+  const lines = [
+    `scripted player buys rules in run 2 over ${current.s.seeds} seeds (medians; same run-2 seed and run-1 state; only the spend differs; kit first, leftover seedMoney, goodName, biggerStall)`,
+    `${'policy'.padEnd(40)}${pad('restaurant', 11)}${pad('chain', 7)}${pad('mean', 7)}${pad('reached', 9)}${pad('FP', 5)}${pad('sales/day', 11)}${pad('rulePts', 9)}${pad('left', 6)}  rules bought`,
+  ]
+  for (const { p, s } of rows) {
+    lines.push(
+      `${p.id.padEnd(40)}${pad(show(s.restaurantDay), 11)}${pad(show(s.chainDay), 7)}${pad(show(s.chainDayMean, 1), 7)}${pad(`${s.chainReached}/${s.seeds}`, 9)}${pad(show(s.fp), 5)}${pad(`$${(s.salesPerDay / 100).toFixed(2)}`, 11)}${pad(show(medianOf(p.ruleSpent)), 9)}${pad(show(medianOf(p.left)), 6)}  ${countRules(p.boughtRules)}`,
+    )
+  }
+  const ranked = [...rows].sort((a, b) => compareFinish(a.s, b.s))
+  const fastest = ranked[0]
+  const ruleBest = ranked.find((r) => r.p.rules.length > 0)
+  const beats = ruleBest !== undefined && compareFinish(ruleBest.s, current.s) < 0
+  const day = (s: RuleStats): string => `chain day median ${show(s.chainDay)}, mean ${show(s.chainDayMean, 1)}`
+  lines.push(
+    `verdict: fastest ${fastest.p.id} (${day(fastest.s)}); ` +
+      (ruleBest === undefined
+        ? 'no rule policy was played'
+        : beats
+          ? `rule policy beats the current seed-money + good-name policy (${day(current.s)}): ${ruleBest.p.id}`
+          : `no rule policy beats the current seed-money + good-name policy (${day(current.s)}); best rule policy ${ruleBest.p.id} (${day(ruleBest.s)})`),
+  )
   return lines
 }

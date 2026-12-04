@@ -177,3 +177,25 @@ Status: done. User decision: the scripted player lost no critic, so patience and
 | Press pass, sales +30% (final) | 13 | 23 (23.1) | 37 | $632.23 (+5%) | 3.50 | 3.68 | none |
 
 - More arrivals did nothing: a kitchen at line capacity cannot serve extra customers (same cause as the Trendsetter x3 diagnosis). A price bonus is not capacity-limited. The final version meets the +5-8% target (low end), the chain day is not faster, and the "soup sold 0" flag is gone.
+
+## Scripted player buys rules (2026-12-04)
+
+Status: done (harness only; no sim, content or save change, no hash changed). Until now the rules were given free for measurement. `npm run sim -- --spend-compare` plays run 1 once per seed and then run 2 on the same seed and the same post-franchise state once per spend policy, so only the spend differs. A rule policy buys the starter kitchen first, then each wanted rule at its top level when every level is affordable (otherwise it skips it), at most 2 rules, switches them on (`chooseRules`), and spends the leftover the old way (seed money, good name, bigger stall). Nothing is free. The "best pair" is the two best single rules of the first pass (median chain day, then mean, then FP), computed, not fixed.
+
+20 seeds (`--spend-compare --seeds 20`, all policies reached the chain end screen 20/20):
+
+| Policy | restaurant | chain (mean) | FP | sales/day | rule pts | left | rules bought |
+|---|---|---|---|---|---|---|---|
+| Current (kit, seed money, good name) | 13 | 23 (23.5) | 36 | $601.43 | 0 | 2 | - |
+| Kit + Cold room | 13 | 23 (23.6) | 37 | $599.70 | 20 | 3 | 20 of 20 |
+| Kit + Night shelf | 13 | 23 (23.6) | 37 | $604.34 | 10 | 0 | 20 of 20 |
+| Kit + Supplier | 13 | 23 (23.1) | 37 | $603.58 | 10 | 0 | 20 of 20 |
+| Kit + Trendsetter | 12 | 22 (22.1) | 37 | $638.23 | 8 | 2 | 20 of 20 |
+| Kit + Press pass | 13 | 23 (23.3) | 37 | $632.32 | 8 | 2 | 20 of 20 |
+| Kit + Trendsetter + Press pass (two cheapest) | 12 | 22 (21.9) | 38 | $660.23 | 16 | 2 | 20 of 20 |
+| Kit + Trendsetter + Supplier (best pair of the first pass) | 12 | 22 (22.1) | 37 | $631.88 | 18 | 1 | 20 of 20 |
+
+- Verdict: the fastest policy is kit + Trendsetter + Press pass (chain day median 22, mean 21.9), and it beats the current policy (23, 23.5): one day sooner and sales +10%. Trendsetter alone also gets median 22.
+- Both cheap rules (8 points each) are the only ones that pay back in days. Cold room (20 points) and Night shelf, Supplier (10 points each) cost the seed money they replace and land on the current median of 23 (Supplier's mean is 0.4 days better). So by the scripted player's measure the price of the cheap rules is right and Cold room is the one that is dear for what it gives.
+- Every rule is affordable next to the kitchen with the typical 36 points; the 2-rule policies still leave 1 or 2 points.
+- Issue lines: only "soup sold 0" for Night shelf in one seed.
