@@ -2,6 +2,8 @@
 // Real content: lemonadeLine at the restaurant tier with fries and lemonade on the menu.
 
 import { describe, expect, it } from 'vitest'
+import { blueprintOf } from '../sim/blueprint.ts'
+import { branchDayResult } from '../sim/branches.ts'
 import { criticDish } from '../sim/critic.ts'
 import { createGame } from '../sim/game.ts'
 import { applyLayout } from '../sim/layout.ts'
@@ -38,5 +40,21 @@ describe('add-ons stay out of the dish pools', () => {
       }
     }
     expect(customers).toBeGreaterThan(0)
+  })
+})
+
+describe('add-ons through the normal sim', () => {
+  it('a branch test day sells drinks when the blueprint menu has one', () => {
+    const state = structuredClone(applyLayout(createGame(DEFS, 'branch'), DEFS, LAYOUTS['lemonadeLine'], LAYOUT_SETUP['lemonadeLine']).state)
+    state.ratings = [5, 5, 5, 5]
+    const area = DEFS.branchAreas?.[0]
+    if (area === undefined) throw new Error('no branch area')
+    const bp = blueprintOf(state, DEFS)
+    expect(bp.menu.map((m) => m.dish)).toContain('lemonade')
+    const ctx = { seed: 'branch|1', day: 5, ratings: state.ratings }
+    const withDrink = branchDayResult(bp, area, ctx, DEFS)
+    const without = branchDayResult({ ...bp, menu: bp.menu.filter((m) => m.dish !== 'lemonade') }, area, ctx, DEFS)
+    expect(withDrink.served).toBe(without.served) // same customers: a drink never changes who is served
+    expect(withDrink.sales).toBeGreaterThan(without.sales)
   })
 })

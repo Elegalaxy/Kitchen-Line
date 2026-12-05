@@ -168,6 +168,9 @@ function dayStats(v: unknown, path: string): void {
   for (const [id, n] of Object.entries(obj(o.overnightByItem, `${path}.overnightByItem`))) {
     int(n, `${path}.overnightByItem.${id}`)
   }
+  // Only present once a drink has sold (drinks pack).
+  if (o.addOnsSold !== undefined) int(o.addOnsSold, `${path}.addOnsSold`)
+  if (o.addOnRevenue !== undefined) int(o.addOnRevenue, `${path}.addOnRevenue`)
   for (const [id, d] of Object.entries(obj(o.byDish, `${path}.byDish`))) {
     const e = obj(d, `${path}.byDish.${id}`)
     for (const k of ['served', 'lost', 'sales']) int(e[k], `${path}.byDish.${id}.${k}`)

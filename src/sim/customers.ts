@@ -12,6 +12,8 @@
 //      none -> lostNoMatch; waiting full -> lostFull; otherwise they join `waiting`.
 //   3. Matching: each dish on the pass shelf (oldest first) goes to the oldest waiting
 //      customer who ordered exactly that dish (a sale, economy.ts). Unmatched dishes stay.
+//      Drinks pack: a served customer (not a critic) may then take the first menu add-on waiting on the same pass's
+//      shelf (`offerAddOn`): a pure hash decides, with no random draw, so arrivals and reviews are untouched.
 // The taste pool leaves out dishes of a higher tier and tiered dishes not unlocked (no `requiresTier` = always in).
 // At the restaurant tier the day's trending dish (trend.ts) has double taste weight; the draw count is unchanged.
 // With the Press pass house rule a critic's 4+ star visit makes the next day's sales pay extra (rules.ts `writeUpPay`).
@@ -32,6 +34,7 @@ import {
   ARRIVAL_GAP_RUSH,
   BUDGET_PERCENT_MAX,
   BUDGET_PERCENT_MIN,
+  ADDON_PERCENT,
   DEFAULT_REPUTATION,
   PATIENCE_MAX,
   PATIENCE_MIN,
@@ -44,14 +47,15 @@ import {
   TIER_RANK,
 } from './constants.ts'
 import { phaseAt } from './day.ts'
-import { recordLoss, recordSale } from './economy.ts'
+import { recordAddOn, recordLoss, recordSale } from './economy.ts'
+import { hashText } from './fnv.ts'
 import { rateLost, rateServed, submitRating } from './reviews.ts'
 import { nextFloat, nextInt, pickWeighted } from './rng.ts'
 import { writeUpPay } from './rules.ts'
 import { inSeason, tastePercent } from './season.ts'
 import { criticArrivalTick, criticDish, isCriticDay, makeCritic } from './critic.ts'
 import { currentTrend, trendBonus } from './trend.ts'
-import type { Customer, Defs, DishId, GameState, Weighted } from './types.ts'
+import type { Building, Customer, Defs, DishId, GameState, Weighted } from './types.ts'
 import { scalePercent, upgradeEffects, waitingCap } from './upgrades.ts'
 
 /** Reputation: the mean of the stored ratings (seeded with 10 virtual 3s). */
@@ -186,6 +190,30 @@ function expirePatience(state: GameState, defs: Defs): void {
   state.waiting = staying
 }
 
+/** True when the add-on `dish` is taken by customer `id` on `day`: a pure FNV hash, no random draw (GAME_DESIGN 6.2). */
+export function takesAddOn(seed: string, dish: DishId, day: number, id: number): boolean {
+  return hashText(`${seed}|addon|${dish}|${day}|${id}`) % 100 < ADDON_PERCENT
+}
+
+/**
+ * Mutates `state`: the served `customer` is offered the first add-on on the menu that waits on this pass's shelf. They take
+ * it when the hash allows and their budget after the dish covers the menu price; the drink then leaves the shelf and is paid.
+ */
+function offerAddOn(state: GameState, defs: Defs, pass: Extract<Building, { kind: 'pass' }>, customer: Customer): void {
+  if (customer.critic === true) return
+  for (const entry of state.menu) {
+    if (defs.dishes[entry.dish]?.addOn !== true) continue
+    const at = pass.shelf.findIndex((item) => item.type === entry.dish)
+    if (at < 0) continue
+    // The first add-on on the menu that is on the shelf is the one offered.
+    if (takesAddOn(state.seed, entry.dish, state.day, customer.id) && customer.budget - customer.price >= entry.price) {
+      pass.shelf.splice(at, 1)
+      recordAddOn(state, entry.dish, entry.price)
+    }
+    return
+  }
+}
+
 /** Mutates `state`: sell shelf dishes to the oldest waiting customer who ordered exactly that dish. */
 function matchShelf(state: GameState, defs: Defs): void {
   if (state.waiting.length === 0) return
@@ -196,6 +224,7 @@ function matchShelf(state: GameState, defs: Defs): void {
     const b = state.buildings[id]
     if (b === undefined || b.kind !== 'pass') continue
     const kept: typeof b.shelf = []
+    const served: Customer[] = []
     for (const item of b.shelf) {
       const critic = state.waiting.findIndex((c) => c.critic === true && c.dish === item.type)
       const at = critic >= 0 ? critic : state.waiting.findIndex((c) => c.dish === item.type)
@@ -206,8 +235,10 @@ function matchShelf(state: GameState, defs: Defs): void {
       const [customer] = state.waiting.splice(at, 1)
       recordSale(state, customer, trendBonus(state, defs, customer.dish, customer.price) + writeUpPay(state, defs, customer.price))
       submitRating(state, defs, customer, rateServed(customer, state.tick - customer.arriveTick))
+      served.push(customer)
     }
     b.shelf = kept
+    for (const customer of served) offerAddOn(state, defs, b, customer)
   }
 }
 

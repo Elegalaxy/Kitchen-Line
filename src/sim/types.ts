@@ -106,6 +106,9 @@ export type DayStats = {
   overnightByItem: Record<ItemId, number>
   wasteBinned: number
   wasteDestroyed: number
+  /** Drinks sold on top of a dish today and the cents they paid (already in `sales`). Absent until the first drink sells. */
+  addOnsSold?: number
+  addOnRevenue?: number
   byDish: Record<DishId, { served: number; lost: number; sales: number }>
   reviews: Review[]
   /** The food critic's result today (critic.ts); absent on days without a critic or before the critic is resolved. */
@@ -134,6 +137,7 @@ export type RejectReason =
   | 'locked recipe'
   | 'already unlocked'
   | 'menu full'
+  | 'too many drinks'
   | 'not on menu'
   | 'price out of range'
   | 'invalid price'
@@ -178,6 +182,7 @@ export type SimEvent =
   | { type: 'customerArrived'; tick: number; id: number; prefs: DishId[]; dish: DishId | null; price: number; critic?: true }
   | { type: 'customerLeft'; tick: number; id: number; reason: LostReason | 'closing'; dish: DishId | null }
   | { type: 'served'; tick: number; id: number; dish: DishId; price: number; wait: number }
+  | { type: 'addOnSold'; tick: number; dish: DishId; price: number }
   | { type: 'goalDone'; tick: number; id: string }
   | { type: 'tierUpgraded'; tick: number; cost: number }
   | { type: 'upgradeBought'; tick: number; id: string; cost: number }

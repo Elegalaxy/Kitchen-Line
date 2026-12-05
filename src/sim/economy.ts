@@ -44,6 +44,18 @@ export function recordSale(state: GameState, customer: Customer, bonus = 0): voi
 }
 
 /**
+ * Mutates `state`: a customer took a drink on top of their dish (GAME_DESIGN 6.2). The drink's price is paid and counted
+ * in `sales` and in the optional add-on stats; it is not a served customer and not a dish sale (`byDish`, `served`).
+ */
+export function recordAddOn(state: GameState, dish: DishId, price: number): void {
+  state.money += price
+  state.today.sales += price
+  state.today.addOnsSold = (state.today.addOnsSold ?? 0) + 1
+  state.today.addOnRevenue = (state.today.addOnRevenue ?? 0) + price
+  state.events.push({ type: 'addOnSold', tick: state.tick, dish, price })
+}
+
+/**
  * Mutates `state`: a customer left unserved. `dish` is the dish the loss is booked to in
  * `byDish`: the ordered dish for lost patience, the first-choice dish when nothing matched
  * or the queue was full. No money moves. The rating is written by the caller (reviews.ts).

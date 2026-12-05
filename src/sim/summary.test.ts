@@ -123,3 +123,11 @@ describe('summarizeDay', () => {
     expect(day1).toEqual(copy)
   })
 })
+
+describe('add-ons', () => {
+  it('shows the add-on count and money only when a drink sold', () => {
+    expect(summarizeDay(stats(), null, REP)).not.toHaveProperty('addOns')
+    expect(summarizeDay(stats({ addOnsSold: 0, addOnRevenue: 0 }), null, REP)).not.toHaveProperty('addOns')
+    expect(summarizeDay(stats({ addOnsSold: 4, addOnRevenue: 1000 }), null, REP).addOns).toEqual({ sold: 4, revenue: 1000 })
+  })
+})

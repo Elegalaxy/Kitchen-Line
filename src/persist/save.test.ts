@@ -565,3 +565,24 @@ describe('blender', () => {
     expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
   })
 })
+
+describe('add-on stats (optional)', () => {
+  const todayOf = (e: { state: Record<string, unknown> }): Record<string, unknown> => e.state.today as Record<string, unknown>
+
+  it('round-trips the add-on stats and loads a day without them', () => {
+    const s = midService()
+    expect(todayOf({ state: s as unknown as Record<string, unknown> })).not.toHaveProperty('addOnsSold')
+    const withStats: GameState = { ...s, today: { ...s.today, addOnsSold: 3, addOnRevenue: 750 } }
+    const loaded = roundTrip(withStats)
+    expect(loaded.today.addOnsSold).toBe(3)
+    expect(loaded.today.addOnRevenue).toBe(750)
+    expect(stateHash(loaded)).toBe(stateHash(withStats))
+    expect(roundTrip(s).today).not.toHaveProperty('addOnsSold')
+  })
+
+  it('rejects a bad add-on count', () => {
+    const s = midService()
+    expectRejected(damaged(s, (e) => (todayOf(e).addOnsSold = -1)), 'addOnsSold')
+    expectRejected(damaged(s, (e) => (todayOf(e).addOnRevenue = 'lots')), 'addOnRevenue')
+  })
+})
