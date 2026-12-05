@@ -75,6 +75,7 @@ function heldItems(b: Building): Item[] {
     case 'filter':
       return b.buf === null ? [] : [b.buf]
     case 'chopper':
+    case 'blender':
     case 'fryer':
     case 'stove':
       return [...b.input, ...(b.output === null ? [] : [b.output])]
@@ -99,7 +100,7 @@ function heldText(defs: Defs, items: Item[]): string {
 /** Progress 0..100, or null when it does not apply. Station and assembler progress count up from 0. */
 function progressPct(defs: Defs, b: Building): number | null {
   if (b.kind === 'pantry') return Math.round((100 * (b.interval - b.cooldown)) / b.interval)
-  if (b.kind === 'chopper' || b.kind === 'fryer' || b.kind === 'stove') {
+  if (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'fryer' || b.kind === 'stove') {
     const first = b.input[0]
     const recipe =
       first === undefined ? undefined : defs.stationRecipes.find((r) => r.station === b.kind && r.input === first.type)

@@ -1,8 +1,9 @@
 // View model for the menu panel (plan Step 14): one row per dish with everything the table
 // shows, plus the pure helpers behind it (margin text, price text validation, why a toggle
 // or an unlock button is disabled). No React in here, so it is unit-tested directly.
+// Drinks (add-ons, drinks pack) are rows with `addOn` true: they count against their own cap (`drinks`), not the dish cap.
 
-import { MENU_CAP, TIER_RANK } from '../sim/constants.ts'
+import { DRINK_MENU_CAP, MENU_CAP, TIER_RANK } from '../sim/constants.ts'
 import { priceBounds, priceProblem } from '../sim/menu.ts'
 import type { Defs, DishDef, DishId, GameState } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
@@ -76,8 +77,10 @@ export type MenuRow = {
   seasonWarning: string | null
   /** Price minus cost (null off the menu). */
   margin: MarginView | null
-  /** Dishes of this kind served today (0 before the day starts). */
-  served: number
+  /** Dishes of this kind served today (0 before the day starts). Null for a drink (drinks are counted together as add-ons). */
+  served: number | null
+  /** True for an add-on (a drink): listed in its own group with its own cap. */
+  addOn: boolean
   unlockCost: number
   bounds: { min: number; max: number }
   /** Why the on-menu toggle cannot be used (menu full), or null. Read-only phases are in `lockNote`. */
@@ -88,8 +91,11 @@ export type MenuRow = {
 
 export type MenuView = {
   rows: MenuRow[]
+  /** Dishes on the menu (drinks not counted) and the tier's dish cap. */
   count: number
   cap: number
+  /** Drinks on the menu and the drink cap. */
+  drinks: { count: number; cap: number }
   readOnly: boolean
   note: string | null
 }
@@ -106,7 +112,9 @@ export function menuView(
 ): MenuView {
   const cap = MENU_CAP[state.tier]
   const note = lockNote(state.phase)
-  const count = state.menu.length
+  const isDrink = (id: DishId): boolean => defs.dishes[id]?.addOn === true
+  const count = state.menu.filter((m) => !isDrink(m.dish)).length
+  const drinkCount = state.menu.length - count
   const servedToday = state.today.day === state.day ? state.today.byDish : {}
   // Dishes of a higher tier (dish pack) are not listed until the restaurant tier.
   const inTier = (d: DishDef): boolean => d.requiresTier === undefined || TIER_RANK[d.requiresTier] <= TIER_RANK[state.tier]
@@ -130,12 +138,22 @@ export function menuView(
       seasonWarning:
         entry !== undefined && season !== null && !season.inSeason ? `Out of season: no orders until day ${season.fromDay}` : null,
       margin: entry === undefined ? null : marginView(entry.price, cost),
-      served: servedToday[d.id]?.served ?? 0,
+      served: d.addOn === true ? null : (servedToday[d.id]?.served ?? 0),
+      addOn: d.addOn === true,
       unlockCost: d.unlockCost,
       bounds: priceBounds(d.refPrice),
-      toggleReason: !locked && entry === undefined && count >= cap ? `Menu full (${cap} / ${cap})` : null,
+      toggleReason:
+        locked || entry !== undefined
+          ? null
+          : d.addOn === true
+            ? drinkCount >= DRINK_MENU_CAP
+              ? `Drinks full (${DRINK_MENU_CAP} / ${DRINK_MENU_CAP})`
+              : null
+            : count >= cap
+              ? `Menu full (${cap} / ${cap})`
+              : null,
       unlockReason: locked && missing > 0 ? `Needs ${formatMoney(missing)} more` : null,
     }
   })
-  return { rows, count, cap, readOnly: note !== null, note }
+  return { rows, count, cap, drinks: { count: drinkCount, cap: DRINK_MENU_CAP }, readOnly: note !== null, note }
 }

@@ -1375,6 +1375,20 @@ kbd {
   letter-spacing: 0;
 }
 
+/* Drinks group under the dishes (drinks pack): same look as the panel title, smaller. */
+.menu-group-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 16px 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .menu-note {
   margin: 0 0 8px;
   min-height: 1.3em;

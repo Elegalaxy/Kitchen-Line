@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Defs, Review } from '../sim/types.ts'
-import { countDelta, hintText, idleDishesLabel, moneyDelta, pickReviews, secondsDelta, splitDishRows, starsDelta, starsText } from './daySummaryView.ts'
+import { addOnsView, countDelta, hintText, idleDishesLabel, moneyDelta, pickReviews, secondsDelta, splitDishRows, starsDelta, starsText } from './daySummaryView.ts'
 
 const DEFS = {
   dishes: { fries: { name: 'Fries' } },
@@ -74,5 +74,21 @@ describe('starsText and pickReviews', () => {
     const picked = pickReviews([r(5, 'a'), r(2, 'b'), r(4, 'c'), r(2, 'd'), r(1, 'e')])
     expect(picked.map((x) => x.text)).toEqual(['e', 'b', 'd'])
     expect(pickReviews([])).toEqual([])
+  })
+})
+
+describe('addOnsView', () => {
+  const defs = { dishes: { fries: {}, lemonade: { addOn: true } } } as unknown as Defs
+
+  it('has no row without drinks sold or on the menu', () => {
+    expect(addOnsView({}, [{ dish: 'fries', price: 300 }], defs)).toBeNull()
+  })
+
+  it('shows zero when a drink is on the menu but none sold', () => {
+    expect(addOnsView({}, [{ dish: 'fries', price: 300 }, { dish: 'lemonade', price: 250 }], defs)).toEqual({ count: 0, cents: 0 })
+  })
+
+  it('shows the count and the money of the drinks sold', () => {
+    expect(addOnsView({ addOnsSold: 12, addOnRevenue: 3000 }, [], defs)).toEqual({ count: 12, cents: 3000 })
   })
 })

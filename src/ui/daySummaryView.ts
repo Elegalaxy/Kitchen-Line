@@ -2,7 +2,7 @@
 // (never colour alone), the bottleneck hint sentence, and stars. Pure, so they are tested.
 
 import type { BottleneckHint } from '../sim/summary.ts'
-import type { Defs, Review } from '../sim/types.ts'
+import type { DayStats, Defs, GameState, Review } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
 
 export type DeltaView = { arrow: '▲' | '▼' | '＝'; text: string; tone: 'good' | 'bad' | 'flat' }
@@ -73,6 +73,24 @@ export function splitDishRows(ids: readonly string[], stats: ReadonlyMap<string,
 /** The disclosure button under the dish table. */
 export function idleDishesLabel(count: number, open: boolean): string {
   return `${open ? 'Hide' : 'Show'} ${count} ${count === 1 ? 'dish' : 'dishes'} with no activity`
+}
+
+/** The "Add-ons sold" row: drinks sold on top of a dish today (count and cents). */
+export type AddOnsView = { count: number; cents: number }
+
+/**
+ * The row's values, or null when it has no place: no drink was sold and none is on the menu (a restaurant without
+ * drinks, and every stall, sees no new row).
+ */
+export function addOnsView(
+  day: Pick<DayStats, 'addOnsSold' | 'addOnRevenue'>,
+  menu: GameState['menu'],
+  defs: Defs,
+): AddOnsView | null {
+  const count = day.addOnsSold ?? 0
+  const drinkOnMenu = menu.some((m) => defs.dishes[m.dish]?.addOn === true)
+  if (count === 0 && !drinkOnMenu) return null
+  return { count, cents: day.addOnRevenue ?? 0 }
 }
 
 export const MAX_REVIEWS = 3

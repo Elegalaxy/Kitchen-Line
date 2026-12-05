@@ -113,3 +113,42 @@ describe('menuView', () => {
     expect(rowOf(served, 'fries').served).toBe(0)
   })
 })
+
+describe('drinks group', () => {
+  function restaurant(): GameState {
+    const s = { ...createGame(DEFS, 'view'), tier: 'restaurant' as const, money: 100000 }
+    return run(s, { type: 'unlockRecipe', dish: 'lemonade' }, { type: 'unlockRecipe', dish: 'smoothie' })
+  }
+
+  it('lists the drinks as add-on rows with no per-drink served count, and only at the restaurant tier', () => {
+    expect(view(createGame(DEFS, 'view')).rows.some((r) => r.addOn)).toBe(false)
+    const v = view(restaurant())
+    expect(v.rows.filter((r) => r.addOn).map((r) => r.id)).toEqual(['lemonade', 'smoothie'])
+    expect(rowOf(restaurant(), 'lemonade')).toMatchObject({ served: null, refPrice: 250, cost: 40, unlockCost: 6000 })
+    expect(rowOf(restaurant(), 'smoothie')).toMatchObject({ refPrice: 400, cost: 60, unlockCost: 9000 })
+    expect(rowOf(restaurant(), 'fries').served).toBe(0)
+  })
+
+  it('counts drinks against their own cap of 2 and dishes against the dish cap, with separate messages', () => {
+    let s = restaurant()
+    s = run(s, { type: 'setMenu', dishes: ['fries', 'salad', 'lemonade', 'smoothie'] })
+    const v = view(s)
+    expect(v.count).toBe(2)
+    expect(v.cap).toBe(6)
+    expect(v.drinks).toEqual({ count: 2, cap: 2 })
+    expect(rowOf(s, 'fries').toggleReason).toBeNull() // dish slots are not used up by drinks
+    // A third drink is not in the content, so pin the message with the cap reached: both drinks are on the menu already.
+    s = run(s, { type: 'setMenu', dishes: ['fries', 'salad', 'lemonade'] })
+    expect(view(s).drinks).toEqual({ count: 1, cap: 2 })
+    expect(rowOf(s, 'smoothie').toggleReason).toBeNull()
+  })
+
+  it('full dish menu keeps the dish message and leaves the drinks free', () => {
+    let s = restaurant()
+    s = run(s, { type: 'unlockRecipe', dish: 'soup' }, { type: 'unlockRecipe', dish: 'sandwich' }, { type: 'unlockRecipe', dish: 'burger' }, { type: 'unlockRecipe', dish: 'riceBowl' })
+    s = run(s, { type: 'setMenu', dishes: ['fries', 'salad', 'soup', 'sandwich', 'burger', 'riceBowl'] })
+    expect(rowOf(s, 'lemonade').toggleReason).toBeNull()
+    expect(view(s).count).toBe(6)
+    expect(run(s, { type: 'setMenu', dishes: ['fries', 'salad', 'soup', 'sandwich', 'burger', 'riceBowl', 'lemonade', 'smoothie'] }).menu).toHaveLength(8)
+  })
+})
