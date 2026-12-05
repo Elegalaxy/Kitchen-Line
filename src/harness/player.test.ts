@@ -44,6 +44,18 @@ describe('runJourney', () => {
     expect(r.days[3].menuSize).toBeGreaterThanOrEqual(2)
   })
 
+  it('starts from a built layout for free and skips the lines it covers', () => {
+    const plain = runJourney(DEFS, 'journey-1', { maxDays: 3 })
+    const start = runJourney(DEFS, 'journey-1', { maxDays: 3, startLayout: 'friesSaladLine' })
+    expect(start.failures).toEqual([])
+    expect(start.days[0].bought).not.toContain('fries')
+    expect(start.days[0].bought).not.toContain('salad')
+    expect(start.days[0].menuSize).toBe(2)
+    expect(start.hash).not.toBe(plain.hash)
+    expect(() => runJourney(DEFS, 'journey-1', { maxDays: 1, startLayout: 'nope' })).toThrow('unknown start layout')
+    expect(() => runJourney(DEFS, 'journey-1', { maxDays: 1, startLayout: 'fishAndChipsLine' })).toThrow('sets the tier')
+  })
+
   it('is deterministic: same seed, same hash', () => {
     const a = runJourney(DEFS, 'journey-2', { maxDays: 3 })
     const b = runJourney(DEFS, 'journey-2', { maxDays: 3 })

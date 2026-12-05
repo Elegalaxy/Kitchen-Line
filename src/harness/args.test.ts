@@ -74,13 +74,13 @@ describe('parseArgs', () => {
   it('parses journey mode with defaults and flags', () => {
     expect(parse('--journey')).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false },
+      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null },
     })
     expect(
       parse('--journey', '--seeds', '5', '--cautious', '--no-throttle', '--fryer', 'never', '--max-days', '15', '--example', '3'),
     ).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false },
+      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null },
     })
   })
 
@@ -96,6 +96,14 @@ describe('parseArgs', () => {
     expect(errorOf('--rule-compare', '--meta')).toContain('--rule-compare')
     expect(errorOf('--rule-compare', '--no-chain')).toContain('--rule-compare')
   })
+  it('--start-layout takes a fries layout and only works with the journey', () => {
+    const c = parse('--journey', '--start-layout', 'friesSaladLine')
+    expect(c.ok && c.options.mode === 'journey' && c.options.startLayout).toBe('friesSaladLine')
+    expect(errorOf('--journey', '--start-layout', 'soupLine')).toContain('--start-layout must be one of friesLine, friesSaladLine')
+    expect(errorOf('--journey', '--start-layout')).toContain('--start-layout')
+    expect(errorOf('--layout', 'friesLine', '--seed', 'a', '--days', '1', '--start-layout', 'friesLine')).toContain('--start-layout needs --journey')
+  })
+
   it('--spend-compare implies the journey and runs on its own', () => {
     const c = parse('--spend-compare', '--seeds', '3')
     expect(c.ok && c.options.mode === 'journey' && [c.options.spendCompare, c.options.seeds, c.options.chain]).toEqual([true, 3, true])

@@ -68,6 +68,8 @@ import { openBranchCost, openBranchProblem, refitCost, refitProblem } from '../s
 import { buildingAt, placeCost } from '../sim/grid.ts'
 import { currentSeason } from '../sim/season.ts'
 import { currentTrend } from '../sim/trend.ts'
+import { applyLayout } from '../sim/layout.ts'
+import { LAYOUTS, LAYOUT_SETUP } from '../content/layouts.ts'
 import { resumeAfterDay, runServiceDay } from './pausePolicy.ts'
 import type { Command, Defs, Dir, GameState, MetaState, SimEvent } from '../sim/types.ts'
 
@@ -96,6 +98,11 @@ export type PlayerOptions = {
   chain?: boolean
   /** Start from `createRun(defs, seed, meta)` (franchise perks and recipe book; seed is the base seed). Default: no meta, the plain start. */
   meta?: MetaState
+  /**
+   * Start with this dev layout already built (its stations, unlocked dishes and menu) at no cost; the cash stays the start cash.
+   * Projects of the script that the layout already covers count as built. Only layouts that contain the script's fries line fit (START_LAYOUTS in args.ts); a layout that sets the tier is refused.
+   */
+  startLayout?: string
 }
 
 export type DayLog = {
@@ -497,6 +504,16 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const useTrend = opts.trendSupply !== false
   const useSeasonal = opts.seasonal !== false
   const run: Run = { state: createRun(defs, seed, opts.meta), defs, failures: [] }
+  if (opts.startLayout !== undefined) {
+    const commands = LAYOUTS[opts.startLayout]
+    const setup = LAYOUT_SETUP[opts.startLayout]
+    if (commands === undefined) throw new Error(`unknown start layout ${JSON.stringify(opts.startLayout)}`)
+    if (setup?.tier !== undefined) throw new Error(`start layout ${opts.startLayout} sets the tier (stall layouts only)`)
+    const cash = run.state.money
+    const out = applyLayout(run.state, defs, commands, { unlock: setup?.unlock, menu: setup?.menu, money: 1_000_000 })
+    run.state = { ...out.state, money: cash }
+    for (const r of out.rejected) run.failures.push(`start layout ${opts.startLayout}: ${r}`)
+  }
   const built = new Set<string>()
   const failedProjects = new Set<string>()
   // A starter kitchen (franchise perk) arrives with whole lines built: those projects count as built and cost nothing.
