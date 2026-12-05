@@ -245,3 +245,10 @@ Approximations (the day stats have no per-item or per-dish money): wasted items 
 - Scores were far apart: Trendsetter 403 to 533 and Press pass 191 to 578 cents per day per point, against Supplier 181 to 195, Cold room 123 to 184 and Night shelf 79 to 94. The ranking is the same whatever the 60% and 75% constants are (Cold room and Night shelf would need to be several times larger to enter the top two), so no constants were tuned.
 - What it shows: the kitchen's own numbers point at the two price-bonus rules, so a player reading their kitchen's stats would reach the same choice that the brute-force comparison found. No open decision.
 - Issue lines: only "soup sold 0 (on the menu)" for Night shelf in one seed, as before.
+
+## Journey start layout (2026-12-05)
+
+Status: done. `npm run sim -- --journey --start-layout friesLine|friesSaladLine` begins the scripted player with that layout built for free (cash stays the start cash; only these two fit, because the script's first line is the fries line). Smoke run, 3 seeds: chain day 30 from friesLine, 27 from friesSaladLine.
+
+`--spend-compare --seeds 20 --start-layout friesSaladLine`: same picture as the empty start. Chain day median / mean: current 23 / 23.5, kit+trendsetter+pressPass 22 / 21.8 ($661.67 sales a day), kit+best by need 22 / 21.8 ($659.63). The need policy chose Trendsetter 20 times, Press pass 17 and Supplier 3 (instead of Press pass), so it still lands on the best pair. Run 2 starts from the starter kitchen anyway, so the start layout only changes run 1, which feeds the scores.
+
