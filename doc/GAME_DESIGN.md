@@ -56,6 +56,7 @@ Building happens while service is paused or running. **[provisional: building is
 - Items have a freshness timer. Fresh ingredients that expire on the line become waste. **[provisional: in the first playable, only fresh produce and finished dishes spoil]**
 - Dish pack (2026-11-24): two more raw ingredients, fish (150 cents per item, fresh: spoils like tomato and lettuce) and cheese (60 cents, does not spoil). Fried fish is a processed item. **[provisional]**
 - Seasons (2026-11-24): one more raw ingredient, pumpkin (40 cents per item, does not spoil). Its pantry price moves with the season (section 7). **[provisional]**
+- Drinks pack (2026-12-06): three more items. Lemon (raw, 40 cents per item, fresh) and fruit (raw, 60 cents, fresh) are pantry items; chopped fruit is a processed item (chopper). Lemonade and smoothie are finished drinks that spoil like dishes. **[provisional]**
 
 ### 5.3 Buildings (first playable)
 
@@ -72,6 +73,7 @@ Building happens while service is paused or running. **[provisional: building is
 | Pass (output) | Takes finished dishes and serves them to waiting orders | Unmatched dishes wait on the pass and spoil. The shelf holds at most 4 of each dish. A 5th copy is refused (the belt backs up and the pantries stop buying) unless a different dish waits right behind it on the feeding belt, or the oldest copy is 45 s old (longer with the Cold room house rule, 8.2); then the oldest is thrown away (counted as spoiled waste) and the new one takes its place. So a one-dish line stops buying when nothing sells, and an unsold dish cannot jam a mixed belt (2026-11-20, refined 2026-11-22). One extra pass can be bought at the restaurant tier ($400, at most 2 in total); it serves dishes like the first, and either pass can be sold while another remains (2026-11-23) |
 | Bin | Destroys items | Counts as waste |
 | Pro stations (restaurant tier) | A faster variant of the fryer, stove and assembler: it needs 2/3 of the base time per item or dish, rounded up (fryer 6 s to 4 s, stove 6 s to 4 s, assembler 3 s to 2 s) | **[provisional]** About twice the base price (fryer $80, stove $120, assembler $100), restaurant tier only, placed from Build as its own tile like the fast belt (no separate purchase). Selling refunds the full price. Everything else works like the base station; a second kitchen money sink (2026-11-24) |
+| Blender (restaurant tier) | 1 input → 1 drink (lemon → lemonade, chopped fruit → smoothie), 40 ticks each | **[provisional]** $50, restaurant tier only, placed from Build with no number key. No pro variant. Stall kits and blueprints leave it out (2026-12-06) |
 
 ### 5.4 Recipes
 
@@ -80,6 +82,7 @@ Building happens while service is paused or running. **[provisional: building is
 - New recipes are bought with money between days. **[provisional]**
 - Dish pack (2026-11-24), two restaurant-tier dishes on known buildings. **[provisional]** Fish and chips: fish goes through the fryer (60 ticks, like fries) into fried fish, then an assembler combines fried fish and fries, so it competes with fries for the fryer; reference price $9.00, unlock $120. Cheeseburger: an assembler variant of the burger (bun, cooked patty, cheese); reference price $10.00, unlock $150. A dish can name a tier it needs (`requiresTier`); it can only be unlocked, shown in the Menu and Upgrades tabs and wanted by customers from that tier on.
 - Seasonal dishes (2026-11-24, restaurant tier, one per season, built on known buildings, section 9). **[provisional]** Spring roll (assembler: cooked rice + chopped lettuce; reference $6.50, popularity 3, unlock $80). Fish taco (assembler: fried fish + chopped lettuce + sliced tomato; reference $10.00, popularity 3, unlock $120). Pumpkin soup (stove: pumpkin to pumpkin soup, 60 ticks, a station dish like soup; reference $6.00, popularity 3, unlock $80). Beef stew (assembler: cooked patty + potato strips; reference $8.50, popularity 3, unlock $100). A seasonal dish names its season (`DishDef.season`).
+- Drinks (2026-12-06, restaurant tier). **[provisional]** Lemonade (blender: lemon, 40 ticks; reference $2.50, unlock $60) and smoothie (chopper: fruit to chopped fruit, 20 ticks, then blender: chopped fruit, 40 ticks; reference $4.00, unlock $90). A drink is an add-on (`DishDef.addOn`): it is never ordered on its own and is not in the taste pool, the trend pool or the critic's choice. It reaches the same pass as a dish and sits on the shelf like one; the sale rule is in 6.2.
 
 ## 6. Front of house: the tycoon half
 
@@ -90,6 +93,7 @@ First-playable scope is menu, prices, customers, and reviews. **[confirmed]** Se
 - The player picks which unlocked dishes are on the menu (provisional cap: 4 at the stall, 6 at the restaurant).
 - Each dish has a player-set price. A reference price is shown. **[provisional]**
 - The restaurant cap stays 6 with the dish pack (user decision, 2026-11-24): 8 dishes compete for 6 slots. With the four seasonal dishes (seasons, 2026-11-24, cap unchanged by user decision) 12 dishes compete for 6 slots.
+- Drinks (2026-12-06, user decision, provisional numbers): add-ons have their own menu cap of 2 (`DRINK_MENU_CAP`), separate from the dish cap, which stays 6. Drinks are restaurant tier only. **[provisional]**
 
 ### 6.2 Customers
 
@@ -97,6 +101,7 @@ First-playable scope is menu, prices, customers, and reviews. **[confirmed]** Se
 - Taste pool (2026-11-24): a customer draws their liked dishes from the dishes whose tier is at or below the current tier. A dish with a `requiresTier` (the dish pack) is in the pool only when it is also unlocked, so a restaurant that never buys fish and chips never loses customers to it. The older dishes stay in the pool even when locked, as before. **[provisional]**
 - Seasons change the taste pool (restaurant tier, section 9, 2026-11-24): a seasonal dish is in the pool, in the daily trend pool and in the critic's choice only in its own season, even when unlocked and on the menu. Each season also scales the taste weight of some dishes (percent of popularity; unlisted dishes 100). **[provisional]**
 - Each has a taste profile (preferred dishes), a budget, and patience. They choose an affordable menu dish they like; if none, they leave. **[provisional]**
+- Add-on rule (2026-12-06). **[provisional]** When a customer is served a dish, the first add-on on the menu that waits on the same pass's shelf is offered: the customer takes it when a pure hash of the seed, the add-on, the day and the customer id is below `ADDON_PERCENT` (60 of 100) and the budget left after the dish covers the drink price. The drink leaves the shelf and its price is paid on top. No random draw is used, so arrivals and reviews are unchanged, and ratings do not change. A drink nobody takes spoils and is dropped like a dish. Day stats show add-ons sold and their money.
 - An order waits at the pass. If patience runs out before the dish arrives, the customer leaves unhappy and pays nothing. **[provisional]**
 - Seating is abstract in the first playable: a fixed capacity of waiting orders (provisional: 6 at the stall). **[provisional]**
 
@@ -221,6 +226,7 @@ Measured with the scripted player (20 seeds, run 2, one rule given free; table a
 ## 10. Presentation
 
 - Clean flat shapes and icons: colored tiles, simple machine shapes, emoji or icon ingredients. **[confirmed]**
+- Drinks (2026-12-06, provisional): Build has a Blender tile (restaurant tier, no number key); the Menu tab shows a "Drinks (n/2)" group under the dishes with its own cap message; the day summary has an "Add-ons sold" key-value row (count and money).
 - The line must make problems visible: backed-up belts, idle stations, and spoiling items are marked (icon plus color, never color alone). **[provisional]**
 - Franchise (8.2, provisional): the "Chain built" end screen gets a "Franchise out" button that opens the Franchise modal: points earned this run broken into the four parts, the points balance, the starting perks with level, cost and a buy button (disabled with the reason), the House rules (8.2: the same cards plus a "Use in run N" toggle and the slots used out of 2; a disabled toggle says why), the recipe book, and one primary "Start run N" button. The top bar shows "Run N" from run 2 on; in a run with house rules that stat opens a list of the rules and their effects, at the same width. The modal is the only place perks are bought, and where the run's kitchen is saved into the blueprint library and the kitchen for the next run is chosen (see below). **[provisional]**
 - The tycoon panels (menu, prices, upgrades, summary, goals, and after the restaurant end screen the Branches tab: next site, cost, expected nightly net, open and refit) are regular UI beside or over the grid, following the global UI/UX guide (tabular figures, key-value rows, one primary action). **[provisional]** The Upgrades tab is the shop: the restaurant tier, kitchen size, and recipe unlocks. The fast belt and the pro stations are placed from Build; Upgrades only shows when those tiles are unlocked. The Menu tab lists dishes the player already owns.
@@ -267,6 +273,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-06: Drinks pack (5.2, 5.3, 5.4, 6.1, 6.2, 10; provisional numbers, no **[confirmed]** rule). Lemonade and smoothie add-ons on a new Blender station, menu cap 2 separate from the dish cap of 6, restaurant tier only, sold alongside a dish by a hash rule with no RNG draw. Plan: `doc/plans/2026-12-06-drinks.md`.
 - 2026-12-03: User decision (Press pass, provisional numbers, no **[confirmed]** rule): Press pass keeps the 360-tick patience and the 15x rating weight and gains a write-up: a served critic who leaves 4 or more stars makes every sale the next day pay 30% extra (`RULE_WRITEUP_PERCENT`, restaurant tier). The scripted player lost no critic, so the old effect could not be felt. More arrivals (+25%, +50%) were tried first and gave only +1% sales, because the kitchen is at capacity. Plan: doc/plans/2026-12-01-rule-perks.md.
 - 2026-12-02: User decision (Trendsetter, provisional numbers, no **[confirmed]** rule): Trendsetter no longer triples the trend dish's demand; sales of that dish pay 20% extra instead, because x3 demand overran line capacity and made the rule a penalty.
 - 2026-12-01: User decision (Cold room, provisional numbers, no **[confirmed]** rule): Cold room also stretches the full-shelf pass drop age (5.3) by its shelf-life percent, because a longer shelf life alone changed almost nothing (about 99% of the scripted player's in-service waste was pass drops).
