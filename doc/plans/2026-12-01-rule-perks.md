@@ -258,3 +258,5 @@ Status: done. `--starve-critics` pauses the pantries from 300 ticks before each 
 
 Browser check (dev server, desktop and 375 px): the write-up cue, the Trendsetter line and the run label show correctly, no horizontal overflow, the compact critic cue expands on tap. The journey start layout now applies to run 1 only (run 2 re-applied it and logged 380 "occupied" rejections). The "soup sold 0" flag was one day (journey-5, day 11, Night shelf), not systemic, cause not found. The earlier "doubled issues lines" was a misread.
 
+Follow-up (2026-12-06, read from the code, no new run): a critic who is lost rates `CRITIC_LOST_STARS` with `CRITIC_LOST_WEIGHT` (3) whatever the rules are (`reviews.ts`), so Press pass's 15x weight only applies to a critic who was served. A harder stress test that makes critics leave unserved would therefore not separate Press pass from no rule; the real risk is a critic served late with few stars, which `--starve-critics` already produces (reputation -1.92 against -1.76, chain day still 23 against 24). CI for 3803e25, e643aa4 and f31f854 passed.
+
