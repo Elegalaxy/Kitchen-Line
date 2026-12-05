@@ -54,6 +54,7 @@ function senderWaiting(state: GameState, b: MergerBuilding, side: Dir): boolean 
     case 'filter':
       return s.buf !== null
     case 'chopper':
+    case 'blender':
     case 'fryer':
     case 'stove':
       return s.output !== null

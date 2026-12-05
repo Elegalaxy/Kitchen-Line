@@ -35,6 +35,7 @@ const DEFS: Defs = {
     chopper: bd('chopper', 2500),
     fryer: bd('fryer', 4000, { pro: { cost: 8000, requiresTier: 'restaurant' } }),
     stove: bd('stove', 6000),
+    blender: bd('blender', 5000),
     assembler: bd('assembler', 5000, { tiles: 2 }),
     pass: bd('pass', 0, { placeable: false }),
     bin: bd('bin', 500),
@@ -540,3 +541,27 @@ describe('stallKit (starter kitchen, optional)', () => {
   })
 })
 
+
+describe('blender', () => {
+  const buildingsOf = (e: { state: Record<string, unknown> }): Record<string, Record<string, unknown>> =>
+    e.state.buildings as Record<string, Record<string, unknown>>
+
+  function blenderState(): GameState {
+    let s: GameState = { ...createGame(DEFS, 'save-blender'), tier: 'restaurant' }
+    s = must(s, { type: 'place', kind: 'blender', x: 2, y: 4, dir: 1 })
+    return s
+  }
+
+  it('keeps a blender through a save and load', () => {
+    const s = blenderState()
+    const loaded = roundTrip(s)
+    expect(stateHash(loaded)).toBe(stateHash(s))
+    expect(Object.values(loaded.buildings).some((b) => b.kind === 'blender')).toBe(true)
+  })
+
+  it('rejects a pro blender', () => {
+    const s = blenderState()
+    const id = String(Object.values(s.buildings).find((b) => b.kind === 'blender')?.id)
+    expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
+  })
+})

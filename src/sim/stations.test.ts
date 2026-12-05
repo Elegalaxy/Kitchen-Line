@@ -44,6 +44,7 @@ const DEFS: Defs = {
     chopper: b('chopper', 2500),
     fryer: b('fryer', 4000),
     stove: b('stove', 6000),
+    blender: b('blender', 5000),
     assembler: b('assembler', 5000, { tiles: 2 }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),
@@ -322,5 +323,55 @@ describe('assembler', () => {
     expect(out.state.today.wasteDestroyed).toBe(1)
     const bad = applyCommand(s0, DEFS, { type: 'configure', x: 4, y: 2, recipe: 'fries' })
     expect(bad.result.ok).toBe(false)
+  })
+})
+
+describe('blender', () => {
+  const BLENDER_DEFS: Defs = {
+    ...DEFS,
+    items: {
+      ...DEFS.items,
+      lemon: { id: 'lemon', name: 'Lemon', emoji: '', kind: 'raw', cost: 40 },
+      lemonade: { id: 'lemonade', name: 'Lemonade', emoji: '', kind: 'dish' },
+    },
+    stationRecipes: [...DEFS.stationRecipes, { station: 'blender', input: 'lemon', output: 'lemonade', ticks: 40 }],
+  }
+
+  it('turns a lemon into lemonade in 40 ticks and refuses other items', () => {
+    let s = createGame(BLENDER_DEFS, 'test')
+    for (const c of [
+      { type: 'place', kind: 'blender', x: 2, y: 2, dir: 1 },
+      { type: 'place', kind: 'pass', x: 3, y: 2, dir: 1 },
+    ] as Command[]) {
+      const out = applyCommand(s, BLENDER_DEFS, c)
+      if (!out.result.ok && c.type === 'place' && c.kind !== 'pass') throw new Error(`command failed: ${out.result.reason}`)
+      if (out.result.ok) s = out.state
+    }
+    s.phase = 'service'
+    const blender = find(s, 'blender')
+    expect(tryInsert(s, BLENDER_DEFS, blender, { id: 900, type: 'potato', bornTick: 0 }, 3)).toBe(false)
+    expect(tryInsert(s, BLENDER_DEFS, blender, { id: 901, type: 'lemon', bornTick: 0 }, 3)).toBe(true)
+    s = runTicks(s, BLENDER_DEFS, 10)
+    expect(find(s, 'blender').progress).toBe(10)
+    expect(find(s, 'blender').status).toBe('ok')
+    const done: number[] = []
+    for (let t = 0; t < 60; t += 1) {
+      s = runTicks(s, BLENDER_DEFS, 1)
+      for (const e of s.events) if (e.type === 'stationDone' && e.output === 'lemonade') done.push(e.tick)
+    }
+    expect(done.length).toBe(1)
+    expect(find(s, 'blender').progress).toBe(0)
+  })
+
+  it('stateHash is stable across a run with a blender', () => {
+    const make = (): GameState => {
+      let s = createGame(BLENDER_DEFS, 'test')
+      const out = applyCommand(s, BLENDER_DEFS, { type: 'place', kind: 'blender', x: 2, y: 2, dir: 1 })
+      if (!out.result.ok) throw new Error(out.result.reason)
+      s = out.state
+      s.phase = 'service'
+      return runTicks(s, BLENDER_DEFS, 200)
+    }
+    expect(stateHash(make())).toBe(stateHash(make()))
   })
 })

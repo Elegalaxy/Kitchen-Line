@@ -60,6 +60,7 @@ export function checkAgainstDefs(state: GameState, defs: Defs): string | null {
         checks.push(checkItem(b.buf, defs, p))
         break
       case 'chopper':
+      case 'blender':
       case 'fryer':
       case 'stove':
         for (const it of b.input) checks.push(checkItem(it, defs, p))

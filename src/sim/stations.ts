@@ -18,7 +18,7 @@ import { ASSEMBLER_TICKS, PRO_TICKS_DEN, PRO_TICKS_NUM } from './constants.ts'
 import { findStationRecipe, opposite, tryInsert } from './transfer.ts'
 import type { Building, Defs, GameState } from './types.ts'
 
-type StationBuilding = Extract<Building, { kind: 'chopper' | 'fryer' | 'stove' }>
+type StationBuilding = Extract<Building, { kind: 'chopper' | 'blender' | 'fryer' | 'stove' }>
 type AssemblerBuilding = Extract<Building, { kind: 'assembler' }>
 
 function pushOutput(state: GameState, defs: Defs, b: StationBuilding, moved: Set<number>): void {
@@ -54,7 +54,7 @@ export function stepStation(state: GameState, defs: Defs, b: StationBuilding, mo
       b.progress = 0
     } else {
       b.progress += 1
-      if (b.progress >= stationTicks(recipe.ticks, b.kind === 'chopper' ? undefined : b.pro)) {
+      if (b.progress >= stationTicks(recipe.ticks, 'pro' in b ? b.pro : undefined)) {
         b.input.shift()
         b.progress = 0
         b.output = { id: state.nextItemId, type: recipe.output, bornTick: state.tick }

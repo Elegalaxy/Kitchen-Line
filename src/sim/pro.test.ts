@@ -36,6 +36,7 @@ const DEFS: Defs = {
     chopper: b('chopper', 2500),
     fryer: b('fryer', 4000, { pro: { cost: 8000, ...PRO } }),
     stove: b('stove', 6000, { pro: { cost: 12000, ...PRO } }),
+    blender: b('blender', 5000),
     assembler: b('assembler', 5000, { tiles: 2, pro: { cost: 10000, ...PRO } }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),

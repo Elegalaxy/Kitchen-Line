@@ -51,6 +51,7 @@ export function tryInsert(state: GameState, defs: Defs, building: Building, item
       return true
     }
     case 'chopper':
+    case 'blender':
     case 'fryer':
     case 'stove': {
       if (fromDir === building.dir) return false

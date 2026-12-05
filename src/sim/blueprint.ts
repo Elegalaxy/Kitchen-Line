@@ -30,6 +30,7 @@ function cleaned(b: Building): Building {
       c.buf = null
       break
     case 'chopper':
+    case 'blender':
     case 'fryer':
     case 'stove':
       c.input = []

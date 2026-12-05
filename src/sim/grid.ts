@@ -98,6 +98,9 @@ export function configReason(
   return null
 }
 
+/** Single-input processing stations (one item in, one item out per recipe). Adding a station kind starts here. */
+export const STATION_KINDS: readonly BuildingKind[] = ['chopper', 'blender', 'fryer', 'stove']
+
 /** Building kinds that have a pro variant (GAME_DESIGN 5.3). */
 export const PRO_KINDS: readonly BuildingKind[] = ['fryer', 'stove', 'assembler']
 

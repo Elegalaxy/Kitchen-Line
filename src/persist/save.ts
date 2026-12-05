@@ -32,7 +32,7 @@ const MAX_BRANCHES = 16
 const MAX_RULES = 16
 const MAX_RULE_LEVEL = 99
 
-const KINDS = ['belt', 'pantry', 'splitter', 'merger', 'filter', 'chopper', 'fryer', 'stove', 'assembler', 'pass', 'bin']
+const KINDS = ['belt', 'pantry', 'splitter', 'merger', 'filter', 'chopper', 'fryer', 'stove', 'blender', 'assembler', 'pass', 'bin']
 const STATUSES = ['ok', 'idle', 'blocked', 'warming', 'noCash', 'noRecipe', 'paused']
 const PHASES = ['build', 'service', 'summary', 'won']
 const TIERS = ['stall', 'restaurant']
@@ -240,11 +240,12 @@ function building(v: unknown, path: string, key: string, width: number, height: 
       maybeItem(o.buf, `${path}.buf`)
       break
     case 'chopper':
+    case 'blender':
     case 'fryer':
     case 'stove':
-      // `pro` is only present on a pro fryer or stove (the chopper has none).
+      // `pro` is only present on a pro fryer or stove (the chopper and blender have none).
       if (o.pro !== undefined) {
-        if (kind === 'chopper') bad(`${path}.pro`, 'a chopper has no pro variant')
+        if (kind === 'chopper' || kind === 'blender') bad(`${path}.pro`, `a ${kind} has no pro variant`)
         bool(o.pro, `${path}.pro`)
       }
       itemList(o.input, `${path}.input`)
