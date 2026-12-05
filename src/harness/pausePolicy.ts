@@ -22,11 +22,31 @@ function setPaused(state: GameState, defs: Defs, paused: boolean): GameState {
  * paused for the last PAUSE_LEAD_TICKS ticks. They stay paused through the summary:
  * call `resumeAfterDay` when the next build phase starts.
  */
-export function runServiceDay(state: GameState, defs: Defs, pause: boolean, onEvents?: (events: SimEvent[]) => void): GameState {
-  if (!pause) return runTicks(state, defs, DAY_TICKS, onEvents)
-  let s = runTicks(state, defs, DAY_TICKS - PAUSE_LEAD_TICKS, onEvents)
-  s = setPaused(s, defs, true)
-  return runTicks(s, defs, PAUSE_LEAD_TICKS, onEvents)
+export function runServiceDay(
+  state: GameState,
+  defs: Defs,
+  pause: boolean,
+  onEvents?: (events: SimEvent[]) => void,
+  starve?: { from: number; to: number },
+): GameState {
+  if (!pause && starve === undefined) return runTicks(state, defs, DAY_TICKS, onEvents)
+  // Pause / resume points as day ticks: the optional starve window (a stress test, see player.ts `starveCritics`) and the closing pause.
+  const closePause = DAY_TICKS - PAUSE_LEAD_TICKS
+  const points: { at: number; paused: boolean }[] = []
+  if (starve !== undefined) {
+    points.push({ at: Math.max(0, starve.from), paused: true })
+    if (starve.to < closePause || !pause) points.push({ at: Math.min(starve.to, DAY_TICKS), paused: false })
+  }
+  if (pause) points.push({ at: closePause, paused: true })
+  points.sort((a, b) => a.at - b.at)
+  let s = state
+  let now = 0
+  for (const p of points) {
+    if (p.at > now) s = runTicks(s, defs, p.at - now, onEvents)
+    now = Math.max(now, p.at)
+    s = setPaused(s, defs, p.paused)
+  }
+  return DAY_TICKS > now ? runTicks(s, defs, DAY_TICKS - now, onEvents) : s
 }
 
 /** Resume all pantries (call after dismissSummary, in the build phase). A no-op when none are paused. */

@@ -9,7 +9,7 @@ export const START_LAYOUTS: readonly string[] = ['friesLine', 'friesSaladLine']
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only] [--rule <id>]] [--rule-compare] [--spend-compare]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only] [--rule <id>]] [--rule-compare] [--spend-compare]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -27,6 +27,7 @@ export const USAGE = [
   '  --fryer      journey: second fryer line at the restaurant tier: auto (default, when fries customers gave up), always, never',
   '  --no-chain   journey: stop at the restaurant end screen (default: keep playing, open branches, stop at the chain end screen)',
   '  --start-layout  journey: begin with this layout already built for free (friesLine or friesSaladLine); the script skips what it covers',
+  '  --starve-critics  journey: stress test, pause the pantries around every critic visit so critics are served late or not at all',
   '  --max-days   journey: give up after this many days (default 60, or 40 with --no-chain)',
   '  --example    journey: per-day table for seed journey-<n> (default 1)',
   '  --meta       journey: franchise after run 1 (chain end screen), spend the points (first affordable perk level in the order starterKit, seedMoney, goodName, biggerStall; `--no-starterkit` drops the first), play run 2 on the next run seed; implies --journey and the chain',
@@ -45,7 +46,7 @@ export type FryerMode = 'auto' | 'always' | 'never'
 
 export type CliOptions =
   | { mode: 'list' }
-  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null }
+  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
   | { mode: 'run'; layout: string; seed: string; days: number; menu: MenuEntry[] | undefined; speedtest: boolean; pause: boolean }
 
 export type ParseResult = { ok: true; options: CliOptions } | { ok: false; error: string }
@@ -99,6 +100,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let ruleCompare = false
   let spendCompare = false
   let startLayout: string | null = null
+  let starveCritics = false
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--list') list = true
@@ -118,6 +120,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     else if (arg === '--starterkit-only') kitOnly = true
     else if (arg === '--rule-compare') ruleCompare = true
     else if (arg === '--spend-compare') spendCompare = true
+    else if (arg === '--starve-critics') starveCritics = true
     else if (arg === '--start-layout') {
       const value = argv[i + 1]
       const names = layouts.filter((n) => START_LAYOUTS.includes(n))
@@ -175,6 +178,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   }
   if (list) return { ok: true, options: { mode: 'list' } }
   if (rule !== null && !meta) return bad('--rule needs --meta')
+  if (starveCritics && !(journey || meta || ruleCompare || spendCompare)) return bad('--starve-critics needs --journey')
   if (startLayout !== null && !(journey || meta || ruleCompare || spendCompare)) return bad('--start-layout needs --journey (use --layout for a plain run)')
   if (journey || meta || ruleCompare || spendCompare) {
     if (meta && !chain) return bad('--meta needs the chain (remove --no-chain)')
@@ -183,7 +187,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     if (spendCompare && !chain) return bad('--spend-compare needs the chain (remove --no-chain)')
     if (spendCompare && (meta || ruleCompare)) return bad('--spend-compare runs on its own (remove --meta and --rule-compare)')
     if (example > seeds) return bad(`--example ${example} is beyond --seeds ${seeds}`)
-    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout } }
+    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
   }
   if (layout === undefined) return bad('--layout is required')
   if (seed === undefined) return bad('--seed is required')

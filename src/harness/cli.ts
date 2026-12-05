@@ -39,8 +39,9 @@ if (options.mode === 'list') {
     seasonal: options.seasonal,
     chain: options.chain,
     startLayout: options.startLayout ?? undefined,
+    starveCritics: options.starveCritics,
   }
-  const header = `[journey] ${options.cautious ? 'cautious' : 'efficient'} player, shared-line pantry interval ${interval}, second fryer ${options.fryer}, pantry pause ${options.pause ? 'on' : 'off'}, upgrades ${options.upgrades ? 'on' : 'off'}, second pass ${options.pass2 ? 'on' : 'off'}, pro fryer ${options.pro ? 'on' : 'off'}, trend supply ${options.trend ? 'on' : 'off'}, seasonal ${options.seasonal ? 'on' : 'off'}${options.chain ? ', chain on' : ''}${options.startLayout === null ? '' : `, start layout ${options.startLayout}`}, ${options.seeds} seeds, max ${options.maxDays} days`
+  const header = `[journey] ${options.cautious ? 'cautious' : 'efficient'} player, shared-line pantry interval ${interval}, second fryer ${options.fryer}, pantry pause ${options.pause ? 'on' : 'off'}, upgrades ${options.upgrades ? 'on' : 'off'}, second pass ${options.pass2 ? 'on' : 'off'}, pro fryer ${options.pro ? 'on' : 'off'}, trend supply ${options.trend ? 'on' : 'off'}, seasonal ${options.seasonal ? 'on' : 'off'}${options.chain ? ', chain on' : ''}${options.startLayout === null ? '' : `, start layout ${options.startLayout}`}${options.starveCritics ? ', critics starved' : ''}, ${options.seeds} seeds, max ${options.maxDays} days`
   const printBlock = (results: JourneyResult[]): void => {
     for (const line of formatJourneyTable(results)) console.log(line)
     for (const line of formatFryerLoad(results)) console.log(line)

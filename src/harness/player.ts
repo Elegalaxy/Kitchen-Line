@@ -71,7 +71,12 @@ import { currentTrend } from '../sim/trend.ts'
 import { applyLayout } from '../sim/layout.ts'
 import { LAYOUTS, LAYOUT_SETUP } from '../content/layouts.ts'
 import { resumeAfterDay, runServiceDay } from './pausePolicy.ts'
+import { criticArrivalTick, criticDay } from '../sim/critic.ts'
 import type { Command, Defs, Dir, GameState, MetaState, SimEvent } from '../sim/types.ts'
+
+/** Stress test `starveCritics`: pantries stop this many ticks before the critic arrives and stay stopped this long after. */
+const STARVE_LEAD_TICKS = 300
+const STARVE_SPAN_TICKS = 450
 
 export type PlayerOptions = {
   cautious?: boolean
@@ -100,9 +105,14 @@ export type PlayerOptions = {
   meta?: MetaState
   /**
    * Start with this dev layout already built (its stations, unlocked dishes and menu) at no cost; the cash stays the start cash.
-   * Projects of the script that the layout already covers count as built. Only layouts that contain the script's fries line fit (START_LAYOUTS in args.ts); a layout that sets the tier is refused.
+   * Only the first run (no meta): a later run starts from its own franchise kitchen. Projects of the script that the layout already covers count as built. Only layouts that contain the script's fries line fit (START_LAYOUTS in args.ts); a layout that sets the tier is refused.
    */
   startLayout?: string
+  /**
+   * Stress test for the Press pass rule: on every critic day the pantries are paused from STARVE_LEAD_TICKS before the critic
+   * arrives until STARVE_SPAN_TICKS after, so the line runs dry and the critic is often served late or not at all.
+   */
+  starveCritics?: boolean
 }
 
 export type DayLog = {
@@ -504,7 +514,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const useTrend = opts.trendSupply !== false
   const useSeasonal = opts.seasonal !== false
   const run: Run = { state: createRun(defs, seed, opts.meta), defs, failures: [] }
-  if (opts.startLayout !== undefined) {
+  if (opts.startLayout !== undefined && opts.meta === undefined) {
     const commands = LAYOUTS[opts.startLayout]
     const setup = LAYOUT_SETUP[opts.startLayout]
     if (commands === undefined) throw new Error(`unknown start layout ${JSON.stringify(opts.startLayout)}`)
@@ -635,12 +645,16 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     if (!send(run, { type: 'openService' }, 'open')) break
     friesPatience = 0
     friesMade = 0
+    const starve =
+      opts.starveCritics === true && run.state.tier === 'restaurant' && criticDay(run.state.seed, run.state.day)
+        ? { from: criticArrivalTick(run.state.seed, run.state.day) - STARVE_LEAD_TICKS, to: criticArrivalTick(run.state.seed, run.state.day) + STARVE_SPAN_TICKS }
+        : undefined
     run.state = runServiceDay(run.state, defs, opts.pausePantries !== false, (events: SimEvent[]) => {
       for (const e of events) {
         if (e.type === 'customerLeft' && e.reason === 'patience' && e.dish === 'fries') friesPatience += 1
         if (e.type === 'stationDone' && e.output === 'fries') friesMade += 1
       }
-    })
+    }, starve)
     const d = run.state.lastDay
     if (d === null || (run.state.phase !== 'summary' && run.state.phase !== 'won')) {
       run.failures.push(`day ${run.state.day}: did not finish`)

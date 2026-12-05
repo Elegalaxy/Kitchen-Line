@@ -252,3 +252,9 @@ Status: done. `npm run sim -- --journey --start-layout friesLine|friesSaladLine`
 
 `--spend-compare --seeds 20 --start-layout friesSaladLine`: same picture as the empty start. Chain day median / mean: current 23 / 23.5, kit+trendsetter+pressPass 22 / 21.8 ($661.67 sales a day), kit+best by need 22 / 21.8 ($659.63). The need policy chose Trendsetter 20 times, Press pass 17 and Supplier 3 (instead of Press pass), so it still lands on the best pair. Run 2 starts from the starter kitchen anyway, so the start layout only changes run 1, which feeds the scores.
 
+## Press pass stress test and browser check (2026-12-05)
+
+Status: done. `--starve-critics` pauses the pantries from 300 ticks before each critic arrives to 450 after. `--meta --starve-critics --seeds 20`, run 2: without Press pass chain day median 24 (critic days 72, reputation change on a critic day median -1.76); with it 23 (70 days, -1.92). Every critic was still served (lost 0), but late, so reputation fell about 1.8 on a critic day either way; Press pass did not make it worse and still finished a day earlier. A stronger stress test would need a player that fails the critic's dish outright.
+
+Browser check (dev server, desktop and 375 px): the write-up cue, the Trendsetter line and the run label show correctly, no horizontal overflow, the compact critic cue expands on tap. The journey start layout now applies to run 1 only (run 2 re-applied it and logged 380 "occupied" rejections). The "soup sold 0" flag was one day (journey-5, day 11, Night shelf), not systemic, cause not found. The earlier "doubled issues lines" was a misread.
+

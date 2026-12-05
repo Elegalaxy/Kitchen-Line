@@ -34,6 +34,31 @@ describe('pantry pause policy', () => {
   })
 })
 
+describe('starve window (critic stress test)', () => {
+  const opened = () => {
+    const open = applyCommand(buildLayoutState(DEFS, 'friesLine', 'demo'), DEFS, { type: 'openService' })
+    if (!open.result.ok) throw new Error('open rejected')
+    return open.state
+  }
+  const paused = (s: ReturnType<typeof opened>) => Object.values(s.buildings).filter((b) => b.kind === 'pantry').every((b) => b.paused === true)
+
+  it('resumes the pantries after the window and still pauses them near closing', () => {
+    const noClosePause = runServiceDay(opened(), DEFS, false, undefined, { from: 300, to: 800 })
+    expect(paused(noClosePause)).toBe(false)
+    expect(noClosePause.phase).toBe('summary')
+    const withClosePause = runServiceDay(opened(), DEFS, true, undefined, { from: 300, to: 800 })
+    expect(paused(withClosePause)).toBe(true)
+    // A window that runs past the closing pause just stays paused.
+    expect(paused(runServiceDay(opened(), DEFS, true, undefined, { from: 300, to: DAY_TICKS }))).toBe(true)
+  })
+
+  it('serves fewer dishes while the line is starved', () => {
+    const plain = runServiceDay(opened(), DEFS, true)
+    const starved = runServiceDay(opened(), DEFS, true, undefined, { from: 200, to: 1800 })
+    expect(starved.lastDay?.served ?? 0).toBeLessThan(plain.lastDay?.served ?? 0)
+  })
+})
+
 describe('runJourney', () => {
   it('reaches the first goals in a few days without a rejected command', () => {
     const r = runJourney(DEFS, 'journey-1', { maxDays: 4 })
