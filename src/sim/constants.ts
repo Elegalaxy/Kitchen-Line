@@ -138,7 +138,7 @@ export const MENU_CAP: Record<Tier, number> = { stall: 4, restaurant: 6 }
 /** GAME_DESIGN 6.1 (drinks pack): add-ons (drinks) have their own menu cap, separate from `MENU_CAP`. */
 export const DRINK_MENU_CAP = 2
 /** GAME_DESIGN 6.2 (drinks pack): percent of served customers who take an offered drink (when the budget allows). */
-export const ADDON_PERCENT = 60
+export const ADDON_PERCENT = 80
 /** Plan 2.5: a price may be 50% to 300% of the dish's reference price, in 10-cent steps. */
 export const PRICE_MIN_PERCENT = 50
 export const PRICE_MAX_PERCENT = 300

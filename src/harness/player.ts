@@ -54,6 +54,11 @@
 // Seasons: in the first autumn with all dish lines built, the player adds the second pass if needed and a pumpkin soup line
 // (pantry (11,2), stove (10,2), west into the second pass), lists it in autumn only and pauses its pantry the rest
 // of the year (`seasonal: false`). The other three seasonal dishes are not built.
+// Drinks (2026-12-06, `drinks: true`): once the second pass is in, the sandwich line is built and a second line serves into
+// that pass (the second fryer line, or the pumpkin soup), the player unlocks lemonade ($60) and builds a lemonade line on the free
+// north side of the second pass: pantry (11,1) facing west, belt (10,1) west, blender (9,1) facing south into the pass (9,2). The
+// lemonade goes on the menu (drinks have their own cap of 2, not counted in the 6 dishes). A drink only sells with a dish
+// served from the SAME pass, so the pass 2 dishes are the ones that bring it. `drinks: false` or absent leaves everything as before.
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
@@ -113,6 +118,8 @@ export type PlayerOptions = {
    * arrives until STARVE_SPAN_TICKS after, so the line runs dry and the critic is often served late or not at all.
    */
   starveCritics?: boolean
+  /** Build the lemonade line at the second pass and list lemonade (restaurant tier, drinks pack). Default false here; the CLI turns it on unless `--no-drinks`. */
+  drinks?: boolean
 }
 
 export type DayLog = {
@@ -155,6 +162,9 @@ export type DayLog = {
   critic: { stars: number; served: boolean } | null
   /** Reputation when the day opened (to see what a critic did to it). */
   repAtStart: number
+  /** Drinks sold on top of a dish that day and the cents they paid (already in `sales`). */
+  addOnsSold: number
+  addOnRevenue: number
   /** What the player bought before the day. */
   bought: string[]
   /** Cents spent in this build phase at the restaurant tier (the tier fee itself is not counted). */
@@ -199,7 +209,7 @@ type Project = {
   cmds: Command[]
 }
 
-const place = (kind: 'belt' | 'merger' | 'pass' | 'chopper' | 'fryer' | 'stove' | 'assembler' | 'pantry', x: number, y: number, dir: Dir = 1, ingredient?: string): Command =>
+const place = (kind: 'belt' | 'merger' | 'pass' | 'chopper' | 'fryer' | 'stove' | 'blender' | 'assembler' | 'pantry', x: number, y: number, dir: Dir = 1, ingredient?: string): Command =>
   ingredient === undefined ? { type: 'place', kind, x, y, dir } : { type: 'place', kind, x, y, dir, config: { ingredient } }
 const belts = (xs: number[], y: number): Command[] => xs.map((x) => place('belt', x, y))
 const recipeAt = (x: number, y: number, recipe: string): Command => ({ type: 'configure', x, y, recipe })
@@ -348,6 +358,26 @@ const pumpkin = (interval: number): Project => ({
 })
 const PUMPKIN_PANTRY = { x: 11, y: 2 } as const
 
+/**
+ * Lemonade line (drinks pack) on the free north side of the second pass (9,2): lemon pantry (11,1) facing west, belt (10,1),
+ * blender (9,1) facing south straight into the pass. Rows y = 0 and 1 at x >= 8 are used by no other project.
+ */
+/** Lemon pantry interval: at 20 the line makes about 60 drinks a day for about 10 to 20 buyers (the allowed intervals are 10, 20, 40 and 80) and the rest is wasted. */
+const LEMONADE_INTERVAL = 80
+const LEMONADE: Project = {
+  id: 'lemonade',
+  dish: 'lemonade',
+  minWidth: 12,
+  minHeight: 9,
+  needs: ['pass2', 'sandwich'],
+  cmds: [place('pantry', 11, 1, 3, 'lemon'), place('belt', 10, 1, 3), place('blender', 9, 1, 2), ...throttle(LEMONADE_INTERVAL, [[11, 1]])],
+}
+
+/** Every build project of the script with its default arguments, for the tile-collision test. */
+export function projectList(): Project[] {
+  return [...priority(80), PASS2, fries2(80, true), pumpkin(80), LEMONADE]
+}
+
 /** Pantry interval of a slowed line on the day its dish trends. */
 const TREND_INTERVAL = 40
 /** The slowed lines, by the dish a trend asks for. */
@@ -467,6 +497,8 @@ function syncMenu(run: Run, built: Set<string>): void {
   const autumn = currentSeason(run.state, run.defs)?.id === 'autumn'
   const order = autumn ? [...MENU_ORDER, 'pumpkinSoup'] : MENU_ORDER
   const want = order.filter((d) => built.has(d)).slice(0, cap)
+  // Drinks have their own menu cap (2) and come after the dishes.
+  if (built.has('lemonade')) want.push('lemonade')
   const have = run.state.menu.map((m) => m.dish)
   if (want.length === have.length && want.every((d, i) => d === have[i])) return
   send(run, { type: 'setMenu', dishes: want }, 'menu')
@@ -507,6 +539,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const PRIORITY = priority(opts.sharedInterval ?? 80)
   const usePass2 = opts.pass2 !== false
   const usePro = opts.pro !== false
+  const useDrinks = opts.drinks === true
   let proFryer = false
   let proFryerDay: number | null = null
   const FRIES2 = fries2(opts.sharedInterval ?? 80, usePass2)
@@ -625,6 +658,10 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       if (usePass2 && built.has('sandwich') && tryBuild(PASS2, bought) === 'built') spent = true
       if (!(cautious && spent) && tryBuild(PUMPKIN, bought) === 'built') spent = true
     }
+    // Drinks: the lemonade line needs a second line serving into the second pass (a drink only sells with a dish of the same pass).
+    if (useDrinks && run.state.tier === 'restaurant' && (built.has('fries2') || built.has('pumpkinSoup')) && !(cautious && spent)) {
+      if (tryBuild(LEMONADE, bought) === 'built') spent = true
+    }
     seasonPantry(run)
     syncMenu(run, built)
     if (useTrend) followTrend(run, built, opts.sharedInterval ?? 80)
@@ -690,6 +727,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       pumpkinServed: run.state.menu.some((m) => m.dish === 'pumpkinSoup') ? (d.byDish['pumpkinSoup']?.served ?? 0) : null,
       critic: d.critic === undefined ? null : { stars: d.critic.stars, served: d.critic.served },
       repAtStart: run.state.repAtDayStart,
+      addOnsSold: d.addOnsSold ?? 0,
+      addOnRevenue: d.addOnRevenue ?? 0,
       bought,
       spent: spentToday,
       branchNets: (d.branches ?? []).map((b) => b.net),
@@ -698,7 +737,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     if (run.state.money < 0) run.failures.push(`day ${d.day}: money is negative (${run.state.money})`)
     for (const m of run.state.menu) {
       const row = d.byDish[m.dish]
-      if (d.customers >= 30 && (row === undefined || row.served === 0)) run.failures.push(`day ${d.day}: ${m.dish} sold 0 (on the menu)`)
+      if (d.customers >= 30 && run.defs.dishes[m.dish]?.addOn !== true && (row === undefined || row.served === 0)) run.failures.push(`day ${d.day}: ${m.dish} sold 0 (on the menu)`)
     }
     if (run.state.phase === 'won') {
       if (run.state.chainWon === true) {

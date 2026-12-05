@@ -48,6 +48,9 @@ export type DaySummary = {
   waste: number
   /** Average wait of served customers, in ticks (0 when nobody was served). */
   avgWaitTicks: number
+  /** Drinks sold on top of a dish and the cents they paid (already in `sales`); both 0 without drinks. */
+  addOnsSold: number
+  addOnRevenue: number
 }
 
 export type RunResult = { days: DaySummary[]; hash: string; state: GameState }
@@ -102,6 +105,8 @@ export function runDaysFrom(start: GameState, defs: Defs, days: number, pause = 
       rep: reputationOf(state),
       waste: d.wasteSpoiled + d.wasteBinned,
       avgWaitTicks: d.served === 0 ? 0 : d.waitTicksTotal / d.served,
+      addOnsSold: d.addOnsSold ?? 0,
+      addOnRevenue: d.addOnRevenue ?? 0,
     })
     state = step(state, defs, 'dismissSummary')
     state = resumeAfterDay(state, defs)
@@ -125,7 +130,8 @@ export function formatDay(s: DaySummary): string {
   return (
     `[sim] day=${s.day} served=${s.served} lost=${s.lostPatience}/${s.lostNoMatch}/${s.lostFull} ` +
     `sales=${formatMoney(s.sales)} cost=${formatMoney(s.cost)} profit=${formatMoney(s.profit)} ` +
-    `rep=${s.rep.toFixed(2)} waste=${s.waste} avgWait=${s.avgWaitTicks.toFixed(1)}t`
+    `rep=${s.rep.toFixed(2)} waste=${s.waste} avgWait=${s.avgWaitTicks.toFixed(1)}t` +
+    (s.addOnsSold === 0 ? '' : ` drinks=${s.addOnsSold}/${formatMoney(s.addOnRevenue)}`)
   )
 }
 

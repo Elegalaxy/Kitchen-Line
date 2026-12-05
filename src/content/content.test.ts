@@ -172,8 +172,8 @@ describe('drinks pack', () => {
       expect(d.inputs, id).toBeUndefined()
       expect(DEFS.stationRecipes.some((r) => r.station === 'blender' && r.output === id), id).toBe(true)
     }
-    expect(DEFS.dishes.lemonade).toMatchObject({ refPrice: 250, unlockCost: 6000 })
-    expect(DEFS.dishes.smoothie).toMatchObject({ refPrice: 400, unlockCost: 9000 })
+    expect(DEFS.dishes.lemonade).toMatchObject({ refPrice: 150, unlockCost: 6000 })
+    expect(DEFS.dishes.smoothie).toMatchObject({ refPrice: 250, unlockCost: 9000 })
     expect(Object.values(DEFS.dishes).filter((d) => d.addOn === true).map((d) => d.id)).toEqual(['lemonade', 'smoothie'])
   })
 

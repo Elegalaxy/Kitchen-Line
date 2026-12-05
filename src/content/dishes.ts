@@ -124,12 +124,13 @@ const list: DishDef[] = [
     season: 'winter',
   },
   // Drinks pack (GAME_DESIGN 5.4, 6.2): restaurant tier add-ons, sold on top of a dish. Ingredient cost: lemonade 40 (lemon),
-  // smoothie 60 (fruit). Popularity is unused (never in the taste pool).
+  // smoothie 60 (fruit). Popularity is unused (never in the taste pool). Prices are low on purpose: a customer's budget is 100 to 160% of their first dish, so a drink above
+  // about half the dish price is rarely affordable (measured in the drinks plan, Step 5).
   {
     id: 'lemonade',
     name: 'Lemonade',
     emoji: '🥤',
-    refPrice: 250,
+    refPrice: 150,
     popularity: 1,
     startsUnlocked: false,
     unlockCost: 6000,
@@ -140,7 +141,7 @@ const list: DishDef[] = [
     id: 'smoothie',
     name: 'Smoothie',
     emoji: '🧃',
-    refPrice: 400,
+    refPrice: 250,
     popularity: 1,
     startsUnlocked: false,
     unlockCost: 9000,

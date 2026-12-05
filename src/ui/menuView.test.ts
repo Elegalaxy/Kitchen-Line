@@ -124,8 +124,8 @@ describe('drinks group', () => {
     expect(view(createGame(DEFS, 'view')).rows.some((r) => r.addOn)).toBe(false)
     const v = view(restaurant())
     expect(v.rows.filter((r) => r.addOn).map((r) => r.id)).toEqual(['lemonade', 'smoothie'])
-    expect(rowOf(restaurant(), 'lemonade')).toMatchObject({ served: null, refPrice: 250, cost: 40, unlockCost: 6000 })
-    expect(rowOf(restaurant(), 'smoothie')).toMatchObject({ refPrice: 400, cost: 60, unlockCost: 9000 })
+    expect(rowOf(restaurant(), 'lemonade')).toMatchObject({ served: null, refPrice: 150, cost: 40, unlockCost: 6000 })
+    expect(rowOf(restaurant(), 'smoothie')).toMatchObject({ refPrice: 250, cost: 60, unlockCost: 9000 })
     expect(rowOf(restaurant(), 'fries').served).toBe(0)
   })
 

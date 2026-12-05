@@ -94,6 +94,18 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
     const seeds = results.filter((r) => r.days.some((d) => d.pumpkinServed !== null)).length
     lines.push(`pumpkin soup on the menu: ${pumpkinDays.length} days in ${seeds} of ${results.length} seeds, sold a day median ${median(pumpkinDays)}, min ${Math.min(...pumpkinDays)}, max ${Math.max(...pumpkinDays)}`)
   }
+  const drinkDays = allDays.filter((d) => d.tier === 'restaurant' && d.addOnsSold > 0)
+  if (drinkDays.length > 0) {
+    const seeds = results.filter((r) => r.days.some((d) => d.addOnsSold > 0)).length
+    const restaurant = allDays.filter((d) => d.tier === 'restaurant')
+    const revenue = drinkDays.reduce((sum, d) => sum + d.addOnRevenue, 0)
+    const sales = restaurant.reduce((sum, d) => sum + d.sales, 0)
+    const sold = drinkDays.map((d) => d.addOnsSold)
+    lines.push(
+      `drinks sold: ${drinkDays.length} days in ${seeds} of ${results.length} seeds, a day median ${median(sold)}, min ${Math.min(...sold)}, max ${Math.max(...sold)}; ` +
+        `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${((revenue * 100) / sales).toFixed(1)}%)`,
+    )
+  }
   const trendSales = allDays.flatMap((d) => (d.trend === 'riceBowl' || d.trend === 'sandwich' ? [d.trendServed] : []))
   if (trendSales.length > 0) lines.push(`rice bowl and sandwich trend days: ${trendSales.length}, trend dish sold median ${median(trendSales)}`)
   const criticDays = allDays.filter((d) => d.critic !== null)
@@ -157,7 +169,7 @@ export function formatJourneyDays(r: JourneyResult): string[] {
     lines.push(
       `  day ${String(d.day).padStart(2)} ${d.tier.padEnd(10)} money=${pad(formatMoney(d.moneyStart), 9)} menu=${d.menuSize} ` +
         `cust=${pad(String(d.customers), 3)} served=${pad(String(d.servedPct), 3)}% profit=${pad(formatMoney(d.profit), 8)} ` +
-        `stars=${d.rep.toFixed(2)} lost=${d.lostPatience}/${d.lostNoMatch}/${d.lostFull} fries=${d.friesMade}/${d.friesServed} ${d.season === null ? '' : `season=${d.season} `}${d.trend === null ? '' : `trend=${d.trend}:${d.trendServed} `}${d.critic === null ? '' : `critic=${d.critic.stars}*${d.critic.served ? 'served' : 'lost'} `}${d.branchNets.length === 0 ? '' : `branches=${d.branchNets.map((n) => formatMoney(n)).join('/')} `}${d.bought.join(',')}`,
+        `stars=${d.rep.toFixed(2)} lost=${d.lostPatience}/${d.lostNoMatch}/${d.lostFull} fries=${d.friesMade}/${d.friesServed} ${d.season === null ? '' : `season=${d.season} `}${d.trend === null ? '' : `trend=${d.trend}:${d.trendServed} `}${d.addOnsSold === 0 ? '' : `drinks=${d.addOnsSold}/${formatMoney(d.addOnRevenue)} `}${d.critic === null ? '' : `critic=${d.critic.stars}*${d.critic.served ? 'served' : 'lost'} `}${d.branchNets.length === 0 ? '' : `branches=${d.branchNets.map((n) => formatMoney(n)).join('/')} `}${d.bought.join(',')}`,
     )
   }
   return lines

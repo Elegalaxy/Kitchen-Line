@@ -8,7 +8,8 @@ import { formatJourneyTable, stat } from './journey.ts'
 import { applyCommand } from '../sim/commands.ts'
 import { DAY_TICKS } from '../sim/constants.ts'
 import { PAUSE_LEAD_TICKS, resumeAfterDay, runServiceDay } from './pausePolicy.ts'
-import { runJourney } from './player.ts'
+import { footprint } from '../sim/grid.ts'
+import { projectList, runJourney } from './player.ts'
 import { buildLayoutState } from './run.ts'
 
 describe('pantry pause policy', () => {
@@ -200,5 +201,37 @@ describe('journey table', () => {
     expect(lines.some((l) => l.startsWith('median'))).toBe(true)
     expect(lines[0]).toContain('goal7')
     expect(lines.some((l) => l.startsWith('reached the end screen: 0/1'))).toBe(true)
+  })
+})
+
+describe('lemonade project (drinks pack)', () => {
+  it('uses tiles no other project uses, inside the 12x9 restaurant grid, and ends in the second pass', () => {
+    const projects = projectList()
+    const lemonade = projects.find((p) => p.id === 'lemonade')
+    expect(lemonade).toBeDefined()
+    const tilesOf = (cmds: (typeof projects)[number]['cmds']): string[] =>
+      cmds.flatMap((c) => (c.type === 'place' ? footprint(c.kind, c.x, c.y, c.dir).map((t) => `${t.x},${t.y}`) : []))
+    const mine = new Set(tilesOf(lemonade?.cmds ?? []))
+    expect(mine.size).toBe(3)
+    for (const p of projects) {
+      if (p.id === 'lemonade') continue
+      for (const t of tilesOf(p.cmds)) expect(mine.has(t), `${p.id} also uses ${t}`).toBe(false)
+    }
+    for (const t of mine) {
+      const [x, y] = t.split(',').map(Number)
+      expect(x).toBeLessThan(12)
+      expect(y).toBeLessThan(9)
+    }
+    // The blender faces south into the second pass at (9,2).
+    const blender = lemonade?.cmds.find((c) => c.type === 'place' && c.kind === 'blender')
+    expect(blender).toMatchObject({ x: 9, y: 1, dir: 2 })
+    const pass2 = projects.find((p) => p.id === 'pass2')?.cmds[0]
+    expect(pass2).toMatchObject({ type: 'place', kind: 'pass', x: 9, y: 2 })
+  })
+
+  it('is off unless asked for: the default run never builds a blender', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 4 })
+    expect(Object.values(r.state.buildings).some((b) => b.kind === 'blender')).toBe(false)
+    expect(r.days.every((d) => d.addOnsSold === 0)).toBe(true)
   })
 })
