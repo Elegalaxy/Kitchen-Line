@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
+import { blueprintOf } from '../sim/blueprint.ts'
+import { starterKitProblem } from '../sim/franchise.ts'
 import { ingredientCostOf } from './dishes.ts'
 import { DEFS } from './index.ts'
 
@@ -73,7 +75,7 @@ describe('content', () => {
       if (!['fryer', 'stove', 'assembler'].includes(b.kind)) expect(b.pro, `${b.kind} has no pro`).toBeUndefined()
     }
     expect(Object.values(DEFS.dishes).filter((d) => d.startsUnlocked).map((d) => d.id)).toEqual(['fries', 'salad'])
-    expect(Object.keys(DEFS.dishes)).toHaveLength(12)
+    expect(Object.keys(DEFS.dishes)).toHaveLength(14)
   })
 
   it('the sim places and refunds with the real defs', () => {
@@ -100,6 +102,8 @@ describe('ingredientCostOf', () => {
     expect(cost('fishTaco')).toBe(230) // fish + lettuce + tomato
     expect(cost('pumpkinSoup')).toBe(40) // pumpkin
     expect(cost('beefStew')).toBe(150) // patty + potato
+    expect(cost('lemonade')).toBe(40) // lemon
+    expect(cost('smoothie')).toBe(60) // fruit (chopped)
   })
 
   it('uses a price override for raw items only', () => {
@@ -148,5 +152,42 @@ describe('seasons', () => {
   it('pumpkin is a raw item that does not spoil', () => {
     expect(DEFS.items['pumpkin']).toMatchObject({ kind: 'raw', cost: 40 })
     expect(DEFS.items['pumpkin'].spoilTicks).toBeUndefined()
+  })
+})
+
+describe('drinks pack', () => {
+  it('the blender is restaurant tier only, listed after the pass, with no pro variant', () => {
+    const kinds = Object.keys(DEFS.buildings)
+    expect(DEFS.buildings.blender).toMatchObject({ cost: 5000, requiresTier: 'restaurant', tiles: 1, placeable: true })
+    expect(DEFS.buildings.blender.pro).toBeUndefined()
+    expect(kinds.indexOf('blender')).toBeGreaterThan(kinds.indexOf('pass'))
+  })
+
+  it('lemonade and smoothie are restaurant add-ons made by the blender', () => {
+    for (const id of ['lemonade', 'smoothie']) {
+      const d = DEFS.dishes[id]
+      expect(d.addOn, id).toBe(true)
+      expect(d.requiresTier, id).toBe('restaurant')
+      expect(d.startsUnlocked, id).toBe(false)
+      expect(d.inputs, id).toBeUndefined()
+      expect(DEFS.stationRecipes.some((r) => r.station === 'blender' && r.output === id), id).toBe(true)
+    }
+    expect(DEFS.dishes.lemonade).toMatchObject({ refPrice: 250, unlockCost: 6000 })
+    expect(DEFS.dishes.smoothie).toMatchObject({ refPrice: 400, unlockCost: 9000 })
+    expect(Object.values(DEFS.dishes).filter((d) => d.addOn === true).map((d) => d.id)).toEqual(['lemonade', 'smoothie'])
+  })
+
+  it('choppedFruit comes from a chopper recipe on fruit', () => {
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'chopper', input: 'fruit', output: 'choppedFruit', ticks: 20 })
+    expect(DEFS.items.lemon).toMatchObject({ kind: 'raw', cost: 40 })
+    expect(DEFS.items.fruit).toMatchObject({ kind: 'raw', cost: 60 })
+  })
+
+  it('a stall kit holding a blender does not fit a fresh stall', () => {
+    const base = createGame(DEFS, 'kit')
+    const placed = applyCommand({ ...base, tier: 'restaurant' }, DEFS, { type: 'place', kind: 'blender', x: 2, y: 3, dir: 1 })
+    expect(placed.result.ok).toBe(true)
+    const kit = blueprintOf(placed.state, DEFS)
+    expect(starterKitProblem(DEFS, kit, { width: kit.width, height: kit.height })).toBe('not a stall building')
   })
 })

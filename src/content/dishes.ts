@@ -123,6 +123,30 @@ const list: DishDef[] = [
     requiresTier: 'restaurant',
     season: 'winter',
   },
+  // Drinks pack (GAME_DESIGN 5.4, 6.2): restaurant tier add-ons, sold on top of a dish. Ingredient cost: lemonade 40 (lemon),
+  // smoothie 60 (fruit). Popularity is unused (never in the taste pool).
+  {
+    id: 'lemonade',
+    name: 'Lemonade',
+    emoji: '🥤',
+    refPrice: 250,
+    popularity: 1,
+    startsUnlocked: false,
+    unlockCost: 6000,
+    requiresTier: 'restaurant',
+    addOn: true,
+  },
+  {
+    id: 'smoothie',
+    name: 'Smoothie',
+    emoji: '🧃',
+    refPrice: 400,
+    popularity: 1,
+    startsUnlocked: false,
+    unlockCost: 9000,
+    requiresTier: 'restaurant',
+    addOn: true,
+  },
 ]
 
 export const DISHES: Record<string, DishDef> = Object.fromEntries(list.map((d) => [d.id, d]))

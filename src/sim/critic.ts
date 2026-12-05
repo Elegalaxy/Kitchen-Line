@@ -57,6 +57,7 @@ export function criticDish(state: Pick<GameState, 'menu' | 'tier' | 'day'>, defs
   let bestPop = -1
   for (const m of state.menu) {
     const def = defs.dishes[m.dish]
+    if (def?.addOn === true) continue
     if (def !== undefined && !inSeason(state, defs, def)) continue
     const pop = def?.popularity ?? 0
     if (pop > bestPop) {

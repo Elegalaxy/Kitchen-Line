@@ -344,6 +344,8 @@ export type DishDef = {
   requiresTier?: Tier
   /** Season id (SeasonDef.id) this dish is wanted in; customers only want it then (GAME_DESIGN 9). Absent = all year. */
   season?: string
+  /** An add-on (a drink): sold on top of a dish, never ordered on its own, not in the taste or trend pool (GAME_DESIGN 6.2). */
+  addOn?: true
 }
 
 /** One season (GAME_DESIGN 9, restaurant tier). Percent maps are of the base value; unlisted entries count as 100. */

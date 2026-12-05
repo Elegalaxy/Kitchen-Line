@@ -1,0 +1,42 @@
+// Drinks pack (plan Step 2): an add-on is never in the customer taste pool, the trend pool or the critic's choice.
+// Real content: lemonadeLine at the restaurant tier with fries and lemonade on the menu.
+
+import { describe, expect, it } from 'vitest'
+import { criticDish } from '../sim/critic.ts'
+import { createGame } from '../sim/game.ts'
+import { applyLayout } from '../sim/layout.ts'
+import { runTicks } from '../sim/tick.ts'
+import { trendCandidates } from '../sim/trend.ts'
+import { applyCommand } from '../sim/commands.ts'
+import { DEFS } from './index.ts'
+import { LAYOUTS, LAYOUT_SETUP } from './layouts.ts'
+
+describe('add-ons stay out of the dish pools', () => {
+  const loaded = applyLayout(createGame(DEFS, 'pool'), DEFS, LAYOUTS['lemonadeLine'], LAYOUT_SETUP['lemonadeLine'])
+
+  it('the trend pool and the critic skip a drink', () => {
+    expect(loaded.rejected).toEqual([])
+    const s = structuredClone(loaded.state)
+    expect(s.unlocked).toContain('lemonade')
+    expect(trendCandidates(s, DEFS)).not.toContain('lemonade')
+    // Lemonade has popularity 1 like fries would tie; put it first on the menu: the critic still orders fries.
+    s.menu = [{ dish: 'lemonade', price: 250 }, { dish: 'fries', price: 300 }]
+    expect(criticDish(s, DEFS)).toBe('fries')
+    s.menu = [{ dish: 'lemonade', price: 250 }]
+    expect(criticDish(s, DEFS)).toBeNull()
+  })
+
+  it('no customer ever wants a drink', () => {
+    let s = applyCommand(loaded.state, DEFS, { type: 'openService' }).state
+    let customers = 0
+    for (let t = 0; t < 4000; t += 1) {
+      s = runTicks(s, DEFS, 1)
+      for (const c of s.waiting) {
+        customers += 1
+        expect(c.prefs).not.toContain('lemonade')
+        expect(c.prefs).not.toContain('smoothie')
+      }
+    }
+    expect(customers).toBeGreaterThan(0)
+  })
+})

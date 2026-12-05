@@ -77,6 +77,28 @@ describe('dish lines', () => {
     expect(seen['salad']).toBeGreaterThanOrEqual(5)
   })
 
+  it('lemonadeLine and fishAndChipsLemonadeLine bring a dish and a lemonade to the same pass, and nothing else', () => {
+    for (const [layout, dish] of [
+      ['lemonadeLine', 'fries'],
+      ['fishAndChipsLemonadeLine', 'fishAndChips'],
+    ] as const) {
+      let s = load(layout)
+      expect(s.tier).toBe('restaurant')
+      expect(s.menu.map((m) => m.dish).sort()).toEqual([dish, 'lemonade'].sort())
+      s.menu = []
+      const seen: Record<string, number> = {}
+      for (let t = 0; t < 1200; t += 1) {
+        s = runTicks(s, DEFS, 1)
+        for (const b of Object.values(s.buildings)) if (b.kind === 'pass') b.shelf = []
+        for (const e of s.events) if (e.type === 'delivered') seen[e.item] = (seen[e.item] ?? 0) + 1
+      }
+      debug(`${layout} delivered ${JSON.stringify(seen)}`)
+      expect(Object.keys(seen).sort()).toEqual([dish, 'lemonade'].sort())
+      expect(seen['lemonade']).toBeGreaterThanOrEqual(5)
+      expect(seen[dish]).toBeGreaterThanOrEqual(3)
+    }
+  })
+
   it('an assembler layout with a missing ingredient produces nothing and shows idle', () => {
     // burgerLine without its tomato pantry (4, 0): the assembler never has all 3 inputs.
     let s = load('burgerLine')

@@ -30,7 +30,7 @@ export function trendFor(seed: string, day: number, candidates: readonly DishId[
 
 /** Unlocked dishes in defs order (the trend pool); seasonal dishes only in their season on `day` (season.ts). */
 export function trendCandidates(state: Pick<GameState, 'unlocked' | 'tier' | 'day'>, defs: Defs, day = state.day): DishId[] {
-  return Object.keys(defs.dishes).filter((id) => state.unlocked.includes(id) && inSeason(state, defs, defs.dishes[id], day))
+  return Object.keys(defs.dishes).filter((id) => defs.dishes[id].addOn !== true && state.unlocked.includes(id) && inSeason(state, defs, defs.dishes[id], day))
 }
 
 /** Today's trend for `state` (restaurant tier only; null at the stall). Uses `day` (the build or service day). */

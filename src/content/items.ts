@@ -23,6 +23,9 @@ const list: ItemDef[] = [
   { id: 'cheese', name: 'Cheese', emoji: '🧀', kind: 'raw', cost: 60 },
   // Seasons (GAME_DESIGN 5.2): pumpkin does not spoil; its pantry price moves with the season (7).
   { id: 'pumpkin', name: 'Pumpkin', emoji: '🎃', kind: 'raw', cost: 40 },
+  // Drinks pack (GAME_DESIGN 5.2): lemon and fruit are fresh produce.
+  { id: 'lemon', name: 'Lemon', emoji: '🍋', kind: 'raw', cost: 40, spoilTicks: FRESH_SPOIL_TICKS },
+  { id: 'fruit', name: 'Fruit', emoji: '🍓', kind: 'raw', cost: 60, spoilTicks: FRESH_SPOIL_TICKS },
 
   { id: 'potatoStrips', name: 'Potato strips', emoji: '🥔', kind: 'processed' },
   {
@@ -42,6 +45,7 @@ const list: ItemDef[] = [
   { id: 'cookedPatty', name: 'Cooked patty', emoji: '🥩', kind: 'processed' },
   { id: 'cookedRice', name: 'Cooked rice', emoji: '🍚', kind: 'processed' },
   { id: 'friedFish', name: 'Fried fish', emoji: '🐟', kind: 'processed' },
+  { id: 'choppedFruit', name: 'Chopped fruit', emoji: '🍓', kind: 'processed', spoilTicks: FRESH_SPOIL_TICKS },
 
   { id: 'fries', name: 'Fries', emoji: '🍟', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
   { id: 'salad', name: 'Salad', emoji: '🥗', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
@@ -56,6 +60,9 @@ const list: ItemDef[] = [
   { id: 'fishTaco', name: 'Fish taco', emoji: '🌮', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
   { id: 'pumpkinSoup', name: 'Pumpkin soup', emoji: '🥣', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
   { id: 'beefStew', name: 'Beef stew', emoji: '🥘', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
+  // Drinks (GAME_DESIGN 5.4): add-ons sold on top of a dish.
+  { id: 'lemonade', name: 'Lemonade', emoji: '🥤', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
+  { id: 'smoothie', name: 'Smoothie', emoji: '🧃', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]))

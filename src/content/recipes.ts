@@ -9,6 +9,8 @@ import type { StationRecipe } from '../sim/types.ts'
 const CHOP_TICKS = 20
 const FRY_TICKS = 60
 const COOK_TICKS = 60
+// Drinks pack (GAME_DESIGN 5.4), provisional.
+const BLEND_TICKS = 40
 
 export const STATION_RECIPES: StationRecipe[] = [
   { station: 'chopper', input: 'potato', output: 'potatoStrips', ticks: CHOP_TICKS },
@@ -22,4 +24,8 @@ export const STATION_RECIPES: StationRecipe[] = [
   { station: 'stove', input: 'slicedTomato', output: 'soup', ticks: COOK_TICKS },
   // Seasons (GAME_DESIGN 5.4): pumpkin soup is a station dish like soup.
   { station: 'stove', input: 'pumpkin', output: 'pumpkinSoup', ticks: COOK_TICKS },
+  // Drinks pack (GAME_DESIGN 5.4): lemonade from a lemon, smoothie from chopped fruit; both are station dishes.
+  { station: 'chopper', input: 'fruit', output: 'choppedFruit', ticks: CHOP_TICKS },
+  { station: 'blender', input: 'lemon', output: 'lemonade', ticks: BLEND_TICKS },
+  { station: 'blender', input: 'choppedFruit', output: 'smoothie', ticks: BLEND_TICKS },
 ]

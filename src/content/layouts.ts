@@ -29,12 +29,13 @@
 // Dish pack lines (restaurant tier, GAME_DESIGN 5.4; the setup sets the tier and unlocks the dish):
 //   fishAndChipsLine: fish -> fryer -> anchor back; potato -> chopper -> fryer -> second tile back. Costs $198.
 //   cheeseburgerLine: bun -> anchor back; patty -> stove -> second tile back; cheese -> belt -> anchor north. Costs $172.
+// Drinks pack lines (restaurant tier, GAME_DESIGN 5.4): lemonadeLine (friesLine plus a lemonade line on row y = 0) and fishAndChipsLemonadeLine.
 
 import type { LayoutSetup } from '../sim/layout.ts'
 import type { Command } from '../sim/types.ts'
 
 const east = (kind: 'belt' | 'chopper' | 'fryer', x: number): Command => ({ type: 'place', kind, x, y: 2, dir: 1 })
-const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
+const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'blender' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
   type: 'place',
   kind,
   x,
@@ -53,6 +54,22 @@ const first = (ingredient: string): Command => ({ type: 'configure', x: 0, y: 2,
 const recipe = (dish: string): Command => ({ type: 'configure', x: 4, y: 2, recipe: dish })
 /** Belts (5, 2) and (6, 2) carry the dish from the assembler/station into the pass. */
 const exit: Command[] = [at('belt', 5, 2), at('belt', 6, 2)]
+
+/**
+ * Drinks pack (GAME_DESIGN 5.4): lemon -> belt -> blender -> belt x4 on row y = 0, then down the column x = 7 into
+ * the pass from the north (like friesSaladLine's salad). Rows y = 0 and 1 stay free on the dish lines below.
+ */
+const lemonade: Command[] = [
+  pantry(0, 0, 'lemon'),
+  at('belt', 1, 0),
+  at('blender', 2, 0),
+  at('belt', 3, 0),
+  at('belt', 4, 0),
+  at('belt', 5, 0),
+  at('belt', 6, 0),
+  at('belt', 7, 0, 2),
+  at('belt', 7, 1, 2),
+]
 
 export const LAYOUTS: Record<string, Command[]> = {
   demoBeltLine: [1, 2, 3, 4, 5, 6].map((x) => east('belt', x)),
@@ -184,6 +201,31 @@ export const LAYOUTS: Record<string, Command[]> = {
     recipe('cheeseburger'),
     ...exit,
   ],
+  // Restaurant tier (the setup sets it): the fries line plus a lemonade line; a fries sale can bring a lemonade (GAME_DESIGN 6.2).
+  lemonadeLine: [
+    east('belt', 1),
+    east('chopper', 2),
+    east('belt', 3),
+    east('fryer', 4),
+    east('belt', 5),
+    east('belt', 6),
+    ...lemonade,
+  ],
+  // fishAndChipsLine plus the lemonade line (rows y = 0 and 1 are free there).
+  fishAndChipsLemonadeLine: [
+    first('fish'),
+    at('belt', 1, 2),
+    at('fryer', 2, 2),
+    at('belt', 3, 2),
+    pantry(0, 3, 'potato'),
+    at('belt', 1, 3),
+    at('chopper', 2, 3),
+    at('fryer', 3, 3),
+    at('assembler', 4, 2),
+    recipe('fishAndChips'),
+    ...exit,
+    ...lemonade,
+  ],
 }
 
 /** Dev-loader setup per layout: unlocks (and money) the commands alone cannot provide. */
@@ -196,4 +238,11 @@ export const LAYOUT_SETUP: Record<string, LayoutSetup> = {
   riceBowlLine: { menu: ['riceBowl'], unlock: ['riceBowl'], money: 30000 },
   fishAndChipsLine: { menu: ['fishAndChips'], unlock: ['fishAndChips'], money: 30000, tier: 'restaurant' },
   cheeseburgerLine: { menu: ['cheeseburger'], unlock: ['cheeseburger'], money: 30000, tier: 'restaurant' },
+  lemonadeLine: { menu: ['fries', 'lemonade'], unlock: ['lemonade'], money: 30000, tier: 'restaurant' },
+  fishAndChipsLemonadeLine: {
+    menu: ['fishAndChips', 'lemonade'],
+    unlock: ['fishAndChips', 'lemonade'],
+    money: 40000,
+    tier: 'restaurant',
+  },
 }

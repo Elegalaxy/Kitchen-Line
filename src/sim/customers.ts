@@ -81,6 +81,7 @@ function drawCustomer(state: GameState, defs: Defs): Customer | null {
   // A seasonal dish is in the pool only in its own season (season.ts).
   const dishes = Object.values(defs.dishes).filter(
     (d) =>
+      d.addOn !== true &&
       (d.requiresTier === undefined || (TIER_RANK[d.requiresTier] <= TIER_RANK[state.tier] && state.unlocked.includes(d.id))) &&
       inSeason(state, defs, d),
   )
