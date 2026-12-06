@@ -260,3 +260,19 @@ Browser check (dev server, desktop and 375 px): the write-up cue, the Trendsette
 
 Follow-up (2026-12-06, read from the code, no new run): a critic who is lost rates `CRITIC_LOST_STARS` with `CRITIC_LOST_WEIGHT` (3) whatever the rules are (`reviews.ts`), so Press pass's 15x weight only applies to a critic who was served. A harder stress test that makes critics leave unserved would therefore not separate Press pass from no rule; the real risk is a critic served late with few stars, which `--starve-critics` already produces (reputation -1.92 against -1.76, chain day still 23 against 24). CI for 3803e25, e643aa4 and f31f854 passed.
 
+## Meta baseline with drinks and catering (2026-12-07)
+
+Status: measurement only (no code, no number changed). The baseline above (`--rule-compare` run 2: restaurant day 13, chain day 23 (23.5), 36 FP) predates drinks (2026-12-06) and catering orders. Re-measured on main at the catering-player commit with `npm run sim -- --meta --seeds 20` (scripted player, 2 runs per seed, run 2 from the franchise starter kitchen and perks, drinks on). Default is `--no-catering`; `--catering` is the other setting (the smarter player of the catering plan, 2026-12-07). All 20 seeds reach the chain end screen in both runs and both settings; no loss days; no seed with negative money.
+
+| Meta run | Measure | Plan baseline (no drinks) | Drinks, no catering (default) | Drinks, `--catering` |
+| --- | --- | --- | --- | --- |
+| Run 1 | restaurant end screen day (median / mean) | - | 17 / 16.6 | 16 / 16.2 |
+| Run 1 | chain end screen day (median / mean / max) | - | 28 / 28.3 / 31 | 28 / 28.0 / 31 |
+| Run 2 | restaurant end screen day (median / mean / max) | 13 | 13 / 12.9 / 14 | 12 / 12.5 / 14 |
+| Run 2 | chain end screen day (median / mean / max) | 23 (23.5) | 22 / 22.4 / 24 | 21 / 21.9 / 28 |
+| Run 1 | franchise points earned (median / min / max) | 36 (median) | 38 / 36 / 39 | 38 / 36 / 40 |
+| Run 2 | drinks share of restaurant sales | - | 5.9% | 5.8% |
+| Run 2 | catering: completion / share of restaurant sales | - | - | 92% / 2.6% (21 offers declined) |
+
+Reading: drinks bring the run-2 chain day from a median of 23 to 22 (mean 23.5 to 22.4) and FP from 36 to 38. The smarter catering player is at most a day faster on top, with one run-2 seed (journey-19-run2) at day 28 against 24, caused by one weak first branch (branch luck, see the catering plan), not by missed orders. The rule-perk limits ("a rule makes the chain median 4 or more days faster") are relative to the baseline, which is now about a day shorter; `--rule-compare` was NOT re-run, so the per-rule table above still holds the pre-drinks numbers. A later rule change should take its baseline from this table or from a fresh `--rule-compare`.
+
