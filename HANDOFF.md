@@ -1,14 +1,16 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, scripted player and catering, 2026-12-07)
-- **Current Goal:** Catering orders are built and the scripted player now plays them better (plan `doc/plans/2026-12-06-catering.md`, section "Player policy round"). Remaining work is the user's decision on the verdict below.
+- **Last Updated By:** Claude (implementer, oven pack, 2026-12-07)
+- **Current Goal:** The Oven pack is built (plan `doc/plans/2026-12-06-oven.md`, Steps 0 to 6 `done`). A restaurant-tier Oven ($70, 60 ticks) bakes dough; pizza (rolled dough on a chopper, oven crust, assembler with sliced tomato and cheese, $14.00) and garlic bread (oven alone, $5.00) are two new dishes. Remaining work is the user's decision on the verdict below.
 - **Recent Changes & Files Touched:**
-  - Scripted player (`src/harness/player.ts`, `journey.ts`, `args.ts`, `player.test.ts`): with `--catering` it declines offers for the rice bowl and pumpkin soup (their lines cannot fill an order) and for a dish whose slowed-line pantry is paused, runs the accepted dish line at pantry interval 20, sets the day's boosted intervals after the branch policy (a branch copies the pantry intervals), and waits a day to open a branch whose test day earns under $250 (`BRANCH_MIN_EXPECTED`). Journey output prints "(N declined)".
-  - Root causes found: rice bowl orders 7 of 28 done (stove-bound line); the chain delay was branch luck (a branch keeps the test-day result of its opening day, run from a ratings snapshot), not missed orders.
-  - Measurement: `doc/plans/2026-12-01-rule-perks.md` section "Meta baseline with drinks and catering (2026-12-07)": run 2 chain day median 22 (mean 22.4, was 23 / 23.5 before drinks), FP 38; with `--catering` 21 (21.9).
+  - Sim and save: `oven` kind beside the blender everywhere (`types.ts`, `grid.ts`, `stations.ts`, `transfer.ts`, `tick.ts`, `commands.ts`, `game.ts`, `logistics.ts`, `spoil.ts`, `blueprint.ts`, `persist/save.ts`); no pro oven; save version unchanged (an older build cannot read a save with an Oven).
+  - Content: items dough / rolledDough / crust / pizza / garlicBread, oven building, three recipes, two dishes, dev layouts `pizzaLine` and `garlicBreadLine` (`src/content/*`).
+  - UI: palette speed text, building info, canvas, Inspector, block reasons (`src/ui/*`). Menu cap stays 6 (14 dishes + 2 drinks).
+  - Scripted player (`src/harness/player.ts`, `args.ts`, `cli.ts`, `journey.ts`): PIZZA project (14x11 grid, built last), `--pizza`, `--pizza-for-soup`, `--no-pizza`; journey line "pizza on the menu".
 - **Active Decisions / Constraints:**
-  - Default and `--no-catering` runs are byte-identical to before (13 layouts, journey and meta 8 seeds, `cmp`). No sim rule or `CATERING_*` number changed.
-  - Catering player, 20 seeds: completion 91% (band 50-85%), share 2.7% (band 3-8%), chain end screen 28 / 31 (not later), restaurant 16 / 17, reputation 4.14, no loss days. Meta run 2 max chain day 28 vs 24 (one weak-branch seed). Not all plan targets met, so `--catering` stays opt-in (flip `let catering = false` in `args.ts` to make it default).
-  - `--rule-compare` was not re-run; the per-rule table in the rule-perk plan still has pre-drinks numbers.
+  - Runs without an Oven (and `--no-pizza`, the default) are byte-identical (13 layouts, journey and meta 8 seeds, `cmp`).
+  - 20-seed measurement (plan Results): `--pizza` after one tuning round (pizza $14, oven 60 ticks, pizza pantries 40): pizza 15.4% of restaurant sales (target 5-12%), no loss days, restaurant end screen 16 / 18, chain end screen 29 / 31 against 28 / 31 (median a day later: branches cost the value of the kitchen, the pizza line makes them dearer). Opt-in.
+  - `--pizza-for-soup` (soup leaves the menu, pizza also sells in autumn): chain end screen 26 / 28, meta run 2 21 / 23, share 23.8%. Meets every target except the share.
+  - Garlic bread is never built by the scripted player (only the dev layout). The "2x soup sold 0" issue line is old (also without pizza).
   - Wall-clock perf tests (`src/harness/perf.test.ts`) fail when the machine is loaded; run them alone.
-- **Exact Next Step:** The user decides: accept 91% completion and 2.7% share as meeting the intent (then make catering default), tune `CATERING_*` once more, or leave it opt-in. Ideas: apply the branch test-day floor and the plain-interval order to the default player too (would change hashes), re-run `--rule-compare --seeds 20` on the drinks baseline.
+- **Exact Next Step:** The user decides: accept a pizza share of about a quarter (then make `--pizza-for-soup` the default: flip `pizza` / `pizzaForSoup` in `args.ts`), tune once more, or leave pizza opt-in. Ideas: give garlic bread a role (a side add-on? it competes for dish slots), a pro oven, seasonal taste entries for pizza, a cheaper branch blueprint value for the pizza line.
