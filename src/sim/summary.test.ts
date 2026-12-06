@@ -131,3 +131,14 @@ describe('add-ons', () => {
     expect(summarizeDay(stats({ addOnsSold: 4, addOnRevenue: 1000 }), null, REP).addOns).toEqual({ sold: 4, revenue: 1000 })
   })
 })
+
+describe('catering', () => {
+  it('shows the order only on a day that had one, and leaves served and sales alone', () => {
+    expect(summarizeDay(stats(), null, REP)).not.toHaveProperty('catering')
+    const order = { dish: 'fries', qty: 8, delivered: 8, done: true, revenue: 3000 }
+    const s = summarizeDay(stats({ catering: order, sales: 3000, served: 0 }), null, REP)
+    expect(s.catering).toEqual(order)
+    expect(s.served).toBe(0)
+    expect(s.sales).toBe(3000)
+  })
+})
