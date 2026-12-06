@@ -111,6 +111,8 @@ export type DayStats = {
   addOnRevenue?: number
   byDish: Record<DishId, { served: number; lost: number; sales: number }>
   reviews: Review[]
+  /** The catering order of today, kept when the day ends (catering.ts); absent on days without an accepted order. */
+  catering?: { dish: DishId; qty: number; delivered: number; done: boolean; revenue: number }
   /** The food critic's result today (critic.ts); absent on days without a critic or before the critic is resolved. */
   critic?: { stars: number; served: boolean; dish: DishId | null }
   /** Each branch's night: `net` is after `rent` (both cents). Absent while there are no branches (GAME_DESIGN 8.1). */
@@ -138,6 +140,7 @@ export type RejectReason =
   | 'already unlocked'
   | 'menu full'
   | 'too many drinks'
+  | 'no catering offer'
   | 'not on menu'
   | 'price out of range'
   | 'invalid price'
@@ -183,6 +186,7 @@ export type SimEvent =
   | { type: 'customerLeft'; tick: number; id: number; reason: LostReason | 'closing'; dish: DishId | null }
   | { type: 'served'; tick: number; id: number; dish: DishId; price: number; wait: number }
   | { type: 'addOnSold'; tick: number; dish: DishId; price: number }
+  | { type: 'catering'; tick: number; what: 'delivered' | 'done' | 'missed'; dish: DishId; cents: number }
   | { type: 'goalDone'; tick: number; id: string }
   | { type: 'tierUpgraded'; tick: number; cost: number }
   | { type: 'upgradeBought'; tick: number; id: string; cost: number }
@@ -194,6 +198,19 @@ export type SimEvent =
   | { type: 'branchClosed'; tick: number; id: number; areaId: string; refund: number }
   | { type: 'chainWon'; tick: number }
   | { type: 'commandRejected'; tick: number; command: string; reason: RejectReason }
+
+/** An accepted catering order (GAME_DESIGN 6.5). Money fields are cents. */
+export type CateringOrder = {
+  day: number
+  dish: DishId
+  qty: number
+  delivered: number
+  dueTick: number
+  pay: number
+  bonus: number
+  revenue: number
+  status: 'open' | 'done' | 'missed'
+}
 
 export type GameState = {
   version: 1
@@ -259,6 +276,10 @@ export type GameState = {
    * critic leaves 4+ stars. Absent until the first write-up, so runs without the rule keep their hashes.
    */
   writeUpDay?: number
+  /**
+   * The accepted catering order of the day (GAME_DESIGN 6.5, catering.ts). Absent unless the player accepted one; removed at day end.
+   */
+  catering?: CateringOrder
   events: SimEvent[]
 }
 
@@ -507,6 +528,8 @@ export type Command =
   | ({ type: 'configure'; x: number; y: number } & ConfigFields)
   /** Pause or resume every pantry at once (any phase). */
   | { type: 'setPantriesPaused'; paused: boolean }
+  /** Accept or cancel today's catering order (build phase, restaurant tier; GAME_DESIGN 6.5). */
+  | { type: 'setCatering'; accept: boolean }
   | { type: 'setMenu'; dishes: DishId[] }
   | { type: 'setPrice'; dish: DishId; cents: number }
   | { type: 'unlockRecipe'; dish: DishId }

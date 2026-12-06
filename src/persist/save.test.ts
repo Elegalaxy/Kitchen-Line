@@ -586,3 +586,32 @@ describe('add-on stats (optional)', () => {
     expectRejected(damaged(s, (e) => (todayOf(e).addOnRevenue = 'lots')), 'addOnRevenue')
   })
 })
+
+describe('catering order (optional)', () => {
+  const order = { day: 4, dish: 'fries', qty: 8, delivered: 3, dueTick: 1380, pay: 300, bonus: 1200, revenue: 900, status: 'open' as const }
+  const stateOf = (e: { state: Record<string, unknown> }): Record<string, unknown> => e.state
+
+  it('round-trips an open order and a day summary, and loads a state without them', () => {
+    const s = midService()
+    expect(s.catering).toBeUndefined()
+    expect(roundTrip(s)).not.toHaveProperty('catering')
+    const withOrder: GameState = {
+      ...s,
+      catering: order,
+      today: { ...s.today, catering: { dish: 'fries', qty: 8, delivered: 8, done: true, revenue: 3000 } },
+    }
+    const loaded = roundTrip(withOrder)
+    expect(loaded.catering).toEqual(order)
+    expect(loaded.today.catering).toEqual({ dish: 'fries', qty: 8, delivered: 8, done: true, revenue: 3000 })
+    expect(stateHash(loaded)).toBe(stateHash(withOrder))
+  })
+
+  it('rejects a bad status, a bad number and a bad day summary', () => {
+    const s = { ...midService(), catering: order }
+    expectRejected(damaged(s, (e) => ((stateOf(e).catering as Record<string, unknown>).status = 'late')), 'catering')
+    expectRejected(damaged(s, (e) => ((stateOf(e).catering as Record<string, unknown>).delivered = -1)), 'catering')
+    expectRejected(damaged(s, (e) => ((stateOf(e).catering as Record<string, unknown>).qty = 2.5)), 'catering')
+    const t = { ...midService(), today: { ...midService().today, catering: { dish: 'fries', qty: 8, delivered: 8, done: true, revenue: 3000 } } }
+    expectRejected(damaged(t, (e) => ((e.state.today as Record<string, unknown>).catering = { dish: 'fries', qty: 8, delivered: 8, done: 'yes', revenue: 1 })), 'catering')
+  })
+})

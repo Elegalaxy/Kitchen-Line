@@ -57,6 +57,7 @@ const REASON_TEXT: Record<RejectReason, string> = {
   'already unlocked': 'Already unlocked',
   'menu full': 'The menu is full',
   'too many drinks': 'The drinks list is full (2 drinks at most)',
+  'no catering offer': 'There is no catering order today',
   'not on menu': 'That dish is not on the menu',
   'price out of range': 'Price is outside the allowed range',
   'invalid price': 'Enter a price in 10-cent steps',

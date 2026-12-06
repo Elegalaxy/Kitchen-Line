@@ -217,3 +217,19 @@ export const RULE_WRITEUP_MIN_STARS = 4
 export const RULE_CRITIC_WEIGHT = 15
 /** GAME_DESIGN 8.2: run 1 keeps this seed; run N uses `${seed}-runN`. */
 export const FRANCHISE_BASE_SEED = 'kitchen-line'
+
+// Catering orders (GAME_DESIGN 6.5, provisional, 2026-12-06).
+/** GAME_DESIGN 6.5: a restaurant day has a catering offer when a hash of seed and day is 0 modulo this (about 1 day in 3). */
+export const CATERING_DAY_MODULUS = 3
+/** GAME_DESIGN 6.5: the amount of an offer is a hash pick from CATERING_QTY_MIN to CATERING_QTY_MAX copies. */
+export const CATERING_QTY_MIN = 6
+export const CATERING_QTY_MAX = 12
+/** GAME_DESIGN 6.5: the order is due at this day tick (1380, the start of the dinner rush, clock 17:00). */
+export const CATERING_DUE_TICK = 1380
+/** GAME_DESIGN 6.5: each delivered copy pays this percent of the dish's reference price (not the menu price). */
+export const CATERING_PAY_PERCENT = 100
+/** GAME_DESIGN 6.5: a completed order pays this percent of amount x reference price on top, once. */
+export const CATERING_BONUS_PERCENT = 50
+/** GAME_DESIGN 6.5 / 6.3: a missed order counts as this many stars, CATERING_MISSED_WEIGHT times in the reputation window. */
+export const CATERING_MISSED_STARS = 1
+export const CATERING_MISSED_WEIGHT = 3

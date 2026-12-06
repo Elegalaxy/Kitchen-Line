@@ -110,6 +110,15 @@ function keepReview(state: GameState, review: Review): void {
 }
 
 /**
+ * Mutates `state`: store `count` equal ratings of `stars` in the reputation window (last RATINGS_KEPT kept). No review is written
+ * and nothing is drawn from the `reviews` stream. Used by weighted ratings and by a missed catering order (catering.ts).
+ */
+export function pushRatings(state: GameState, stars: number, count: number): void {
+  for (let i = 0; i < count; i += 1) state.ratings.push(stars)
+  if (state.ratings.length > RATINGS_KEPT) state.ratings.splice(0, state.ratings.length - RATINGS_KEPT)
+}
+
+/**
  * Mutates `state`: record one customer's rating (ratings list, review). `rating` comes from
  * `rateServed` or `rateLost`. Returns the stars.
  */
@@ -125,8 +134,7 @@ export function submitRating(state: GameState, defs: Defs, c: Customer, rating: 
     if (!lost && stars >= RULE_WRITEUP_MIN_STARS && ruleEffects(state, defs).writeUpPercent > 0) state.writeUpDay = state.day + 1
   }
   // A weighted rating is stored as `weight` equal entries, so reputation (the mean) needs no other change.
-  for (let i = 0; i < weight; i += 1) state.ratings.push(stars)
-  if (state.ratings.length > RATINGS_KEPT) state.ratings.splice(0, state.ratings.length - RATINGS_KEPT)
+  pushRatings(state, stars, weight)
   const text = writeText(state, defs, c, rating.reason)
   keepReview(state, { stars, text, dish: c.dish === '' ? null : c.dish, reason: rating.reason })
   return stars

@@ -14,6 +14,8 @@
 //      customer who ordered exactly that dish (a sale, economy.ts). Unmatched dishes stay.
 //      Drinks pack: a served customer (not a critic) may then take the first menu add-on waiting on the shelf of any pass
 //      (the pass they were served at first, `offerAddOn`): a pure hash decides, with no random draw, so arrivals and reviews are untouched.
+// 4. Catering (catering.ts, an accepted order only): the copies the walk-ins left behind on the shelves fill the order,
+//    so walk-ins are served first. It also runs when nobody waits and draws nothing.
 // The taste pool leaves out dishes of a higher tier and tiered dishes not unlocked (no `requiresTier` = always in).
 // At the restaurant tier the day's trending dish (trend.ts) has double taste weight; the draw count is unchanged.
 // With the Press pass house rule a critic's 4+ star visit makes the next day's sales pay extra (rules.ts `writeUpPay`).
@@ -46,6 +48,7 @@ import {
   TREND_WEIGHT_FACTOR,
   TIER_RANK,
 } from './constants.ts'
+import { stepCatering } from './catering.ts'
 import { phaseAt } from './day.ts'
 import { recordAddOn, recordLoss, recordSale } from './economy.ts'
 import { hashText } from './fnv.ts'
@@ -254,4 +257,5 @@ export function stepCustomers(state: GameState, defs: Defs): void {
   stepArrivals(state, defs)
   stepCritic(state, defs)
   matchShelf(state, defs)
+  stepCatering(state)
 }

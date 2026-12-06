@@ -3,7 +3,7 @@
 // structuredClone; a rejected command returns the ORIGINAL state object untouched and a
 // `commandRejected` event inside the result (not in state.events, so the state hash is
 // unchanged). Handled now: place, remove, rotate, configure (only `paused` works in any phase), setPantriesPaused (any phase), setMenu, setPrice, unlockRecipe,
-// openService, dismissSummary, tutorialHelp. Money is integer cents:
+// openService, dismissSummary, tutorialHelp, setCatering (build phase, catering.ts). Money is integer cents:
 // placing charges the cost, removing refunds 100% and counts the items inside as
 // destroyed waste. A building placed during service warms up for WARMUP_TICKS (belts
 // do not). setMenu, setPrice and unlockRecipe work in the build phase only ('Menu is locked
@@ -12,6 +12,7 @@
 // ("Keep playing"). After every accepted command the goals are re-checked (goals.ts).
 
 import { DRINK_MENU_CAP, MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
+import { setCatering } from './catering.ts'
 import { reputationOf } from './customers.ts'
 import { emptyDayStats, newBuilding } from './game.ts'
 import { expansionProblem, nextExpansion, updateGoals, upgradeProblem } from './goals.ts'
@@ -260,6 +261,14 @@ function setPantriesPaused(state: GameState, cmd: Extract<Command, { type: 'setP
   return { state: next, result: { ok: true } }
 }
 
+/** Accept or cancel today's catering order (build phase; GAME_DESIGN 6.5). Rejections come from catering.ts. */
+function setCateringCommand(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'setCatering' }>): ApplyOutcome {
+  const next = structuredClone(state)
+  const why = setCatering(next, defs, cmd.accept)
+  if (why !== null) return reject(state, cmd, why)
+  return { state: next, result: { ok: true } }
+}
+
 /** Menu commands only work between days: service says so, every other non-build phase is 'wrong phase'. */
 function menuPhaseProblem(state: GameState): RejectReason | null {
   if (state.phase === 'build') return null
@@ -486,6 +495,8 @@ function dispatchCommand(state: GameState, defs: Defs, cmd: Command): ApplyOutco
       return configure(state, defs, cmd)
     case 'setPantriesPaused':
       return setPantriesPaused(state, cmd)
+    case 'setCatering':
+      return setCateringCommand(state, defs, cmd)
     case 'setMenu':
       return setMenu(state, defs, cmd)
     case 'setPrice':

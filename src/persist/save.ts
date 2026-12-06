@@ -191,6 +191,13 @@ function dayStats(v: unknown, path: string): void {
     if (typeof c.served !== 'boolean') bad(`${path}.critic.served`, 'expected a boolean')
     if (c.dish !== null) str(c.dish, `${path}.critic.dish`)
   }
+  // Only present on days with an accepted catering order (GAME_DESIGN 6.5).
+  if (o.catering !== undefined) {
+    const c = obj(o.catering, `${path}.catering`)
+    str(c.dish, `${path}.catering.dish`)
+    for (const k of ['qty', 'delivered', 'revenue']) int(c[k], `${path}.catering.${k}`)
+    bool(c.done, `${path}.catering.done`)
+  }
 }
 
 function customer(v: unknown, path: string): void {
@@ -394,6 +401,14 @@ function validateState(v: unknown): GameState {
   if (s.stallKit !== undefined) blueprint(s.stallKit, 'state.stallKit')
   if (s.rules !== undefined) ruleLevels(s.rules, 'state.rules')
   if (s.writeUpDay !== undefined) int(s.writeUpDay, 'state.writeUpDay', 1)
+  // Only present while an accepted catering order is open (GAME_DESIGN 6.5).
+  if (s.catering !== undefined) {
+    const c = obj(s.catering, 'state.catering')
+    str(c.dish, 'state.catering.dish')
+    int(c.day, 'state.catering.day', 1)
+    for (const k of ['qty', 'delivered', 'dueTick', 'pay', 'bonus', 'revenue']) int(c[k], `state.catering.${k}`)
+    oneOf(c.status, 'state.catering.status', ['open', 'done', 'missed'])
+  }
   if (s.chainProfit !== undefined) int(s.chainProfit, 'state.chainProfit', Number.MIN_SAFE_INTEGER)
   if (s.chainWon !== undefined && s.chainWon !== true) bad('state.chainWon', 'expected true')
   arr(s.events, 'state.events').forEach((e, i) => {
