@@ -75,7 +75,7 @@ describe('content', () => {
       if (!['fryer', 'stove', 'assembler'].includes(b.kind)) expect(b.pro, `${b.kind} has no pro`).toBeUndefined()
     }
     expect(Object.values(DEFS.dishes).filter((d) => d.startsUnlocked).map((d) => d.id)).toEqual(['fries', 'salad'])
-    expect(Object.keys(DEFS.dishes)).toHaveLength(14)
+    expect(Object.keys(DEFS.dishes)).toHaveLength(16)
   })
 
   it('the sim places and refunds with the real defs', () => {
@@ -104,6 +104,8 @@ describe('ingredientCostOf', () => {
     expect(cost('beefStew')).toBe(150) // patty + potato
     expect(cost('lemonade')).toBe(40) // lemon
     expect(cost('smoothie')).toBe(60) // fruit (chopped)
+    expect(cost('pizza')).toBe(130) // dough (rolled, baked) + tomato (sliced) + cheese
+    expect(cost('garlicBread')).toBe(30) // dough
   })
 
   it('uses a price override for raw items only', () => {
@@ -186,6 +188,44 @@ describe('drinks pack', () => {
   it('a stall kit holding a blender does not fit a fresh stall', () => {
     const base = createGame(DEFS, 'kit')
     const placed = applyCommand({ ...base, tier: 'restaurant' }, DEFS, { type: 'place', kind: 'blender', x: 2, y: 3, dir: 1 })
+    expect(placed.result.ok).toBe(true)
+    const kit = blueprintOf(placed.state, DEFS)
+    expect(starterKitProblem(DEFS, kit, { width: kit.width, height: kit.height })).toBe('not a stall building')
+  })
+})
+
+describe('oven pack', () => {
+  it('the oven is restaurant tier only, listed after the blender, with no pro variant', () => {
+    const kinds = Object.keys(DEFS.buildings)
+    expect(DEFS.buildings.oven).toMatchObject({ cost: 7000, requiresTier: 'restaurant', tiles: 1, placeable: true })
+    expect(DEFS.buildings.oven.pro).toBeUndefined()
+    expect(kinds.indexOf('oven')).toBe(kinds.indexOf('blender') + 1)
+  })
+
+  it('bakes rolled dough into crust and dough into garlic bread; the chopper rolls the dough', () => {
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'chopper', input: 'dough', output: 'rolledDough', ticks: 20 })
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'oven', input: 'rolledDough', output: 'crust', ticks: 80 })
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'oven', input: 'dough', output: 'garlicBread', ticks: 80 })
+    expect(DEFS.items.dough).toMatchObject({ kind: 'raw', cost: 30 })
+    expect(DEFS.items.dough.spoilTicks).toBeUndefined()
+  })
+
+  it('pizza and garlic bread are restaurant dishes, not add-ons, with no season', () => {
+    expect(DEFS.dishes.pizza).toMatchObject({ refPrice: 1100, popularity: 3, unlockCost: 15000, inputs: ['crust', 'slicedTomato', 'cheese'] })
+    expect(DEFS.dishes.garlicBread).toMatchObject({ refPrice: 500, popularity: 2, unlockCost: 8000 })
+    for (const id of ['pizza', 'garlicBread']) {
+      const d = DEFS.dishes[id]
+      expect(d.requiresTier, id).toBe('restaurant')
+      expect(d.startsUnlocked, id).toBe(false)
+      expect(d.addOn, id).toBeUndefined()
+      expect(d.season, id).toBeUndefined()
+    }
+    expect(DEFS.dishes.garlicBread.inputs).toBeUndefined()
+  })
+
+  it('a stall kit holding an oven does not fit a fresh stall', () => {
+    const base = createGame(DEFS, 'kit')
+    const placed = applyCommand({ ...base, tier: 'restaurant' }, DEFS, { type: 'place', kind: 'oven', x: 2, y: 3, dir: 1 })
     expect(placed.result.ok).toBe(true)
     const kit = blueprintOf(placed.state, DEFS)
     expect(starterKitProblem(DEFS, kit, { width: kit.width, height: kit.height })).toBe('not a stall building')

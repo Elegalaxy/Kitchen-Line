@@ -49,13 +49,14 @@ describe('hotkey mapping', () => {
 describe('palette', () => {
   const state = createGame(DEFS, 'palette-test')
 
-  it('lists the placeable buildings in DEFS order (10 with hotkeys, then the extra pass and the blender)', () => {
+  it('lists the placeable buildings in DEFS order (10 with hotkeys, then the extra pass, the blender and the oven)', () => {
     const kinds = paletteKinds(DEFS)
-    expect(kinds).toHaveLength(12)
+    expect(kinds).toHaveLength(13)
     expect(kinds[0]).toBe('belt')
     expect(kinds[9]).toBe('bin')
     expect(kinds[10]).toBe('pass')
     expect(kinds[11]).toBe('blender') // restaurant tier, no hotkey (drinks pack)
+    expect(kinds[12]).toBe('oven') // restaurant tier, no hotkey (oven pack)
   })
 
   it('shows why a building is disabled', () => {

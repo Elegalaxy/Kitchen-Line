@@ -148,6 +148,30 @@ const list: DishDef[] = [
     requiresTier: 'restaurant',
     addOn: true,
   },
+  // Oven pack (GAME_DESIGN 5.4, 6.1): restaurant tier dishes. Pizza is "bake first, top second": an assembler tops oven crust.
+  // Ingredient cost: pizza 130 (dough 30 + tomato 40 + cheese 60), garlic bread 30 (dough). Garlic bread is a station dish
+  // of the oven (no `inputs`), like pumpkin soup.
+  {
+    id: 'pizza',
+    name: 'Pizza',
+    emoji: '🍕',
+    refPrice: 1100,
+    popularity: 3,
+    startsUnlocked: false,
+    unlockCost: 15000,
+    inputs: ['crust', 'slicedTomato', 'cheese'],
+    requiresTier: 'restaurant',
+  },
+  {
+    id: 'garlicBread',
+    name: 'Garlic bread',
+    emoji: '🥖',
+    refPrice: 500,
+    popularity: 2,
+    startsUnlocked: false,
+    unlockCost: 8000,
+    requiresTier: 'restaurant',
+  },
 ]
 
 export const DISHES: Record<string, DishDef> = Object.fromEntries(list.map((d) => [d.id, d]))

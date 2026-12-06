@@ -56,6 +56,8 @@ const list: BuildingDef[] = [
   { kind: 'pass', name: 'Pass', emoji: '🛎️', cost: 40000, requiresTier: 'restaurant', tiles: 1, placeable: true },
   // Drinks pack (GAME_DESIGN 5.3): the Blender is restaurant tier only, with no pro variant. Listed after the pass so the hotkeys keep their buildings.
   { kind: 'blender', name: 'Blender', emoji: '🌀', cost: 5000, requiresTier: 'restaurant', tiles: 1, placeable: true },
+  // Oven pack (GAME_DESIGN 5.3): the Oven is restaurant tier only, with no pro variant. Listed after the blender so the hotkeys keep their buildings.
+  { kind: 'oven', name: 'Oven', emoji: '♨️', cost: 7000, requiresTier: 'restaurant', tiles: 1, placeable: true },
 ]
 
 export const BUILDINGS = Object.fromEntries(list.map((b) => [b.kind, b])) as Record<BuildingKind, BuildingDef>

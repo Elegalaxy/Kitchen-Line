@@ -48,7 +48,7 @@ describe('parseArgs', () => {
   })
 
   it('rejects an unknown dish', () => {
-    expect(errorOf('--layout', 'friesLine', '--seed', 'a', '--days', '1', '--menu', 'pizza:300')).toContain('unknown dish')
+    expect(errorOf('--layout', 'friesLine', '--seed', 'a', '--days', '1', '--menu', 'toast:300')).toContain('unknown dish')
   })
 
   it('rejects bad price formats', () => {

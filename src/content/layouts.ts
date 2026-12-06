@@ -35,7 +35,7 @@ import type { LayoutSetup } from '../sim/layout.ts'
 import type { Command } from '../sim/types.ts'
 
 const east = (kind: 'belt' | 'chopper' | 'fryer', x: number): Command => ({ type: 'place', kind, x, y: 2, dir: 1 })
-const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'blender' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
+const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'blender' | 'oven' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
   type: 'place',
   kind,
   x,
@@ -227,6 +227,26 @@ export const LAYOUTS: Record<string, Command[]> = {
     ...exit,
     ...lemonade,
   ],
+  // Oven pack lines (restaurant tier, GAME_DESIGN 5.4; the setup sets the tier and unlocks the dish).
+  // pizzaLine: dough -> chopper (rolls it) -> oven (bakes crust) -> anchor back; tomato -> chopper -> second tile back;
+  // cheese -> belt -> anchor north. Three inputs, so it uses the same footprint as the sandwich line.
+  pizzaLine: [
+    first('dough'),
+    at('chopper', 1, 2),
+    at('oven', 2, 2),
+    at('belt', 3, 2),
+    pantry(0, 3, 'tomato'),
+    at('chopper', 1, 3),
+    at('belt', 2, 3),
+    at('belt', 3, 3),
+    pantry(4, 0, 'cheese', 2),
+    at('belt', 4, 1, 2),
+    at('assembler', 4, 2),
+    recipe('pizza'),
+    ...exit,
+  ],
+  // garlicBreadLine: dough -> belt -> oven -> belts -> pass (the oven alone makes the dish).
+  garlicBreadLine: [first('dough'), at('belt', 1, 2), at('oven', 2, 2), at('belt', 3, 2), at('belt', 4, 2), ...exit],
 }
 
 /** Dev-loader setup per layout: unlocks (and money) the commands alone cannot provide. */
@@ -240,6 +260,8 @@ export const LAYOUT_SETUP: Record<string, LayoutSetup> = {
   fishAndChipsLine: { menu: ['fishAndChips'], unlock: ['fishAndChips'], money: 30000, tier: 'restaurant' },
   cheeseburgerLine: { menu: ['cheeseburger'], unlock: ['cheeseburger'], money: 30000, tier: 'restaurant' },
   lemonadeLine: { menu: ['fries', 'lemonade'], unlock: ['lemonade'], money: 30000, tier: 'restaurant' },
+  pizzaLine: { menu: ['pizza'], unlock: ['pizza'], money: 40000, tier: 'restaurant' },
+  garlicBreadLine: { menu: ['garlicBread'], unlock: ['garlicBread'], money: 40000, tier: 'restaurant' },
   fishAndChipsLemonadeLine: {
     menu: ['fishAndChips', 'lemonade'],
     unlock: ['fishAndChips', 'lemonade'],

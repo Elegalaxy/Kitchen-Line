@@ -11,6 +11,8 @@ const FRY_TICKS = 60
 const COOK_TICKS = 60
 // Drinks pack (GAME_DESIGN 5.4), provisional.
 const BLEND_TICKS = 40
+// Oven pack (GAME_DESIGN 5.3, 5.4), provisional: one bake takes 8 s, so one oven makes about 30 pizzas a day.
+const BAKE_TICKS = 80
 
 export const STATION_RECIPES: StationRecipe[] = [
   { station: 'chopper', input: 'potato', output: 'potatoStrips', ticks: CHOP_TICKS },
@@ -28,4 +30,8 @@ export const STATION_RECIPES: StationRecipe[] = [
   { station: 'chopper', input: 'fruit', output: 'choppedFruit', ticks: CHOP_TICKS },
   { station: 'blender', input: 'lemon', output: 'lemonade', ticks: BLEND_TICKS },
   { station: 'blender', input: 'choppedFruit', output: 'smoothie', ticks: BLEND_TICKS },
+  // Oven pack (GAME_DESIGN 5.4): dough is rolled on a chopper, the oven bakes rolled dough into crust (pizza base) or dough straight into garlic bread.
+  { station: 'chopper', input: 'dough', output: 'rolledDough', ticks: CHOP_TICKS },
+  { station: 'oven', input: 'rolledDough', output: 'crust', ticks: BAKE_TICKS },
+  { station: 'oven', input: 'dough', output: 'garlicBread', ticks: BAKE_TICKS },
 ]
