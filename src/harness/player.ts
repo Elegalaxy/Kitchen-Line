@@ -60,8 +60,12 @@
 // lemonade goes on the menu (drinks have their own cap of 2, not counted in the 6 dishes). A drink only sells with a dish
 // served from the SAME pass, so the pass 2 dishes are the ones that bring it. `drinks: false` or absent leaves everything as before.
 // Catering (2026-12-06, `catering: true`, GAME_DESIGN 6.5): at the restaurant tier, in the build phase after the menu is synced,
-// the player accepts every catering offer (`cateringOffer`), and the accepted dish's slowed line also runs at TREND_INTERVAL that day
-// (like a trending dish). `catering: false` or absent never accepts, so the run is byte-identical to before.
+// the player accepts a catering offer (`cateringOffer`) only when the dish's line can make surplus copies (`canCater`: the rice
+// bowl line is stove-bound and the pumpkin soup line is small, so those are declined; a paused pantry also declines), and the
+// accepted dish's slowed line runs at CATERING_INTERVAL that day. Two chain-stage changes come with it (a branch copies the
+// pantry intervals and keeps the test-day result of its opening day, so both made a branch poor for good): the day's boosted
+// intervals are set after the branch policy, and a branch whose test day earns under BRANCH_MIN_EXPECTED is opened a day later.
+// `catering: false` or absent changes none of this, so the run is byte-identical to before.
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
@@ -124,7 +128,7 @@ export type PlayerOptions = {
   starveCritics?: boolean
   /** Build the lemonade line at the second pass and list lemonade (restaurant tier, drinks pack). Default false here; the CLI turns it on unless `--no-drinks`. */
   drinks?: boolean
-  /** Accept every catering offer at the restaurant tier (GAME_DESIGN 6.5). Default false here; the CLI turns it on only with `--catering`. */
+  /** Accept the catering offers whose dish line can fill them (`canCater`), and open a branch only on a good test day (GAME_DESIGN 6.5). Default false here; the CLI turns it on only with `--catering`. */
   catering?: boolean
 }
 
@@ -173,6 +177,8 @@ export type DayLog = {
   addOnRevenue: number
   /** Was there a catering offer for this day (only counted when the player accepts offers, `catering: true`)? */
   cateringOffered: boolean
+  /** Was there an offer the player declined (the dish's line cannot fill it, see `canCater`)? */
+  cateringDeclined: boolean
   /** The accepted catering order's result that day, or null. */
   catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number } | null
   /** What the player bought before the day. */
@@ -390,6 +396,26 @@ export function projectList(): Project[] {
 
 /** Pantry interval of a slowed line on the day its dish trends. */
 const TREND_INTERVAL = 40
+/** Pantry interval of an accepted catering order's slowed line for the day (the fastest the pantry goes). */
+const CATERING_INTERVAL = PANTRY_DEFAULT_INTERVAL
+
+/**
+ * Dishes whose line never made enough surplus for an order (measured, 20 journey seeds, catering plan): the rice bowl line
+ * is bound by its stove, not its pantries (6 of 28 orders done even with pantries at 20), the pumpkin soup line is a single
+ * small line (1 of 5). Their offers are declined.
+ */
+/** Cents of test-day profit below which the catering player waits a day before opening a branch (the median is about 38,000). */
+const BRANCH_MIN_EXPECTED = 25000
+
+const CATERING_DECLINED_DISHES = ['riceBowl', 'pumpkinSoup']
+
+/** Can the line of `dish` fill a catering order today? No when it is a known weak line or one of its pantries is paused. */
+function canCater(run: Run, dish: string): boolean {
+  if (CATERING_DECLINED_DISHES.includes(dish)) return false
+  const line = SLOWED_LINES.find((l) => l.dish === dish)
+  if (line === undefined) return true
+  return line.pantries.every(([x, y]) => pantryAt(run.state, x, y)?.paused !== true)
+}
 /** The slowed lines, by the dish a trend asks for. */
 const SLOWED_LINES: { dish: string; project: string; pantries: [number, number][] }[] = [
   { dish: 'riceBowl', project: 'riceBowl', pantries: [[0, 4], [0, 5]] },
@@ -481,13 +507,13 @@ function pantryAt(state: GameState, x: number, y: number) {
 }
 
 /** Run the slowed line of today's trend dish faster, and the other slowed lines at their usual interval. */
-function followTrend(run: Run, built: Set<string>, shared: number): void {
+function followTrend(run: Run, built: Set<string>, shared: number, plain = false): void {
   if (shared <= TREND_INTERVAL) return
-  const trend = currentTrend(run.state, run.defs)
-  const cateringDish = run.state.catering?.dish // an accepted order is supplied as fast as a trending dish (undefined without one)
+  const trend = plain ? undefined : currentTrend(run.state, run.defs)
+  const cateringDish = plain ? undefined : run.state.catering?.dish // an accepted order is supplied at CATERING_INTERVAL (undefined without one)
   for (const line of SLOWED_LINES) {
     if (!built.has(line.project)) continue
-    const interval = trend === line.dish || cateringDish === line.dish ? TREND_INTERVAL : shared
+    const interval = cateringDish === line.dish ? CATERING_INTERVAL : trend === line.dish ? TREND_INTERVAL : shared
     for (const [x, y] of line.pantries) {
       const b = pantryAt(run.state, x, y)
       if (b !== undefined && b.interval !== interval) send(run, { type: 'configure', x, y, interval }, 'trend')
@@ -516,16 +542,18 @@ function syncMenu(run: Run, built: Set<string>): void {
 }
 
 /** Chain policy (see the header): open when the reserve is kept, refit when the kitchen gained value. */
-function branchPolicy(run: Run, bought: string[], reserve: number, branchDay: (number | null)[]): void {
+function branchPolicy(run: Run, bought: string[], reserve: number, branchDay: (number | null)[], minExpected = 0): void {
   const { defs } = run
   if (openBranchProblem(run.state, defs) === null && run.state.money - openBranchCost(run.state, defs) >= reserve) {
     const out = applyCommand(run.state, defs, { type: 'openBranch' })
-    if (out.result.ok) {
+    // A branch keeps the test-day result of the day it opens on (its ratings snapshot): wait for a better day when it is poor.
+    const expected = out.state.branches?.[out.state.branches.length - 1]?.expected.profit ?? 0
+    if (out.result.ok && expected >= minExpected) {
       run.state = out.state
       const n = run.state.branches?.length ?? 0
       branchDay[n - 1] ??= run.state.day
       bought.push(`branch${n}`)
-    } else if (out.result.reason !== 'branch would lose money') {
+    } else if (!out.result.ok && out.result.reason !== 'branch would lose money') {
       run.failures.push(`day ${run.state.day}: openBranch rejected: ${out.result.reason}`)
     }
   }
@@ -676,18 +704,24 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     }
     seasonPantry(run)
     syncMenu(run, built)
-    // Catering: accept every offer (restaurant tier; the offer follows the menu, so this comes after syncMenu).
-    const cateringOffered = useCatering && cateringOffer(run.state, defs) !== null
+    // Catering: accept an offer the dish line can fill (restaurant tier; the offer follows the menu, so this comes after syncMenu).
+    const offer = useCatering ? cateringOffer(run.state, defs) : null
+    const cateringOffered = offer !== null && canCater(run, offer.dish)
+    const cateringDeclined = offer !== null && !cateringOffered
     if (cateringOffered) send(run, { type: 'setCatering', accept: true }, 'catering')
-    if (useTrend) followTrend(run, built, opts.sharedInterval ?? 80)
+    // With catering the day's boosted pantry intervals are set AFTER the chain policy below: a branch blueprint copies the pantry
+    // intervals (`blueprintOf`), and a copy taken on a boosted day made the branch overproduce for good (journey-19-run2 branch 1).
+    // Without catering the order is unchanged (byte-identical runs).
+    if (useTrend) followTrend(run, built, opts.sharedInterval ?? 80, useCatering)
     noteGoals()
     let branchSpentToday = 0
     if (chain && run.state.won === true) {
       const money0 = run.state.money
-      branchPolicy(run, bought, reserveNow(), branchDay)
+      branchPolicy(run, bought, reserveNow(), branchDay, useCatering ? BRANCH_MIN_EXPECTED : 0)
       branchSpentToday = money0 - run.state.money
       branchSpent += branchSpentToday
     }
+    if (useTrend && useCatering) followTrend(run, built, opts.sharedInterval ?? 80)
     const spentToday = run.state.tier === 'restaurant' ? moneyBefore - run.state.money : 0
     restaurantSpent += spentToday
 
@@ -745,6 +779,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       addOnsSold: d.addOnsSold ?? 0,
       addOnRevenue: d.addOnRevenue ?? 0,
       cateringOffered,
+      cateringDeclined,
       catering: d.catering ?? null,
       bought,
       spent: spentToday,

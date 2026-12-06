@@ -26,7 +26,7 @@ export const USAGE = [
   '  --no-seasonal  journey: never build the autumn pumpkin soup line',
   '  --drinks     journey: build the lemonade line at the second pass and list lemonade (drinks pack; the default since 2026-12-06, see the drinks plan)',
   '  --no-drinks  journey: no lemonade line (for comparisons)',
-  '  --catering   journey: accept every catering offer at the restaurant tier and run the slowed line of that dish faster that day (GAME_DESIGN 6.5; off by default until the measurement in the catering plan says otherwise)',
+  '  --catering   journey: accept catering offers at the restaurant tier when the dish line can fill them (not the rice bowl or pumpkin soup), run that dish line at the fastest pantry interval that day, and wait to open a branch whose test day is poor (GAME_DESIGN 6.5; off by default, see the catering plan verdict)',
   '  --no-catering  journey: never accept a catering order (the default; byte-identical to runs before catering)',
   '  --fryer      journey: second fryer line at the restaurant tier: auto (default, when fries customers gave up), always, never',
   '  --no-chain   journey: stop at the restaurant end screen (default: keep playing, open branches, stop at the chain end screen)',

@@ -253,4 +253,21 @@ describe('catering (GAME_DESIGN 6.5)', () => {
     expect(off.hash).toBe(plain.hash)
     expect(on.hash).not.toBe(off.hash)
   }, 60_000)
+
+  it('declines offers for dishes whose line cannot fill an order (rice bowl, pumpkin soup)', () => {
+    let declined = 0
+    for (const seed of ['journey-4', 'journey-5', 'journey-7']) {
+      const r = runJourney(DEFS, seed, { maxDays: 30, catering: true })
+      expect(r.failures).toEqual([])
+      for (const d of r.days) {
+        if (d.catering !== null) expect(['riceBowl', 'pumpkinSoup']).not.toContain(d.catering.dish)
+        if (d.cateringDeclined) {
+          declined++
+          expect(d.cateringOffered).toBe(false)
+          expect(d.catering).toBeNull()
+        }
+      }
+    }
+    expect(declined).toBeGreaterThan(0)
+  }, 120_000)
 })

@@ -120,7 +120,8 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
   }
   // Catering (GAME_DESIGN 6.5): only printed when the player accepted offers, so runs without catering print what they always did.
   const offered = allDays.filter((d) => d.cateringOffered)
-  if (offered.length > 0) {
+  const declined = allDays.filter((d) => d.cateringDeclined).length
+  if (offered.length > 0 || declined > 0) {
     const orders = allDays.flatMap((d) => (d.catering === null ? [] : [d.catering]))
     const done = orders.filter((o) => o.done).length
     const restaurant = allDays.filter((d) => d.tier === 'restaurant')
@@ -130,7 +131,7 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
     const asked = orders.reduce((sum, o) => sum + o.qty, 0)
     const seeds = results.filter((r) => r.days.some((d) => d.cateringOffered)).length
     lines.push(
-      `catering: ${offered.length} offers accepted on ${restaurant.length} restaurant days in ${seeds} of ${results.length} seeds; done ${done}, missed ${orders.length - done} (completion ${orders.length === 0 ? '-' : Math.round((done * 100) / orders.length)}%); ` +
+      `catering: ${offered.length} offers accepted${declined === 0 ? '' : ` (${declined} declined)`} on ${restaurant.length} restaurant days in ${seeds} of ${results.length} seeds; done ${done}, missed ${orders.length - done} (completion ${orders.length === 0 ? '-' : Math.round((done * 100) / orders.length)}%); ` +
         `copies delivered ${copies} of ${asked}; catering money ${formatMoney(money)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((money * 100) / sales).toFixed(1)}%)`,
     )
     const m = restaurantMetrics(results)
