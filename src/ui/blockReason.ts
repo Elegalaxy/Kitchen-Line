@@ -26,6 +26,7 @@ function stuck(state: GameState, b: Building): Stuck | null {
       }
     case 'chopper':
     case 'blender':
+    case 'oven':
     case 'fryer':
     case 'stove':
     case 'assembler':
@@ -52,6 +53,7 @@ function refusal(state: GameState, defs: Defs, target: Building, item: Item, fro
         : 'The belt ahead is full. The line is backed up further along: look for the first blocked building.'
     case 'chopper':
     case 'blender':
+    case 'oven':
     case 'fryer':
     case 'stove':
       if (facesBack) return `The ${name} ahead faces back at it, and a station does not take items from its front.`

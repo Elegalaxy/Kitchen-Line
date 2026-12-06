@@ -45,7 +45,7 @@ export function variantOf(def: BuildingDef): { cost: number; requiresTier: Build
 export function speedText(defs: Defs, kind: BuildingKind, pro: boolean): string | null {
   let base: number | undefined
   if (kind === 'assembler') base = ASSEMBLER_TICKS
-  else if (kind === 'fryer' || kind === 'stove') base = defs.stationRecipes.find((r) => r.station === kind)?.ticks
+  else if (kind === 'fryer' || kind === 'stove' || kind === 'oven') base = defs.stationRecipes.find((r) => r.station === kind)?.ticks
   if (base === undefined) return null
   const secs = stationTicks(base, pro) / TICKS_PER_SECOND
   return `${Number.isInteger(secs) ? secs : secs.toFixed(1)} s per item`

@@ -113,3 +113,19 @@ describe('blockReason pantry backup hint', () => {
     expect(blockReason(chain, DEFS, at(chain, 2, 2))).not.toContain(PANTRY_BACKUP_HINT)
   })
 })
+
+describe('blockReason for an oven', () => {
+  it('a pantry feeding an oven an item with no oven recipe names the oven', () => {
+    let s: GameState = { ...createGame(DEFS, 'why-oven'), tier: 'restaurant' }
+    for (const c of [
+      { type: 'place', kind: 'pantry', x: 1, y: 2, dir: 1, config: { ingredient: 'cheese' } },
+      { type: 'place', kind: 'oven', x: 2, y: 2, dir: 1 },
+    ] as Command[]) {
+      const out = applyCommand(s, DEFS, c)
+      expect(out.result.ok, JSON.stringify(c)).toBe(true)
+      s = out.state
+    }
+    s = run(s)
+    expect(blockReason(s, DEFS, at(s, 1, 2))).toContain('The Oven ahead has no recipe for Cheese.')
+  })
+})

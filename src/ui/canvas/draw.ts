@@ -320,7 +320,7 @@ function drawStatusBadge(ctx: CanvasRenderingContext2D, status: string, x: numbe
 /** Thin progress bar along the bottom of a processing station (progress counts up from 0). */
 function drawProgress(ctx: CanvasRenderingContext2D, b: Building, defs: Defs, tile: number, p: Palette): void {
   let ticks: number | undefined
-  if (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'fryer' || b.kind === 'stove') {
+  if (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'oven' || b.kind === 'fryer' || b.kind === 'stove') {
     const first = b.input[0]
     const base = first === undefined ? undefined : defs.stationRecipes.find((r) => r.station === b.kind && r.input === first.type)?.ticks
     ticks = base === undefined ? undefined : stationTicks(base, isPro(b))
@@ -430,7 +430,7 @@ function drawStation(ctx: CanvasRenderingContext2D, state: GameState, defs: Defs
   // Items inside stations are a count, not moving shapes.
   let count = 0
   if (b.kind === 'pass') count = b.delivered
-  else if (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'fryer' || b.kind === 'stove') count = b.input.length + (b.output === null ? 0 : 1)
+  else if (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'oven' || b.kind === 'fryer' || b.kind === 'stove') count = b.input.length + (b.output === null ? 0 : 1)
   else if (b.kind === 'splitter' || b.kind === 'merger' || b.kind === 'filter') count = b.buf === null ? 0 : 1
   else if (b.kind === 'assembler') count = Object.values(b.inputs).reduce((n, l) => n + l.length, 0) + (b.output === null ? 0 : 1)
   if (count > 0) badge(ctx, String(count), b.x * tile + tile * 0.2, b.y * tile + tile * 0.82, tile, p)
