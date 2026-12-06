@@ -44,7 +44,7 @@ describe('recipeSteps', () => {
   it('walks pizza: the oven bakes crust from dough rolled on the chopper, then the assembler tops it', () => {
     expect(line('pizza')).toEqual([
       '0 Pizza: Assembler, 3 s',
-      '1 Crust: Oven, 8 s',
+      '1 Crust: Oven, 6 s',
       '2 Rolled dough: Chopper, 2 s',
       '3 Dough: Pantry',
       '1 Sliced tomato: Chopper, 2 s',
@@ -54,7 +54,7 @@ describe('recipeSteps', () => {
   })
 
   it('walks garlic bread from the oven straight back to the dough', () => {
-    expect(line('garlicBread')).toEqual(['0 Garlic bread: Oven, 8 s', '1 Dough: Pantry'])
+    expect(line('garlicBread')).toEqual(['0 Garlic bread: Oven, 6 s', '1 Dough: Pantry'])
   })
 
   it('returns nothing for an unknown dish', () => {

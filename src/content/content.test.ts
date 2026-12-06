@@ -204,14 +204,14 @@ describe('oven pack', () => {
 
   it('bakes rolled dough into crust and dough into garlic bread; the chopper rolls the dough', () => {
     expect(DEFS.stationRecipes).toContainEqual({ station: 'chopper', input: 'dough', output: 'rolledDough', ticks: 20 })
-    expect(DEFS.stationRecipes).toContainEqual({ station: 'oven', input: 'rolledDough', output: 'crust', ticks: 80 })
-    expect(DEFS.stationRecipes).toContainEqual({ station: 'oven', input: 'dough', output: 'garlicBread', ticks: 80 })
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'oven', input: 'rolledDough', output: 'crust', ticks: 60 })
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'oven', input: 'dough', output: 'garlicBread', ticks: 60 })
     expect(DEFS.items.dough).toMatchObject({ kind: 'raw', cost: 30 })
     expect(DEFS.items.dough.spoilTicks).toBeUndefined()
   })
 
   it('pizza and garlic bread are restaurant dishes, not add-ons, with no season', () => {
-    expect(DEFS.dishes.pizza).toMatchObject({ refPrice: 1100, popularity: 3, unlockCost: 15000, inputs: ['crust', 'slicedTomato', 'cheese'] })
+    expect(DEFS.dishes.pizza).toMatchObject({ refPrice: 1400, popularity: 3, unlockCost: 15000, inputs: ['crust', 'slicedTomato', 'cheese'] })
     expect(DEFS.dishes.garlicBread).toMatchObject({ refPrice: 500, popularity: 2, unlockCost: 8000 })
     for (const id of ['pizza', 'garlicBread']) {
       const d = DEFS.dishes[id]

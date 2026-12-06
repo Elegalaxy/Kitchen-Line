@@ -9,7 +9,7 @@ export const START_LAYOUTS: readonly string[] = ['friesLine', 'friesSaladLine']
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--no-pizza] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only] [--rule <id>]] [--rule-compare] [--spend-compare]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-3>] [--no-starterkit | --starterkit-only] [--rule <id>]] [--rule-compare] [--spend-compare]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -29,6 +29,7 @@ export const USAGE = [
   '  --catering   journey: accept catering offers at the restaurant tier when the dish line can fill them (not the rice bowl or pumpkin soup), run that dish line at the fastest pantry interval that day, and wait to open a branch whose test day is poor (GAME_DESIGN 6.5; off by default, see the catering plan verdict)',
   '  --no-catering  journey: never accept a catering order (the default; byte-identical to runs before catering)',
   '  --pizza      journey: after every other line and upgrade, buy the 14x11 grid and build the pizza line (oven pack); pizza takes the 6th menu slot outside autumn',
+  '  --pizza-for-soup  journey: like --pizza, but the soup leaves the menu all year (its pantry is paused) so pizza is on the menu in autumn too (measured variant, oven plan Step 5)',
   '  --no-pizza   journey: no pizza line (the default until the oven plan measurement decides; byte-identical to runs before the oven pack)',
   '  --fryer      journey: second fryer line at the restaurant tier: auto (default, when fries customers gave up), always, never',
   '  --no-chain   journey: stop at the restaurant end screen (default: keep playing, open branches, stop at the chain end screen)',
@@ -52,7 +53,7 @@ export type FryerMode = 'auto' | 'always' | 'never'
 
 export type CliOptions =
   | { mode: 'list' }
-  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
+  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; pizzaForSoup: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
   | { mode: 'run'; layout: string; seed: string; days: number; menu: MenuEntry[] | undefined; speedtest: boolean; pause: boolean }
 
 export type ParseResult = { ok: true; options: CliOptions } | { ok: false; error: string }
@@ -95,6 +96,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let drinks = true
   let catering = false
   let pizza = false
+  let pizzaForSoup = false
   let pause = true
   let fryer: FryerMode = 'auto'
   let seeds = 20
@@ -128,7 +130,13 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     else if (arg === '--catering') catering = true
     else if (arg === '--no-catering') catering = false
     else if (arg === '--pizza') pizza = true
-    else if (arg === '--no-pizza') pizza = false
+    else if (arg === '--no-pizza') {
+      pizza = false
+      pizzaForSoup = false
+    } else if (arg === '--pizza-for-soup') {
+      pizza = true
+      pizzaForSoup = true
+    }
     else if (arg === '--no-chain') chain = false
     else if (arg === '--meta') meta = true
     else if (arg === '--no-starterkit') starterKit = false
@@ -202,7 +210,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     if (spendCompare && !chain) return bad('--spend-compare needs the chain (remove --no-chain)')
     if (spendCompare && (meta || ruleCompare)) return bad('--spend-compare runs on its own (remove --meta and --rule-compare)')
     if (example > seeds) return bad(`--example ${example} is beyond --seeds ${seeds}`)
-    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
+    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, pizzaForSoup, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
   }
   if (layout === undefined) return bad('--layout is required')
   if (seed === undefined) return bad('--seed is required')

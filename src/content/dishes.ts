@@ -155,7 +155,7 @@ const list: DishDef[] = [
     id: 'pizza',
     name: 'Pizza',
     emoji: '🍕',
-    refPrice: 1100,
+    refPrice: 1400,
     popularity: 3,
     startsUnlocked: false,
     unlockCost: 15000,

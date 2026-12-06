@@ -138,6 +138,8 @@ export type PlayerOptions = {
   catering?: boolean
   /** Build the pizza line (oven pack) once everything else is built and keep pizza on the menu outside autumn. Default false here; see args.ts. */
   pizza?: boolean
+  /** Variant measured once in the oven plan (Step 5): with pizza built, the soup leaves the menu all year and its pantry (0,3) is paused. Default false. */
+  pizzaForSoup?: boolean
 }
 
 export type DayLog = {
@@ -406,7 +408,7 @@ const LEMONADE: Project = {
  * Inputs: back (10,5) = oven (dough pantry (10,7) -> chopper (10,6) -> oven bakes the crust); second tile (11,4) = tomato chopper (11,5)
  * from the south (pantry (11,6)) and the cheese pantry (12,4) from the east.
  */
-const PIZZA_INTERVAL = 80
+const PIZZA_INTERVAL = 40
 const PIZZA_PANTRIES: [number, number][] = [[10, 7], [11, 6], [12, 4]]
 const PIZZA: Project = {
   id: 'pizza',
@@ -570,8 +572,12 @@ function seasonPantry(run: Run): void {
 }
 
 /** Pizza's three pantries run while pizza is on the menu and are paused while it is not (autumn, when the pumpkin soup keeps the 6th slot). */
-function pizzaPantries(run: Run, built: Set<string>): void {
+function pizzaPantries(run: Run, built: Set<string>, forSoup: boolean): void {
   if (!built.has('pizza')) return
+  if (forSoup) {
+    const soup = pantryAt(run.state, 0, 3)
+    if (soup !== undefined && soup.paused !== true) send(run, { type: 'configure', x: 0, y: 3, paused: true }, 'season')
+  }
   const paused = !run.state.menu.some((m) => m.dish === 'pizza')
   for (const [x, y] of PIZZA_PANTRIES) {
     const b = pantryAt(run.state, x, y)
@@ -579,11 +585,12 @@ function pizzaPantries(run: Run, built: Set<string>): void {
   }
 }
 
-function syncMenu(run: Run, built: Set<string>): void {
+function syncMenu(run: Run, built: Set<string>, forSoup: boolean): void {
   const cap = run.state.tier === 'restaurant' ? 6 : 4
   const autumn = currentSeason(run.state, run.defs)?.id === 'autumn'
   // Pizza comes last: it takes the 6th slot outside autumn; in autumn the pumpkin soup (when built) is ahead of it and keeps the slot.
-  const order = autumn ? [...MENU_ORDER, 'pumpkinSoup', 'pizza'] : [...MENU_ORDER, 'pizza']
+  const base = forSoup && built.has('pizza') ? MENU_ORDER.filter((d) => d !== 'soup') : MENU_ORDER
+  const order = autumn ? [...base, 'pumpkinSoup', 'pizza'] : [...base, 'pizza']
   const want = order.filter((d) => built.has(d)).slice(0, cap)
   // Drinks have their own menu cap (2) and come after the dishes.
   if (built.has('lemonade')) want.push('lemonade')
@@ -632,6 +639,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const useDrinks = opts.drinks === true
   const useCatering = opts.catering === true
   const usePizza = opts.pizza === true && usePass2
+  const forSoup = usePizza && opts.pizzaForSoup === true
   let proFryer = false
   let proFryerDay: number | null = null
   const FRIES2 = fries2(opts.sharedInterval ?? 80, usePass2)
@@ -765,8 +773,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       if (tryBuild(PIZZA, bought) === 'built') spent = true
     }
     seasonPantry(run)
-    syncMenu(run, built)
-    pizzaPantries(run, built)
+    syncMenu(run, built, forSoup)
+    pizzaPantries(run, built, forSoup)
     // Catering: accept an offer the dish line can fill (restaurant tier; the offer follows the menu, so this comes after syncMenu).
     const offer = useCatering ? cateringOffer(run.state, defs) : null
     const cateringOffered = offer !== null && canCater(run, offer.dish)

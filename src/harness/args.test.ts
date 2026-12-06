@@ -74,13 +74,13 @@ describe('parseArgs', () => {
   it('parses journey mode with defaults and flags', () => {
     expect(parse('--journey')).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
+      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, pizzaForSoup: false, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
     })
     expect(
       parse('--journey', '--seeds', '5', '--cautious', '--no-throttle', '--fryer', 'never', '--max-days', '15', '--example', '3'),
     ).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
+      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, pizzaForSoup: false, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
     })
   })
 
@@ -167,6 +167,12 @@ describe('parseArgs', () => {
     expect(parse('--journey', '--pizza')).toMatchObject({ options: { pizza: true } })
     expect(parse('--journey', '--pizza', '--no-pizza')).toMatchObject({ options: { pizza: false } })
     expect(parse('--meta', '--pizza')).toMatchObject({ options: { pizza: true } })
+  })
+
+  it('--pizza-for-soup implies --pizza and --no-pizza clears both', () => {
+    expect(parse('--journey', '--pizza')).toMatchObject({ options: { pizza: true, pizzaForSoup: false } })
+    expect(parse('--journey', '--pizza-for-soup')).toMatchObject({ options: { pizza: true, pizzaForSoup: true } })
+    expect(parse('--journey', '--pizza-for-soup', '--no-pizza')).toMatchObject({ options: { pizza: false, pizzaForSoup: false } })
   })
 
   it('catering is off by default; --catering turns it on and --no-catering off again', () => {
