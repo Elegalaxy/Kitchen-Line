@@ -59,6 +59,9 @@
 // north side of the second pass: pantry (11,1) facing west, belt (10,1) west, blender (9,1) facing south into the pass (9,2). The
 // lemonade goes on the menu (drinks have their own cap of 2, not counted in the 6 dishes). A drink only sells with a dish
 // served from the SAME pass, so the pass 2 dishes are the ones that bring it. `drinks: false` or absent leaves everything as before.
+// Catering (2026-12-06, `catering: true`, GAME_DESIGN 6.5): at the restaurant tier, in the build phase after the menu is synced,
+// the player accepts every catering offer (`cateringOffer`), and the accepted dish's slowed line also runs at TREND_INTERVAL that day
+// (like a trending dish). `catering: false` or absent never accepts, so the run is byte-identical to before.
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
@@ -69,6 +72,7 @@ import { createRun } from '../sim/franchise.ts'
 import { stateHash } from '../sim/hash.ts'
 import { allGoalsDone, upgradeProblem } from '../sim/goals.ts'
 import { blueprintOf, sameBlueprint } from '../sim/blueprint.ts'
+import { cateringOffer } from '../sim/catering.ts'
 import { openBranchCost, openBranchProblem, refitCost, refitProblem } from '../sim/branches.ts'
 import { buildingAt, placeCost } from '../sim/grid.ts'
 import { currentSeason } from '../sim/season.ts'
@@ -120,6 +124,8 @@ export type PlayerOptions = {
   starveCritics?: boolean
   /** Build the lemonade line at the second pass and list lemonade (restaurant tier, drinks pack). Default false here; the CLI turns it on unless `--no-drinks`. */
   drinks?: boolean
+  /** Accept every catering offer at the restaurant tier (GAME_DESIGN 6.5). Default false here; the CLI turns it on only with `--catering`. */
+  catering?: boolean
 }
 
 export type DayLog = {
@@ -165,6 +171,10 @@ export type DayLog = {
   /** Drinks sold on top of a dish that day and the cents they paid (already in `sales`). */
   addOnsSold: number
   addOnRevenue: number
+  /** Was there a catering offer for this day (only counted when the player accepts offers, `catering: true`)? */
+  cateringOffered: boolean
+  /** The accepted catering order's result that day, or null. */
+  catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number } | null
   /** What the player bought before the day. */
   bought: string[]
   /** Cents spent in this build phase at the restaurant tier (the tier fee itself is not counted). */
@@ -474,9 +484,10 @@ function pantryAt(state: GameState, x: number, y: number) {
 function followTrend(run: Run, built: Set<string>, shared: number): void {
   if (shared <= TREND_INTERVAL) return
   const trend = currentTrend(run.state, run.defs)
+  const cateringDish = run.state.catering?.dish // an accepted order is supplied as fast as a trending dish (undefined without one)
   for (const line of SLOWED_LINES) {
     if (!built.has(line.project)) continue
-    const interval = trend === line.dish ? TREND_INTERVAL : shared
+    const interval = trend === line.dish || cateringDish === line.dish ? TREND_INTERVAL : shared
     for (const [x, y] of line.pantries) {
       const b = pantryAt(run.state, x, y)
       if (b !== undefined && b.interval !== interval) send(run, { type: 'configure', x, y, interval }, 'trend')
@@ -540,6 +551,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const usePass2 = opts.pass2 !== false
   const usePro = opts.pro !== false
   const useDrinks = opts.drinks === true
+  const useCatering = opts.catering === true
   let proFryer = false
   let proFryerDay: number | null = null
   const FRIES2 = fries2(opts.sharedInterval ?? 80, usePass2)
@@ -664,6 +676,9 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     }
     seasonPantry(run)
     syncMenu(run, built)
+    // Catering: accept every offer (restaurant tier; the offer follows the menu, so this comes after syncMenu).
+    const cateringOffered = useCatering && cateringOffer(run.state, defs) !== null
+    if (cateringOffered) send(run, { type: 'setCatering', accept: true }, 'catering')
     if (useTrend) followTrend(run, built, opts.sharedInterval ?? 80)
     noteGoals()
     let branchSpentToday = 0
@@ -729,6 +744,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       repAtStart: run.state.repAtDayStart,
       addOnsSold: d.addOnsSold ?? 0,
       addOnRevenue: d.addOnRevenue ?? 0,
+      cateringOffered,
+      catering: d.catering ?? null,
       bought,
       spent: spentToday,
       branchNets: (d.branches ?? []).map((b) => b.net),

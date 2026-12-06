@@ -235,3 +235,22 @@ describe('lemonade project (drinks pack)', () => {
     expect(r.days.every((d) => d.addOnsSold === 0)).toBe(true)
   })
 })
+
+describe('catering (GAME_DESIGN 6.5)', () => {
+  it('accepts and fills orders only with the option; without it the run is the same as before', () => {
+    const on = runJourney(DEFS, 'journey-1', { maxDays: 14, catering: true })
+    const off = runJourney(DEFS, 'journey-1', { maxDays: 14, catering: false })
+    const plain = runJourney(DEFS, 'journey-1', { maxDays: 14 })
+    expect(on.failures).toEqual([])
+    expect(on.days.some((d) => d.cateringOffered)).toBe(true)
+    const orders = on.days.flatMap((d) => (d.catering === null ? [] : [d.catering]))
+    expect(orders.length).toBeGreaterThanOrEqual(1)
+    expect(orders.some((o) => o.delivered > 0)).toBe(true)
+    // An offered day always has a result at day end, and an accepted order is never left in the state.
+    expect(on.days.every((d) => d.cateringOffered === (d.catering !== null))).toBe(true)
+    expect(on.state.catering).toBeUndefined()
+    expect(off.days.some((d) => d.cateringOffered || d.catering !== null)).toBe(false)
+    expect(off.hash).toBe(plain.hash)
+    expect(on.hash).not.toBe(off.hash)
+  }, 60_000)
+})

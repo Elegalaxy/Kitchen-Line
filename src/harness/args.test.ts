@@ -74,13 +74,13 @@ describe('parseArgs', () => {
   it('parses journey mode with defaults and flags', () => {
     expect(parse('--journey')).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
+      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
     })
     expect(
       parse('--journey', '--seeds', '5', '--cautious', '--no-throttle', '--fryer', 'never', '--max-days', '15', '--example', '3'),
     ).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
+      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
     })
   })
 
@@ -160,6 +160,13 @@ describe('parseArgs', () => {
     expect(m.ok && m.options.mode === 'journey' && [m.options.chain, m.options.maxDays]).toEqual([false, 50])
     const d = parse('--journey')
     expect(d.ok && d.options.mode === 'journey' && [d.options.chain, d.options.maxDays]).toEqual([true, 60])
+  })
+
+  it('catering is off by default; --catering turns it on and --no-catering off again', () => {
+    expect(parse('--journey')).toMatchObject({ options: { catering: false } })
+    expect(parse('--journey', '--catering')).toMatchObject({ options: { catering: true } })
+    expect(parse('--journey', '--catering', '--no-catering')).toMatchObject({ options: { catering: false } })
+    expect(parse('--meta', '--catering')).toMatchObject({ options: { catering: true } })
   })
 
   it('the lemonade line is on by default; --no-drinks turns it off', () => {

@@ -54,6 +54,18 @@ function valuesOf(r: JourneyResult, chain: boolean): (number | null)[] {
 
 const median = (v: number[]): number => [...v].sort((a, b) => a - b)[Math.floor((v.length - 1) / 2)]
 
+/**
+ * Restaurant-tier day measures used to judge a rule change (catering plan): mean reputation at the end of the day and mean
+ * items spoiled in service (not counting what is left at close) per day. Null without restaurant days.
+ */
+export function restaurantMetrics(results: JourneyResult[]): { days: number; meanRep: number; wasteInService: number } | null {
+  const days = results.flatMap((r) => r.days).filter((d) => d.tier === 'restaurant')
+  if (days.length === 0) return null
+  const meanRep = days.reduce((sum, d) => sum + d.rep, 0) / days.length
+  const wasteInService = days.reduce((sum, d) => sum + d.wasteSpoiled - d.wasteOvernight, 0) / days.length
+  return { days: days.length, meanRep, wasteInService }
+}
+
 /** Per-seed table, the aggregate rows and the playtime lines. */
 export function formatJourneyTable(results: JourneyResult[]): string[] {
   const chain = results.some((r) => r.chain)
@@ -105,6 +117,24 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
       `drinks sold: ${drinkDays.length} days in ${seeds} of ${results.length} seeds, a day median ${median(sold)}, min ${Math.min(...sold)}, max ${Math.max(...sold)}; ` +
         `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${((revenue * 100) / sales).toFixed(1)}%)`,
     )
+  }
+  // Catering (GAME_DESIGN 6.5): only printed when the player accepted offers, so runs without catering print what they always did.
+  const offered = allDays.filter((d) => d.cateringOffered)
+  if (offered.length > 0) {
+    const orders = allDays.flatMap((d) => (d.catering === null ? [] : [d.catering]))
+    const done = orders.filter((o) => o.done).length
+    const restaurant = allDays.filter((d) => d.tier === 'restaurant')
+    const money = orders.reduce((sum, o) => sum + o.revenue, 0)
+    const sales = restaurant.reduce((sum, d) => sum + d.sales, 0)
+    const copies = orders.reduce((sum, o) => sum + o.delivered, 0)
+    const asked = orders.reduce((sum, o) => sum + o.qty, 0)
+    const seeds = results.filter((r) => r.days.some((d) => d.cateringOffered)).length
+    lines.push(
+      `catering: ${offered.length} offers accepted on ${restaurant.length} restaurant days in ${seeds} of ${results.length} seeds; done ${done}, missed ${orders.length - done} (completion ${orders.length === 0 ? '-' : Math.round((done * 100) / orders.length)}%); ` +
+        `copies delivered ${copies} of ${asked}; catering money ${formatMoney(money)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((money * 100) / sales).toFixed(1)}%)`,
+    )
+    const m = restaurantMetrics(results)
+    if (m !== null) lines.push(`restaurant days: mean reputation ${m.meanRep.toFixed(2)}, spoiled in service a day (mean) ${m.wasteInService.toFixed(1)}`)
   }
   const trendSales = allDays.flatMap((d) => (d.trend === 'riceBowl' || d.trend === 'sandwich' ? [d.trendServed] : []))
   if (trendSales.length > 0) lines.push(`rice bowl and sandwich trend days: ${trendSales.length}, trend dish sold median ${median(trendSales)}`)
@@ -169,7 +199,7 @@ export function formatJourneyDays(r: JourneyResult): string[] {
     lines.push(
       `  day ${String(d.day).padStart(2)} ${d.tier.padEnd(10)} money=${pad(formatMoney(d.moneyStart), 9)} menu=${d.menuSize} ` +
         `cust=${pad(String(d.customers), 3)} served=${pad(String(d.servedPct), 3)}% profit=${pad(formatMoney(d.profit), 8)} ` +
-        `stars=${d.rep.toFixed(2)} lost=${d.lostPatience}/${d.lostNoMatch}/${d.lostFull} fries=${d.friesMade}/${d.friesServed} ${d.season === null ? '' : `season=${d.season} `}${d.trend === null ? '' : `trend=${d.trend}:${d.trendServed} `}${d.addOnsSold === 0 ? '' : `drinks=${d.addOnsSold}/${formatMoney(d.addOnRevenue)} `}${d.critic === null ? '' : `critic=${d.critic.stars}*${d.critic.served ? 'served' : 'lost'} `}${d.branchNets.length === 0 ? '' : `branches=${d.branchNets.map((n) => formatMoney(n)).join('/')} `}${d.bought.join(',')}`,
+        `stars=${d.rep.toFixed(2)} lost=${d.lostPatience}/${d.lostNoMatch}/${d.lostFull} fries=${d.friesMade}/${d.friesServed} ${d.season === null ? '' : `season=${d.season} `}${d.trend === null ? '' : `trend=${d.trend}:${d.trendServed} `}${d.addOnsSold === 0 ? '' : `drinks=${d.addOnsSold}/${formatMoney(d.addOnRevenue)} `}${d.catering === null ? '' : `catering=${d.catering.delivered}/${d.catering.qty}:${d.catering.done ? 'done' : 'missed'}/${formatMoney(d.catering.revenue)} `}${d.critic === null ? '' : `critic=${d.critic.stars}*${d.critic.served ? 'served' : 'lost'} `}${d.branchNets.length === 0 ? '' : `branches=${d.branchNets.map((n) => formatMoney(n)).join('/')} `}${d.bought.join(',')}`,
     )
   }
   return lines
