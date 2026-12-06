@@ -24,8 +24,8 @@ export const USAGE = [
   '  --no-pro     journey: never swap the fries fryer for a pro fryer',
   '  --no-trend   journey: never speed up a slowed line on the day its dish trends',
   '  --no-seasonal  journey: never build the autumn pumpkin soup line',
-  '  --drinks     journey: also build the lemonade line at the second pass and list lemonade (drinks pack; off by default, see the drinks plan)',
-  '  --no-drinks  journey: no lemonade line (the default; the explicit form for comparisons)',
+  '  --drinks     journey: build the lemonade line at the second pass and list lemonade (drinks pack; the default since 2026-12-06, see the drinks plan)',
+  '  --no-drinks  journey: no lemonade line (for comparisons)',
   '  --fryer      journey: second fryer line at the restaurant tier: auto (default, when fries customers gave up), always, never',
   '  --no-chain   journey: stop at the restaurant end screen (default: keep playing, open branches, stop at the chain end screen)',
   '  --start-layout  journey: begin with this layout already built for free (friesLine or friesSaladLine); the script skips what it covers',
@@ -88,7 +88,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let pro = true
   let trend = true
   let seasonal = true
-  let drinks = false
+  let drinks = true
   let pause = true
   let fryer: FryerMode = 'auto'
   let seeds = 20

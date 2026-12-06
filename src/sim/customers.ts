@@ -12,8 +12,8 @@
 //      none -> lostNoMatch; waiting full -> lostFull; otherwise they join `waiting`.
 //   3. Matching: each dish on the pass shelf (oldest first) goes to the oldest waiting
 //      customer who ordered exactly that dish (a sale, economy.ts). Unmatched dishes stay.
-//      Drinks pack: a served customer (not a critic) may then take the first menu add-on waiting on the same pass's
-//      shelf (`offerAddOn`): a pure hash decides, with no random draw, so arrivals and reviews are untouched.
+//      Drinks pack: a served customer (not a critic) may then take the first menu add-on waiting on the shelf of any pass
+//      (the pass they were served at first, `offerAddOn`): a pure hash decides, with no random draw, so arrivals and reviews are untouched.
 // The taste pool leaves out dishes of a higher tier and tiered dishes not unlocked (no `requiresTier` = always in).
 // At the restaurant tier the day's trending dish (trend.ts) has double taste weight; the draw count is unchanged.
 // With the Press pass house rule a critic's 4+ star visit makes the next day's sales pay extra (rules.ts `writeUpPay`).
@@ -196,18 +196,24 @@ export function takesAddOn(seed: string, dish: DishId, day: number, id: number):
 }
 
 /**
- * Mutates `state`: the served `customer` is offered the first add-on on the menu that waits on this pass's shelf. They take
- * it when the hash allows and their budget after the dish covers the menu price; the drink then leaves the shelf and is paid.
+ * Mutates `state`: the served `customer` is offered the first add-on on the menu that waits on any pass's shelf (the pass they
+ * were served at first, then the others in building id order). They take it when the hash allows and their budget after the
+ * dish covers the menu price; the drink then leaves that shelf and is paid.
  */
-function offerAddOn(state: GameState, defs: Defs, pass: Extract<Building, { kind: 'pass' }>, customer: Customer): void {
+function offerAddOn(state: GameState, defs: Defs, served: Extract<Building, { kind: 'pass' }>, customer: Customer): void {
   if (customer.critic === true) return
+  const passes = [served]
+  for (const id of Object.keys(state.buildings).map(Number).sort((a, b) => a - b)) {
+    const b = state.buildings[id]
+    if (b !== undefined && b.kind === 'pass' && b !== served) passes.push(b)
+  }
   for (const entry of state.menu) {
     if (defs.dishes[entry.dish]?.addOn !== true) continue
-    const at = pass.shelf.findIndex((item) => item.type === entry.dish)
-    if (at < 0) continue
-    // The first add-on on the menu that is on the shelf is the one offered.
+    const pass = passes.find((p) => p.shelf.some((item) => item.type === entry.dish))
+    if (pass === undefined) continue
+    // The first add-on on the menu that is on a shelf is the one offered.
     if (takesAddOn(state.seed, entry.dish, state.day, customer.id) && customer.budget - customer.price >= entry.price) {
-      pass.shelf.splice(at, 1)
+      pass.shelf.splice(pass.shelf.findIndex((item) => item.type === entry.dish), 1)
       recordAddOn(state, entry.dish, entry.price)
     }
     return

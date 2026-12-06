@@ -109,6 +109,34 @@ describe('add-on sale', () => {
     expect(s.events).toContainEqual({ type: 'addOnSold', tick: s.tick, dish: 'lemonade', price: PRICE.lemonade })
   })
 
+  it('a drink on another pass is sold too, and the pass where the customer was served is checked first', () => {
+    const taker = idWhere('lemonade', true)
+    // Drink only on a second pass: still sold.
+    const s = scene(customer(taker), ['lemonade'], [])
+    const first = passOf(s)
+    const second = structuredClone(first)
+    second.id = 900
+    second.shelf = [{ id: 2001, type: 'lemonade', bornTick: 0 }]
+    s.buildings[900] = second
+    stepCustomers(s, DEFS)
+    expect(s.today.addOnsSold).toBe(1)
+    expect(s.buildings[900] !== undefined && s.buildings[900].kind === 'pass' && s.buildings[900].shelf).toEqual([])
+    // Drink on both passes, customer served at the second one: that pass gives it up, the first keeps its own.
+    const t = scene(customer(taker), ['lemonade'], ['lemonade'])
+    const a = passOf(t)
+    const b2 = structuredClone(a)
+    b2.id = 900
+    b2.shelf = [
+      { id: 2002, type: 'fries', bornTick: 0 },
+      { id: 2003, type: 'lemonade', bornTick: 0 },
+    ]
+    a.shelf = [{ id: 2004, type: 'lemonade', bornTick: 0 }]
+    t.buildings[900] = b2
+    stepCustomers(t, DEFS)
+    expect(a.shelf.map((i) => i.type)).toEqual(['lemonade'])
+    expect(b2.shelf.map((i) => i.type)).toEqual([])
+  })
+
   it('a refusing customer leaves the drink on the shelf', () => {
     const s = scene(customer(idWhere('lemonade', false)), ['lemonade'], ['lemonade'])
     stepCustomers(s, DEFS)

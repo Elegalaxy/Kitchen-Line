@@ -320,7 +320,7 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
               {view.drinks.count} / {view.drinks.cap} on menu{drinksFull ? ' ⚠ full' : ''}
             </span>
           </h3>
-          <p className="menu-note">A drink sells on top of a dish when it waits on the same pass. It is not ordered on its own.</p>
+          <p className="menu-note">A drink sells on top of a dish when it waits on any pass. It is not ordered on its own.</p>
           <table className="menu-table" role="table" aria-label="Drinks">
             <thead className="sr-only" role="rowgroup">
               <tr role="row">

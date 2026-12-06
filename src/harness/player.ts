@@ -363,7 +363,7 @@ const PUMPKIN_PANTRY = { x: 11, y: 2 } as const
  * blender (9,1) facing south straight into the pass. Rows y = 0 and 1 at x >= 8 are used by no other project.
  */
 /** Lemon pantry interval: at 20 the line makes about 60 drinks a day for about 10 to 20 buyers (the allowed intervals are 10, 20, 40 and 80) and the rest is wasted. */
-const LEMONADE_INTERVAL = 80
+const LEMONADE_INTERVAL = 40
 const LEMONADE: Project = {
   id: 'lemonade',
   dish: 'lemonade',
@@ -658,7 +658,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       if (usePass2 && built.has('sandwich') && tryBuild(PASS2, bought) === 'built') spent = true
       if (!(cautious && spent) && tryBuild(PUMPKIN, bought) === 'built') spent = true
     }
-    // Drinks: the lemonade line needs a second line serving into the second pass (a drink only sells with a dish of the same pass).
+    // Drinks: the lemonade line needs a second line serving into the second pass (a drink sells with a dish from any pass).
     if (useDrinks && run.state.tier === 'restaurant' && (built.has('fries2') || built.has('pumpkinSoup')) && !(cautious && spent)) {
       if (tryBuild(LEMONADE, bought) === 'built') spent = true
     }
