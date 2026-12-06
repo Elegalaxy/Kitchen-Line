@@ -3181,3 +3181,84 @@ kbd {
     min-height: 44px;
   }
 }
+
+/* Catering orders (GAME_DESIGN 6.5): the Menu tab card and the Orders-strip chip. Existing colour tokens only; the chip
+   states carry an icon and a word as well as the colour. */
+.catering-card {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--money);
+  border-radius: 6px;
+  background: var(--surface-raised);
+}
+
+.catering-accepted {
+  border-color: var(--good);
+}
+
+.catering-title {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.catering-card .kv-row {
+  font-size: 0.875rem;
+}
+
+.catering-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+}
+
+.catering-btn {
+  min-width: 132px;
+  min-height: 44px;
+}
+
+.catering-status {
+  flex: 1 1 140px;
+  min-height: 2.6em; /* the two texts are one line each, so accepting does not shift the table */
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.catering-note {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.catering-accepted .catering-status {
+  color: var(--good);
+}
+
+.orders-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.catering-chip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.catering-done {
+  color: var(--good);
+}
+
+.catering-missed {
+  color: var(--bad);
+}

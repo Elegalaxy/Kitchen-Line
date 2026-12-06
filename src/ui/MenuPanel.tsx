@@ -23,6 +23,7 @@ import { formatMoney, reasonText } from './format.ts'
 import { debugLog } from './debug.ts'
 import { checkPriceText, menuView } from './menuView.ts'
 import type { MenuRow } from './menuView.ts'
+import { cateringCard } from './cateringView.ts'
 import { centsToInput } from './money.ts'
 import { CostArrow, SeasonTagView } from './seasonParts.tsx'
 import { costTitle, seasonEffects, seasonView } from './seasonView.ts'
@@ -227,6 +228,63 @@ function Row({
   )
 }
 
+/**
+ * Catering order card (GAME_DESIGN 6.5), build phase, when the next day has an offer. Key-value rows for the numbers, one
+ * toggle button (aria-pressed) to accept or cancel. The status line has a reserved height, so accepting shifts nothing.
+ */
+function CateringSection({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
+  const card = cateringCard(snap.state, ctx.store.defs)
+  if (card === null) return null
+  const toggle = (): void => {
+    debugLog('[ui]', 'catering', card.accepted ? 'cancel' : 'accept')
+    report(ctx, ctx.store.dispatch({ type: 'setCatering', accept: !card.accepted }))
+  }
+  return (
+    <div className={`catering-card${card.accepted ? ' catering-accepted' : ''}`} role="group" aria-label="Catering order">
+      <h3 className="catering-title">
+        <span aria-hidden="true">🍽️</span> Catering order
+      </h3>
+      <dl className="kv">
+        <div className="kv-row">
+          <dt>Dish</dt>
+          <dd>
+            <span aria-hidden="true">{card.emoji}</span> {card.name}
+          </dd>
+        </div>
+        <div className="kv-row">
+          <dt>Amount</dt>
+          <dd className="num">{card.qty}</dd>
+        </div>
+        <div className="kv-row">
+          <dt>Due by</dt>
+          <dd className="num">{card.dueText}</dd>
+        </div>
+        <div className="kv-row">
+          <dt>Pays per dish</dt>
+          <dd className="num">{formatMoney(card.pay)}</dd>
+        </div>
+        <div className="kv-row">
+          <dt>Bonus if complete</dt>
+          <dd className="num">{formatMoney(card.bonus)}</dd>
+        </div>
+        <div className="kv-row">
+          <dt>If missed</dt>
+          <dd className="num">{card.missedText}</dd>
+        </div>
+      </dl>
+      <div className="catering-actions">
+        <button type="button" className={`${card.accepted ? 'btn-quiet' : 'btn-primary'} catering-btn`} aria-pressed={card.accepted} onClick={toggle}>
+          {card.accepted ? 'Cancel order' : 'Accept order'}
+        </button>
+        <p className="catering-status num" role="status">
+          {card.accepted ? `✔ Accepted: ${formatMoney(card.total)} if complete` : `Worth ${formatMoney(card.total)} if complete`}
+        </p>
+      </div>
+      <p className="catering-note">Spare dishes on the pass fill it after the walk-ins are served.</p>
+    </div>
+  )
+}
+
 export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
   const { defs } = ctx.store
   const view = menuView(
@@ -263,6 +321,7 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
         {view.note === null ? 'Edit the menu and prices, then open for service.' : `🔒 ${view.note}.`}
         {lockedLeft ? ' Locked dishes are on the Upgrades tab.' : ''}
       </p>
+      <CateringSection ctx={ctx} snap={snap} />
       {season !== null && (
         <div className="season-banner">
           <p className="season-title num">

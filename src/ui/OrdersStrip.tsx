@@ -5,12 +5,14 @@
 // shows an alarm icon (colour is never the only cue). On narrow screens the chips shrink so ten
 // slots fit one row, and the critic tag keeps only its star. Phones show no slots outside service,
 // so the grid sits higher while building; during service they drop the note line from view, which
-// keeps the shift at opening small and the height fixed all day. Read-only: nothing here is clickable.
+// keeps the shift at opening small and the height fixed all day. An accepted catering order shows as a chip on the title row
+// (icon plus text when done or missed, never colour alone), so it adds no height. Read-only: nothing here is clickable.
 
 import type { CSSProperties } from 'react'
 import type { Customer, Defs, GameState } from '../sim/types.ts'
 import { waitingCap } from '../sim/upgrades.ts'
 import { formatMoney } from './format.ts'
+import { cateringChip } from './cateringView.ts'
 import { criticBadge } from './criticView.ts'
 import { orderColumns, ordersNote, patienceLeft, patienceLevel } from './orders.ts'
 
@@ -51,11 +53,20 @@ function Chip({ c, tick, defs }: { c: Customer; tick: number; defs: Defs }) {
 
 export default function OrdersStrip({ state, defs }: { state: GameState; defs: Defs }) {
   const cap = waitingCap(state, defs)
+  const chip = cateringChip(state, defs)
   const slots = Array.from({ length: cap }, (_, i) => state.waiting[i] ?? null)
   return (
     <section className={`orders${state.phase === 'service' ? '' : ' orders-closed'}`} aria-label="Waiting orders">
-      <h2 className="panel-title">
-        Orders <span className="num">{state.waiting.length} / {cap}</span>
+      <h2 className="panel-title orders-title">
+        <span>
+          Orders <span className="num">{state.waiting.length} / {cap}</span>
+        </span>
+        {chip !== null && (
+          <span className={`catering-chip catering-${chip.tone} num`} title={chip.text}>
+            {chip.icon !== '' && <span aria-hidden="true">{chip.icon} </span>}
+            {chip.text}
+          </span>
+        )}
       </h2>
       <p className="orders-empty">{ordersNote(state)}</p>
       <ul className="orders-list" style={{ '--order-cols': orderColumns(cap) } as CSSProperties}>

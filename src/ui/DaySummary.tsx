@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { TIER_RANK } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
+import { cateringSummaryRow } from './cateringView.ts'
 import { summarizeDay } from '../sim/summary.ts'
 import type { Defs, GameState, Tier } from '../sim/types.ts'
 import {
@@ -116,6 +117,7 @@ export default function DaySummary({
   const dishIds = [...Object.values(defs.dishes).filter((d) => inTier(d) && d.addOn !== true).map((d) => d.id), ...sum.dishes.map((r) => r.dish).filter((id) => defs.dishes[id] === undefined)]
   const { active, idle } = splitDishRows(dishIds, stats)
   const addOns = addOnsView(last, state.menu, defs)
+  const catering = cateringSummaryRow(last, defs)
 
   return (
     <div className="modal-backdrop">
@@ -206,6 +208,16 @@ export default function DaySummary({
                   v={
                     <>
                       {addOns.count} (<Money cents={addOns.cents} />)
+                    </>
+                  }
+                />
+              )}
+              {catering !== null && (
+                <Row
+                  k="Catering"
+                  v={
+                    <>
+                      {catering.text}, <Money cents={catering.cents} />
                     </>
                   }
                 />
