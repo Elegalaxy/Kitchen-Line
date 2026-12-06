@@ -61,6 +61,7 @@ const exit: Command[] = [at('belt', 5, 2), at('belt', 6, 2)]
  */
 const lemonade: Command[] = [
   pantry(0, 0, 'lemon'),
+  { type: 'configure', x: 0, y: 0, interval: 40 }, // 40 ticks: a lemon pantry at 20 floods the blender and wastes ~30 drinks a day
   at('belt', 1, 0),
   at('blender', 2, 0),
   at('belt', 3, 0),
