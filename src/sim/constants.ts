@@ -229,7 +229,7 @@ export const CATERING_DUE_TICK = 1380
 /** GAME_DESIGN 6.5: each delivered copy pays this percent of the dish's reference price (not the menu price). */
 export const CATERING_PAY_PERCENT = 100
 /** GAME_DESIGN 6.5: a completed order pays this percent of amount x reference price on top, once. */
-export const CATERING_BONUS_PERCENT = 50
+export const CATERING_BONUS_PERCENT = 100
 /** GAME_DESIGN 6.5 / 6.3: a missed order counts as this many stars, CATERING_MISSED_WEIGHT times in the reputation window. */
 export const CATERING_MISSED_STARS = 1
 export const CATERING_MISSED_WEIGHT = 3
