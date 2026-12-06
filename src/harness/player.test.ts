@@ -271,3 +271,50 @@ describe('catering (GAME_DESIGN 6.5)', () => {
     expect(declined).toBeGreaterThan(0)
   }, 120_000)
 })
+
+describe('pizza project (oven pack)', () => {
+  const tilesOf = (cmds: ReturnType<typeof projectList>[number]['cmds']): string[] =>
+    cmds.flatMap((c) => (c.type === 'place' ? footprint(c.kind, c.x, c.y, c.dir).map((t) => `${t.x},${t.y}`) : []))
+
+  it('shares only the pass belt (9,3) with the second fryer line, uses no other project tile, and fits the 14x11 grid', () => {
+    const projects = projectList()
+    const pizza = projects.find((p) => p.id === 'pizza')
+    expect(pizza).toBeDefined()
+    const mine = tilesOf(pizza?.cmds ?? [])
+    expect(new Set(mine).size).toBe(mine.length)
+    const shared: string[] = []
+    for (const p of projects) {
+      if (p.id === 'pizza') continue
+      for (const t of tilesOf(p.cmds)) if (mine.includes(t)) shared.push(`${p.id}:${t}`)
+    }
+    expect(shared).toEqual(['fries2:9,3'])
+    for (const t of mine) {
+      const [x, y] = t.split(',').map(Number)
+      expect(x).toBeLessThan(14)
+      expect(y).toBeLessThan(11)
+    }
+    expect(pizza).toMatchObject({ minWidth: 13, minHeight: 10, needs: ['pass2', 'sandwich'] })
+  })
+
+  it('is off unless asked for: the default run never builds an oven', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 4 })
+    expect(Object.values(r.state.buildings).some((b) => b.kind === 'oven')).toBe(false)
+    expect(r.days.every((d) => d.pizza === null)).toBe(true)
+  })
+
+  it('builds the line last, serves pizza from the oven, keeps it off the menu in autumn', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 30, pizza: true, chain: true })
+    expect(r.failures).toEqual([])
+    expect(Object.values(r.state.buildings).filter((b) => b.kind === 'oven').length).toBe(1)
+    const first = r.days.findIndex((d) => d.bought.includes('pizza'))
+    expect(first).toBeGreaterThan(0)
+    // Everything else was bought first.
+    const everythingElse = ['fries', 'salad', 'soup', 'riceBowl', 'sandwich', 'upgrade:plates', 'pass2']
+    for (const id of everythingElse) expect(r.days.findIndex((d) => d.bought.includes(id)), id).toBeLessThanOrEqual(first)
+    const onMenu = r.days.filter((d) => d.pizza !== null)
+    expect(onMenu.length).toBeGreaterThan(0)
+    expect(onMenu.some((d) => (d.pizza?.served ?? 0) > 0)).toBe(true)
+    // In autumn the pumpkin soup keeps the 6th slot (when it is built), so pizza is not on the menu then.
+    for (const d of r.days) if (d.season === 'autumn' && d.pumpkinServed !== null) expect(d.pizza, `day ${d.day}`).toBeNull()
+  }, 60000)
+})

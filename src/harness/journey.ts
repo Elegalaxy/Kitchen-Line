@@ -106,6 +106,19 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
     const seeds = results.filter((r) => r.days.some((d) => d.pumpkinServed !== null)).length
     lines.push(`pumpkin soup on the menu: ${pumpkinDays.length} days in ${seeds} of ${results.length} seeds, sold a day median ${median(pumpkinDays)}, min ${Math.min(...pumpkinDays)}, max ${Math.max(...pumpkinDays)}`)
   }
+  // Pizza (oven plan): only printed when pizza was on the menu, so runs without it print what they always did.
+  const pizzaDays = allDays.flatMap((d) => (d.pizza === null ? [] : [d.pizza]))
+  if (pizzaDays.length > 0) {
+    const seeds = results.filter((r) => r.days.some((d) => d.pizza !== null)).length
+    const restaurant = allDays.filter((d) => d.tier === 'restaurant')
+    const revenue = pizzaDays.reduce((sum, p) => sum + p.sales, 0)
+    const sales = restaurant.reduce((sum, d) => sum + d.sales, 0)
+    const sold = pizzaDays.map((p) => p.served)
+    lines.push(
+      `pizza on the menu: ${pizzaDays.length} days in ${seeds} of ${results.length} seeds, pizzas a day median ${median(sold)}, min ${Math.min(...sold)}, max ${Math.max(...sold)}; ` +
+        `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((revenue * 100) / sales).toFixed(1)}%)`,
+    )
+  }
   const drinkDays = allDays.filter((d) => d.tier === 'restaurant' && d.addOnsSold > 0)
   if (drinkDays.length > 0) {
     const seeds = results.filter((r) => r.days.some((d) => d.addOnsSold > 0)).length

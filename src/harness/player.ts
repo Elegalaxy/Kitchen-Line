@@ -66,6 +66,12 @@
 // pantry intervals and keeps the test-day result of its opening day, so both made a branch poor for good): the day's boosted
 // intervals are set after the branch policy, and a branch whose test day earns under BRANCH_MIN_EXPECTED is opened a day later.
 // `catering: false` or absent changes none of this, so the run is byte-identical to before.
+// Pizza (2026-12-07, `pizza: true`, oven plan): after every dish line and restaurant upgrade is built (and the second pass), the player buys
+// the 14x11 grid (a 3-input assembler has only 2 free input faces on 12x9), unlocks pizza ($150) and builds the pizza line east of the
+// second fryer column: assembler (10,4) facing north into a belt (10,3) that side-loads the pass belt (9,3); dough pantry (10,7), chopper (10,6)
+// and oven (10,5) into its back; tomato pantry (11,6) and chopper (11,5) into its second tile; cheese pantry (12,4) from the east.
+// Outside autumn pizza takes the 6th menu slot; in autumn the pumpkin soup keeps it, pizza is left off the menu and its three pantries are
+// paused (like the pumpkin pantry out of season). Garlic bread is never built. `pizza: false` or absent changes nothing (byte-identical).
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
@@ -130,6 +136,8 @@ export type PlayerOptions = {
   drinks?: boolean
   /** Accept the catering offers whose dish line can fill them (`canCater`), and open a branch only on a good test day (GAME_DESIGN 6.5). Default false here; the CLI turns it on only with `--catering`. */
   catering?: boolean
+  /** Build the pizza line (oven pack) once everything else is built and keep pizza on the menu outside autumn. Default false here; see args.ts. */
+  pizza?: boolean
 }
 
 export type DayLog = {
@@ -168,6 +176,8 @@ export type DayLog = {
   pumpkinPantryOn: boolean | null
   /** Pumpkin soup served that day, or null when it was not on the menu. */
   pumpkinServed: number | null
+  /** Pizzas sold today and their sales in cents when pizza is on the menu; null otherwise. */
+  pizza: { served: number; sales: number } | null
   /** The food critic's result that day (restaurant tier, GAME_DESIGN 9) or null; the scripted player ignores critics. */
   critic: { stars: number; served: boolean } | null
   /** Reputation when the day opened (to see what a critic did to it). */
@@ -225,7 +235,7 @@ type Project = {
   cmds: Command[]
 }
 
-const place = (kind: 'belt' | 'merger' | 'pass' | 'chopper' | 'fryer' | 'stove' | 'blender' | 'assembler' | 'pantry', x: number, y: number, dir: Dir = 1, ingredient?: string): Command =>
+const place = (kind: 'belt' | 'merger' | 'pass' | 'chopper' | 'fryer' | 'stove' | 'blender' | 'oven' | 'assembler' | 'pantry', x: number, y: number, dir: Dir = 1, ingredient?: string): Command =>
   ingredient === undefined ? { type: 'place', kind, x, y, dir } : { type: 'place', kind, x, y, dir, config: { ingredient } }
 const belts = (xs: number[], y: number): Command[] => xs.map((x) => place('belt', x, y))
 const recipeAt = (x: number, y: number, recipe: string): Command => ({ type: 'configure', x, y, recipe })
@@ -389,9 +399,39 @@ const LEMONADE: Project = {
   cmds: [place('pantry', 11, 1, 3, 'lemon'), place('belt', 10, 1, 3), place('blender', 9, 1, 2), ...throttle(LEMONADE_INTERVAL, [[11, 1]])],
 }
 
+/**
+ * Pizza line (oven pack) east of the second fryer column, on the 14x11 grid (needs pass2: its output belt (10,3) side-loads the pass
+ * belt (9,3) that the second fryer line also uses; a build that finds the belt placed skips it). A 3-input assembler has only 2 free
+ * input faces on the 12x9 grid, so the cheese pantry sits on the east side (12,4) and the grid is bought.
+ * Inputs: back (10,5) = oven (dough pantry (10,7) -> chopper (10,6) -> oven bakes the crust); second tile (11,4) = tomato chopper (11,5)
+ * from the south (pantry (11,6)) and the cheese pantry (12,4) from the east.
+ */
+const PIZZA_INTERVAL = 80
+const PIZZA_PANTRIES: [number, number][] = [[10, 7], [11, 6], [12, 4]]
+const PIZZA: Project = {
+  id: 'pizza',
+  dish: 'pizza',
+  minWidth: 13,
+  minHeight: 10,
+  needs: ['pass2', 'sandwich'],
+  cmds: [
+    place('belt', 9, 3, 0),
+    place('belt', 10, 3, 3),
+    place('assembler', 10, 4, 0),
+    recipeAt(10, 4, 'pizza'),
+    place('oven', 10, 5, 0),
+    place('chopper', 10, 6, 0),
+    place('pantry', 10, 7, 0, 'dough'),
+    place('chopper', 11, 5, 0),
+    place('pantry', 11, 6, 0, 'tomato'),
+    place('pantry', 12, 4, 3, 'cheese'),
+    ...throttle(PIZZA_INTERVAL, PIZZA_PANTRIES),
+  ],
+}
+
 /** Every build project of the script with its default arguments, for the tile-collision test. */
 export function projectList(): Project[] {
-  return [...priority(80), PASS2, fries2(80, true), pumpkin(80), LEMONADE]
+  return [...priority(80), PASS2, fries2(80, true), pumpkin(80), LEMONADE, PIZZA]
 }
 
 /** Pantry interval of a slowed line on the day its dish trends. */
@@ -529,10 +569,21 @@ function seasonPantry(run: Run): void {
   if ((b.paused === true) !== paused) send(run, { type: 'configure', x: PUMPKIN_PANTRY.x, y: PUMPKIN_PANTRY.y, paused }, 'season')
 }
 
+/** Pizza's three pantries run while pizza is on the menu and are paused while it is not (autumn, when the pumpkin soup keeps the 6th slot). */
+function pizzaPantries(run: Run, built: Set<string>): void {
+  if (!built.has('pizza')) return
+  const paused = !run.state.menu.some((m) => m.dish === 'pizza')
+  for (const [x, y] of PIZZA_PANTRIES) {
+    const b = pantryAt(run.state, x, y)
+    if (b !== undefined && (b.paused === true) !== paused) send(run, { type: 'configure', x, y, paused }, 'season')
+  }
+}
+
 function syncMenu(run: Run, built: Set<string>): void {
   const cap = run.state.tier === 'restaurant' ? 6 : 4
   const autumn = currentSeason(run.state, run.defs)?.id === 'autumn'
-  const order = autumn ? [...MENU_ORDER, 'pumpkinSoup'] : MENU_ORDER
+  // Pizza comes last: it takes the 6th slot outside autumn; in autumn the pumpkin soup (when built) is ahead of it and keeps the slot.
+  const order = autumn ? [...MENU_ORDER, 'pumpkinSoup', 'pizza'] : [...MENU_ORDER, 'pizza']
   const want = order.filter((d) => built.has(d)).slice(0, cap)
   // Drinks have their own menu cap (2) and come after the dishes.
   if (built.has('lemonade')) want.push('lemonade')
@@ -580,6 +631,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const usePro = opts.pro !== false
   const useDrinks = opts.drinks === true
   const useCatering = opts.catering === true
+  const usePizza = opts.pizza === true && usePass2
   let proFryer = false
   let proFryerDay: number | null = null
   const FRIES2 = fries2(opts.sharedInterval ?? 80, usePass2)
@@ -702,8 +754,19 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     if (useDrinks && run.state.tier === 'restaurant' && (built.has('fries2') || built.has('pumpkinSoup')) && !(cautious && spent)) {
       if (tryBuild(LEMONADE, bought) === 'built') spent = true
     }
+    // Pizza: the last project, once every dish line, the second pass and every restaurant upgrade is in place.
+    if (
+      usePizza &&
+      run.state.tier === 'restaurant' &&
+      PRIORITY.every((p) => built.has(p.id)) &&
+      (opts.upgrades === false || UPGRADE_ORDER.every((id) => run.state.upgrades?.includes(id) === true)) &&
+      !(cautious && spent)
+    ) {
+      if (tryBuild(PIZZA, bought) === 'built') spent = true
+    }
     seasonPantry(run)
     syncMenu(run, built)
+    pizzaPantries(run, built)
     // Catering: accept an offer the dish line can fill (restaurant tier; the offer follows the menu, so this comes after syncMenu).
     const offer = useCatering ? cateringOffer(run.state, defs) : null
     const cateringOffered = offer !== null && canCater(run, offer.dish)
@@ -774,6 +837,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       wasteOvernight: d.wasteOvernight,
       pumpkinPantryOn,
       pumpkinServed: run.state.menu.some((m) => m.dish === 'pumpkinSoup') ? (d.byDish['pumpkinSoup']?.served ?? 0) : null,
+      pizza: run.state.menu.some((m) => m.dish === 'pizza') ? { served: d.byDish['pizza']?.served ?? 0, sales: d.byDish['pizza']?.sales ?? 0 } : null,
       critic: d.critic === undefined ? null : { stars: d.critic.stars, served: d.critic.served },
       repAtStart: run.state.repAtDayStart,
       addOnsSold: d.addOnsSold ?? 0,
