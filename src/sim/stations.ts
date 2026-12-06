@@ -18,7 +18,7 @@ import { ASSEMBLER_TICKS, PRO_TICKS_DEN, PRO_TICKS_NUM } from './constants.ts'
 import { findStationRecipe, opposite, tryInsert } from './transfer.ts'
 import type { Building, Defs, GameState } from './types.ts'
 
-type StationBuilding = Extract<Building, { kind: 'chopper' | 'blender' | 'fryer' | 'stove' }>
+type StationBuilding = Extract<Building, { kind: 'chopper' | 'blender' | 'oven' | 'fryer' | 'stove' }>
 type AssemblerBuilding = Extract<Building, { kind: 'assembler' }>
 
 function pushOutput(state: GameState, defs: Defs, b: StationBuilding, moved: Set<number>): void {

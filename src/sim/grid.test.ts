@@ -39,6 +39,7 @@ const DEFS: Defs = {
     fryer: b('fryer', 4000),
     stove: b('stove', 6000),
     blender: b('blender', 5000),
+    oven: b('oven', 7000),
     assembler: b('assembler', 5000, { tiles: 2 }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),
@@ -242,7 +243,7 @@ describe('place and remove', () => {
     expectRejected(fresh(), { type: 'place', kind: 'assembler', x: 6, y: 2, dir: 0 }, 'occupied')
     expectRejected(fresh(), { type: 'place', kind: 'pass', x: 1, y: 1, dir: 0 }, 'pass cannot be placed')
     expectRejected(fresh(), { type: 'place', kind: 'bin', x: 1.5, y: 1, dir: 0 }, 'invalid command')
-    expectRejected(fresh(), { type: 'place', kind: 'oven' as BuildingKind, x: 1, y: 1, dir: 0 }, 'invalid command')
+    expectRejected(fresh(), { type: 'place', kind: 'toaster' as BuildingKind, x: 1, y: 1, dir: 0 }, 'invalid command')
     expectRejected(fresh(), { type: 'place', kind: 'bin', x: 1, y: 1, dir: 7 as 0 }, 'invalid command')
     expectRejected(fresh(), { type: 'place', kind: 'pantry', x: 1, y: 1, dir: 0, config: { interval: 33 } }, 'invalid config')
     expectRejected(fresh(), { type: 'place', kind: 'bin', x: 1, y: 1, dir: 0, config: { interval: 20 } }, 'invalid config')

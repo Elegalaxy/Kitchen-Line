@@ -57,6 +57,7 @@ const DEFS: Defs = {
     fryer: b('fryer', 4000),
     stove: b('stove', 6000),
     blender: b('blender', 5000),
+    oven: b('oven', 7000),
     assembler: b('assembler', 5000, { tiles: 2 }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),

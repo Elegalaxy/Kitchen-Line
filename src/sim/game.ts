@@ -67,6 +67,7 @@ export function newBuilding(
       return { ...base, kind, filterItem: null, buf: null }
     case 'chopper':
     case 'blender':
+    case 'oven':
     case 'fryer':
     case 'stove':
       return { ...base, kind, input: [], output: null, progress: 0 }

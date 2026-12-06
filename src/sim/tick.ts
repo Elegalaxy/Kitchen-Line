@@ -123,6 +123,7 @@ export function stepTick(state: GameState, defs: Defs): void {
         break
       case 'chopper':
       case 'blender':
+      case 'oven':
       case 'fryer':
       case 'stove':
         stepStation(state, defs, b, moved)

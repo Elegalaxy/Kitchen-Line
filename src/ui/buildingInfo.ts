@@ -35,6 +35,10 @@ export const BUILDING_INFO: Record<BuildingKind, BuildingInfo> = {
     what: 'Blends ingredients that have a blender recipe into drinks, such as lemons into lemonade. Restaurant tier only.',
     inOut: 'In: back and sides. Out: front.',
   },
+  oven: {
+    what: 'Bakes dough that has an oven recipe, such as rolled dough into pizza crust. Restaurant tier only.',
+    inOut: 'In: back and sides. Out: front.',
+  },
   fryer: {
     what: 'Fries ingredients that have a frying recipe. One item at a time, so a busy fryer can become a bottleneck.',
     inOut: 'In: back and sides. Out: front.',

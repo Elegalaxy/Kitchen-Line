@@ -36,6 +36,7 @@ const DEFS: Defs = {
     fryer: bd('fryer', 4000, { pro: { cost: 8000, requiresTier: 'restaurant' } }),
     stove: bd('stove', 6000),
     blender: bd('blender', 5000),
+    oven: bd('oven', 7000),
     assembler: bd('assembler', 5000, { tiles: 2 }),
     pass: bd('pass', 0, { placeable: false }),
     bin: bd('bin', 500),
@@ -264,7 +265,7 @@ describe('rejection', () => {
     const buildings = (e: { state: Record<string, unknown> }): Record<string, Record<string, unknown>> =>
       e.state.buildings as Record<string, Record<string, unknown>>
     expectRejected(damaged(s, (e) => (buildings(e)[first].x = 99)), 'outside')
-    expectRejected(damaged(s, (e) => (buildings(e)[first].kind = 'oven')), 'kind')
+    expectRejected(damaged(s, (e) => (buildings(e)[first].kind = 'toaster')), 'kind')
     expectRejected(damaged(s, (e) => (buildings(e)[first].dir = 4)), 'dir')
     expectRejected(damaged(s, (e) => (buildings(e)[first].id = 77)), 'id')
     expectRejected(damaged(s, (e) => (buildings(e)[first].status = 'on fire')), 'status')
@@ -499,7 +500,7 @@ describe('chain stage (branches)', () => {
     const s = chainState()
     expect(reasonOf(edited(s, (st) => (st.branches[0].blueprint.tiles = [])))).toContain('state.branches[0].blueprint.tiles')
     const firstId = Object.keys(s.branches?.[0].blueprint.buildings ?? {})[0]
-    expect(reasonOf(edited(s, (st) => (st.branches[0].blueprint.buildings[firstId].kind = 'oven')))).toContain(
+    expect(reasonOf(edited(s, (st) => (st.branches[0].blueprint.buildings[firstId].kind = 'toaster')))).toContain(
       `state.branches[0].blueprint.buildings.${firstId}.kind`,
     )
     expect(reasonOf(edited(s, (st) => (st.branches[0].blueprint.tiles[0] = 999)))).toContain('state.branches[0].blueprint.tiles[0]')
@@ -562,6 +563,30 @@ describe('blender', () => {
   it('rejects a pro blender', () => {
     const s = blenderState()
     const id = String(Object.values(s.buildings).find((b) => b.kind === 'blender')?.id)
+    expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
+  })
+})
+
+describe('oven', () => {
+  const buildingsOf = (e: { state: Record<string, unknown> }): Record<string, Record<string, unknown>> =>
+    e.state.buildings as Record<string, Record<string, unknown>>
+
+  function ovenState(): GameState {
+    let s: GameState = { ...createGame(DEFS, 'save-oven'), tier: 'restaurant' }
+    s = must(s, { type: 'place', kind: 'oven', x: 2, y: 4, dir: 1 })
+    return s
+  }
+
+  it('keeps an oven through a save and load', () => {
+    const s = ovenState()
+    const loaded = roundTrip(s)
+    expect(stateHash(loaded)).toBe(stateHash(s))
+    expect(Object.values(loaded.buildings).some((b) => b.kind === 'oven')).toBe(true)
+  })
+
+  it('rejects a pro oven', () => {
+    const s = ovenState()
+    const id = String(Object.values(s.buildings).find((b) => b.kind === 'oven')?.id)
     expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
   })
 })
