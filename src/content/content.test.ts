@@ -182,7 +182,7 @@ describe('drinks pack', () => {
     }
     expect(DEFS.dishes.lemonade).toMatchObject({ refPrice: 150, unlockCost: 6000 })
     expect(DEFS.dishes.smoothie).toMatchObject({ refPrice: 250, unlockCost: 9000 })
-    expect(Object.values(DEFS.dishes).filter((d) => d.addOn === true).map((d) => d.id)).toEqual(['lemonade', 'smoothie'])
+    expect(Object.values(DEFS.dishes).filter((d) => d.addOn === true && d.side !== true).map((d) => d.id)).toEqual(['lemonade', 'smoothie'])
   })
 
   it('choppedFruit comes from a chopper recipe on fruit', () => {
@@ -216,14 +216,14 @@ describe('oven pack', () => {
     expect(DEFS.items.dough.spoilTicks).toBeUndefined()
   })
 
-  it('pizza and garlic bread are restaurant dishes, not add-ons, with no season', () => {
+  it('pizza is a dish and garlic bread a side add-on, both restaurant tier with no season', () => {
     expect(DEFS.dishes.pizza).toMatchObject({ refPrice: 1400, popularity: 3, unlockCost: 15000, inputs: ['crust', 'slicedTomato', 'cheese'] })
-    expect(DEFS.dishes.garlicBread).toMatchObject({ refPrice: 500, popularity: 2, unlockCost: 8000 })
+    expect(DEFS.dishes.garlicBread).toMatchObject({ refPrice: 300, popularity: 2, unlockCost: 8000, addOn: true, side: true })
+    expect(DEFS.dishes.pizza.addOn).toBeUndefined()
     for (const id of ['pizza', 'garlicBread']) {
       const d = DEFS.dishes[id]
       expect(d.requiresTier, id).toBe('restaurant')
       expect(d.startsUnlocked, id).toBe(false)
-      expect(d.addOn, id).toBeUndefined()
       expect(d.season, id).toBeUndefined()
     }
     expect(DEFS.dishes.garlicBread.inputs).toBeUndefined()

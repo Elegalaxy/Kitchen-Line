@@ -30,6 +30,7 @@
 //   fishAndChipsLine: fish -> fryer -> anchor back; potato -> chopper -> fryer -> second tile back. Costs $198.
 //   cheeseburgerLine: bun -> anchor back; patty -> stove -> second tile back; cheese -> belt -> anchor north. Costs $172.
 // Drinks pack lines (restaurant tier, GAME_DESIGN 5.4): lemonadeLine (friesLine plus a lemonade line on row y = 0) and fishAndChipsLemonadeLine.
+// garlicBreadLine: a side cannot sell on its own, so a fries line on row y = 0 feeds the same pass (the same shape as the lemonade line).
 
 import type { LayoutSetup } from '../sim/layout.ts'
 import type { Command } from '../sim/types.ts'
@@ -66,6 +67,19 @@ const lemonade: Command[] = [
   at('blender', 2, 0),
   at('belt', 3, 0),
   at('belt', 4, 0),
+  at('belt', 5, 0),
+  at('belt', 6, 0),
+  at('belt', 7, 0, 2),
+  at('belt', 7, 1, 2),
+]
+
+/** A fries line on row y = 0, down the column x = 7 into the pass from the north (the same shape as the lemonade line). */
+const friesTop: Command[] = [
+  pantry(0, 0, 'potato'),
+  at('belt', 1, 0),
+  at('chopper', 2, 0),
+  at('belt', 3, 0),
+  at('fryer', 4, 0),
   at('belt', 5, 0),
   at('belt', 6, 0),
   at('belt', 7, 0, 2),
@@ -245,8 +259,17 @@ export const LAYOUTS: Record<string, Command[]> = {
     recipe('pizza'),
     ...exit,
   ],
-  // garlicBreadLine: dough -> belt -> oven -> belts -> pass (the oven alone makes the dish).
-  garlicBreadLine: [first('dough'), at('belt', 1, 2), at('oven', 2, 2), at('belt', 3, 2), at('belt', 4, 2), ...exit],
+  // garlicBreadLine: dough -> belt -> oven -> belts -> pass (the oven alone makes the side); fries come down from row y = 0.
+  garlicBreadLine: [
+    first('dough'),
+    { type: 'configure', x: 0, y: 2, interval: 80 }, // a side sells only on top of fries: a faster pantry wastes most of it
+    at('belt', 1, 2),
+    at('oven', 2, 2),
+    at('belt', 3, 2),
+    at('belt', 4, 2),
+    ...exit,
+    ...friesTop,
+  ],
 }
 
 /** Dev-loader setup per layout: unlocks (and money) the commands alone cannot provide. */
@@ -261,7 +284,7 @@ export const LAYOUT_SETUP: Record<string, LayoutSetup> = {
   cheeseburgerLine: { menu: ['cheeseburger'], unlock: ['cheeseburger'], money: 30000, tier: 'restaurant' },
   lemonadeLine: { menu: ['fries', 'lemonade'], unlock: ['lemonade'], money: 30000, tier: 'restaurant' },
   pizzaLine: { menu: ['pizza'], unlock: ['pizza'], money: 40000, tier: 'restaurant' },
-  garlicBreadLine: { menu: ['garlicBread'], unlock: ['garlicBread'], money: 40000, tier: 'restaurant' },
+  garlicBreadLine: { menu: ['fries', 'garlicBread'], unlock: ['garlicBread'], money: 40000, tier: 'restaurant' },
   fishAndChipsLemonadeLine: {
     menu: ['fishAndChips', 'lemonade'],
     unlock: ['fishAndChips', 'lemonade'],

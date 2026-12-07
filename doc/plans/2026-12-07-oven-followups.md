@@ -1,6 +1,6 @@
 # Oven follow-ups (pro oven and pizza taste, garlic bread as a side, cheaper branch kitchens)
 
-Status: Part A done. User approved the recommended defaults on 2026-12-07: pro oven $140 at the restaurant tier (the scripted player does not build it); pizza taste summer 90 / winter 125, no garlic bread taste; garlic bread gets its own side cap of 1, one side plus one drink per customer, price $3.00; cheaper branch kitchens at 50%, gated on measurement (an earlier chain end screen for all runs is accepted).
+Status: Parts A and B done. User approved the recommended defaults on 2026-12-07: pro oven $140 at the restaurant tier (the scripted player does not build it); pizza taste summer 90 / winter 125, no garlic bread taste; garlic bread gets its own side cap of 1, one side plus one drink per customer, price $3.00; cheaper branch kitchens at 50%, gated on measurement (an earlier chain end screen for all runs is accepted).
 
 Follows `doc/plans/2026-12-06-oven.md`. Executed in the order A, B, C.
 
@@ -31,7 +31,10 @@ Hash check: every layout of `--list` (`--seed demo --days 5`), `--journey --seed
 
 ## Part B: garlic bread as a side add-on
 
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-07: built as planned. The menu panel renders drinks and sides with one shared group component. Typecheck, lint, 903 tests and the perf test (alone) pass. Browser check at 375, 1024 and 1280 px on `?layout=garlicBreadLine`: the "Sides 1 / 1 on menu, full" group shows, no sideways scroll, 44 px toggle, no console errors. Hash check: only `layout-garlicBreadLine` differs (expected).
+- `garlicBreadLine` (seed demo, 5 days; the CLI labels all add-ons "drinks"): sides sold 10 / 13 / 13 / 13 / 9 for 38 / 37 / 38 / 37 / 38 served; waste (all items, fries included) 13 / 9 / 10 / 9 / 14. The dough pantry runs at 80 ticks (at 40: the same sales, waste 20 to 24).
+- Note: a customer's budget is 100 to 160% of their first liked dish, so a $3.00 side on top of $3.00 fries is only affordable to customers whose first liked dish was dearer.
 - `DishDef.side` next to `addOn`; `SIDE_MENU_CAP` 1, counted apart from drinks; a customer takes at most one drink and one side; garlic bread $3.00.
 
 ## Part C: cheaper branch kitchens (measurement-gated)

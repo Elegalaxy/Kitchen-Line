@@ -3,8 +3,8 @@
 // today. Locked dishes are bought on the Upgrades tab and are not listed here. Each row has
 // a Recipe button that opens that dish's steps (pantry ingredients and stations). The panel
 // is read-only outside the build phase. Rows are laid out as small cards (the side panel is
-// narrow) with the table roles kept for assistive tech. Drinks (add-ons) are listed in a second group, "Drinks (n/2)", under
-// the dishes with their own cap message; their served column shows a dash (drinks are counted together in the day summary). Above the table the restaurant tier shows
+// narrow) with the table roles kept for assistive tech. Add-ons are listed under the dishes in their own groups, "Drinks (n/2)"
+// and "Sides (n/1)", each with its own cap message; their served column shows a dash (add-ons are counted together in the day summary). Above the table the restaurant tier shows
 // the season's price and demand effects and the trend with its advice as plain text.
 //
 // Price input: type dollars, Enter or leaving the field commits, Escape reverts. Invalid
@@ -214,7 +214,7 @@ function Row({
       </td>
       <td className="cell-stat cell-served num" role="cell" data-label="Served">
         {row.served ?? (
-          <span className="faint" aria-label="Not counted per drink">
+          <span className="faint" aria-label="Not counted per add-on">
             —
           </span>
         )}
@@ -285,6 +285,68 @@ function CateringSection({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
   )
 }
 
+/** One add-on group under the dishes (drinks or sides): its own count and cap, same table as the dishes. Nothing when empty. */
+function AddOnGroup({
+  ctx,
+  title,
+  item,
+  note,
+  rows,
+  cap,
+  readOnly,
+  openRecipe,
+  onToggleRecipe,
+}: {
+  ctx: Ctx
+  title: string
+  item: string
+  note: string
+  rows: MenuRow[]
+  cap: { count: number; cap: number }
+  readOnly: boolean
+  openRecipe: string | null
+  onToggleRecipe: (id: string) => void
+}) {
+  if (rows.length === 0) return null
+  return (
+    <>
+      <h3 className="menu-group-title">
+        <span>{title}</span>
+        <span className="num menu-count" aria-live="polite">
+          {cap.count} / {cap.cap} on menu{cap.count >= cap.cap ? ' ⚠ full' : ''}
+        </span>
+      </h3>
+      <p className="menu-note">{note}</p>
+      <table className="menu-table" role="table" aria-label={title}>
+        <thead className="sr-only" role="rowgroup">
+          <tr role="row">
+            <th role="columnheader">On menu</th>
+            <th role="columnheader">{item}</th>
+            <th role="columnheader">Price</th>
+            <th role="columnheader">Reference price</th>
+            <th role="columnheader">Ingredient cost</th>
+            <th role="columnheader">Margin</th>
+            <th role="columnheader">Served today</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {rows.map((row) => (
+            <Row
+              key={row.id}
+              ctx={ctx}
+              row={row}
+              readOnly={readOnly}
+              recipeOpen={openRecipe === row.id}
+              onToggleRecipe={onToggleRecipe}
+              trending={false}
+            />
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
 export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
   const { defs } = ctx.store
   const view = menuView(
@@ -294,7 +356,8 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
     ingredientCostOf,
   )
   const rows = view.rows.filter((row) => !row.locked && !row.addOn)
-  const drinkRows = view.rows.filter((row) => !row.locked && row.addOn)
+  const drinkRows = view.rows.filter((row) => !row.locked && row.addOn && !row.side)
+  const sideRows = view.rows.filter((row) => !row.locked && row.side)
   const [openRecipe, setOpenRecipe] = useState<string | null>(null)
   const tableRef = useRef<HTMLTableElement>(null)
 
@@ -307,7 +370,6 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
   const trend = trendView(snap.state, ctx.store.defs)
   const season = seasonView(snap.state, ctx.store.defs)
   const full = view.count >= view.cap
-  const drinksFull = view.drinks.count >= view.drinks.cap
   const lockedLeft = view.rows.some((row) => row.locked)
   return (
     <section className="panel" aria-label="Menu and prices">
@@ -371,43 +433,28 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
           ))}
         </tbody>
       </table>
-      {drinkRows.length > 0 && (
-        <>
-          <h3 className="menu-group-title">
-            <span>Drinks</span>
-            <span className="num menu-count" aria-live="polite">
-              {view.drinks.count} / {view.drinks.cap} on menu{drinksFull ? ' ⚠ full' : ''}
-            </span>
-          </h3>
-          <p className="menu-note">A drink sells on top of a dish when it waits on any pass. It is not ordered on its own.</p>
-          <table className="menu-table" role="table" aria-label="Drinks">
-            <thead className="sr-only" role="rowgroup">
-              <tr role="row">
-                <th role="columnheader">On menu</th>
-                <th role="columnheader">Drink</th>
-                <th role="columnheader">Price</th>
-                <th role="columnheader">Reference price</th>
-                <th role="columnheader">Ingredient cost</th>
-                <th role="columnheader">Margin</th>
-                <th role="columnheader">Served today</th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {drinkRows.map((row) => (
-                <Row
-                  key={row.id}
-                  ctx={ctx}
-                  row={row}
-                  readOnly={view.readOnly}
-                  recipeOpen={openRecipe === row.id}
-                  onToggleRecipe={toggleRecipe}
-                  trending={false}
-                />
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
+      <AddOnGroup
+        ctx={ctx}
+        title="Drinks"
+        item="Drink"
+        note="A drink sells on top of a dish when it waits on any pass. It is not ordered on its own."
+        rows={drinkRows}
+        cap={view.drinks}
+        readOnly={view.readOnly}
+        openRecipe={openRecipe}
+        onToggleRecipe={toggleRecipe}
+      />
+      <AddOnGroup
+        ctx={ctx}
+        title="Sides"
+        item="Side"
+        note="A side sells on top of a dish when it waits on any pass. A customer takes one drink and one side at most."
+        rows={sideRows}
+        cap={view.sides}
+        readOnly={view.readOnly}
+        openRecipe={openRecipe}
+        onToggleRecipe={toggleRecipe}
+      />
       {view.count === 0 && (
         <p className="empty empty-warn" role="status">
           ⚠ No dishes on the menu: customers will leave.

@@ -137,7 +137,9 @@ export const TIER_RANK: Record<Tier, number> = { stall: 0, restaurant: 1 }
 export const MENU_CAP: Record<Tier, number> = { stall: 4, restaurant: 6 }
 /** GAME_DESIGN 6.1 (drinks pack): add-ons (drinks) have their own menu cap, separate from `MENU_CAP`. */
 export const DRINK_MENU_CAP = 2
-/** GAME_DESIGN 6.2 (drinks pack): percent of served customers who take an offered drink (when the budget allows). */
+/** GAME_DESIGN 6.1 (garlic bread as a side, 2026-12-07): add-ons that are sides have their own cap, apart from the drinks. */
+export const SIDE_MENU_CAP = 1
+/** GAME_DESIGN 6.2 (drinks pack): percent of served customers who take an offered drink or side (when the budget allows). */
 export const ADDON_PERCENT = 80
 /** Plan 2.5: a price may be 50% to 300% of the dish's reference price, in 10-cent steps. */
 export const PRICE_MIN_PERCENT = 50

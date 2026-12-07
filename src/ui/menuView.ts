@@ -1,9 +1,10 @@
 // View model for the menu panel (plan Step 14): one row per dish with everything the table
 // shows, plus the pure helpers behind it (margin text, price text validation, why a toggle
 // or an unlock button is disabled). No React in here, so it is unit-tested directly.
-// Drinks (add-ons, drinks pack) are rows with `addOn` true: they count against their own cap (`drinks`), not the dish cap.
+// Add-ons are rows with `addOn` true: drinks (`side` false) and sides (`side` true) each count against their own cap (`drinks`,
+// `sides`), not the dish cap.
 
-import { DRINK_MENU_CAP, MENU_CAP, TIER_RANK } from '../sim/constants.ts'
+import { DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, TIER_RANK } from '../sim/constants.ts'
 import { priceBounds, priceProblem } from '../sim/menu.ts'
 import type { Defs, DishDef, DishId, GameState } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
@@ -77,10 +78,12 @@ export type MenuRow = {
   seasonWarning: string | null
   /** Price minus cost (null off the menu). */
   margin: MarginView | null
-  /** Dishes of this kind served today (0 before the day starts). Null for a drink (drinks are counted together as add-ons). */
+  /** Dishes of this kind served today (0 before the day starts). Null for an add-on (drinks and sides are counted together as add-ons). */
   served: number | null
-  /** True for an add-on (a drink): listed in its own group with its own cap. */
+  /** True for an add-on (a drink or a side): listed in its own group with its own cap. */
   addOn: boolean
+  /** True for a side (an add-on that is not a drink). */
+  side: boolean
   unlockCost: number
   bounds: { min: number; max: number }
   /** Why the on-menu toggle cannot be used (menu full), or null. Read-only phases are in `lockNote`. */
@@ -91,11 +94,13 @@ export type MenuRow = {
 
 export type MenuView = {
   rows: MenuRow[]
-  /** Dishes on the menu (drinks not counted) and the tier's dish cap. */
+  /** Dishes on the menu (add-ons not counted) and the tier's dish cap. */
   count: number
   cap: number
   /** Drinks on the menu and the drink cap. */
   drinks: { count: number; cap: number }
+  /** Sides on the menu and the side cap. */
+  sides: { count: number; cap: number }
   readOnly: boolean
   note: string | null
 }
@@ -112,9 +117,10 @@ export function menuView(
 ): MenuView {
   const cap = MENU_CAP[state.tier]
   const note = lockNote(state.phase)
-  const isDrink = (id: DishId): boolean => defs.dishes[id]?.addOn === true
-  const count = state.menu.filter((m) => !isDrink(m.dish)).length
-  const drinkCount = state.menu.length - count
+  const isAddOn = (id: DishId): boolean => defs.dishes[id]?.addOn === true
+  const count = state.menu.filter((m) => !isAddOn(m.dish)).length
+  const sideCount = state.menu.filter((m) => defs.dishes[m.dish]?.side === true).length
+  const drinkCount = state.menu.length - count - sideCount
   const servedToday = state.today.day === state.day ? state.today.byDish : {}
   // Dishes of a higher tier (dish pack) are not listed until the restaurant tier.
   const inTier = (d: DishDef): boolean => d.requiresTier === undefined || TIER_RANK[d.requiresTier] <= TIER_RANK[state.tier]
@@ -140,12 +146,17 @@ export function menuView(
       margin: entry === undefined ? null : marginView(entry.price, cost),
       served: d.addOn === true ? null : (servedToday[d.id]?.served ?? 0),
       addOn: d.addOn === true,
+      side: d.side === true,
       unlockCost: d.unlockCost,
       bounds: priceBounds(d.refPrice),
       toggleReason:
         locked || entry !== undefined
           ? null
-          : d.addOn === true
+          : d.side === true
+            ? sideCount >= SIDE_MENU_CAP
+              ? `Sides full (${SIDE_MENU_CAP} / ${SIDE_MENU_CAP})`
+              : null
+            : d.addOn === true
             ? drinkCount >= DRINK_MENU_CAP
               ? `Drinks full (${DRINK_MENU_CAP} / ${DRINK_MENU_CAP})`
               : null
@@ -155,5 +166,5 @@ export function menuView(
       unlockReason: locked && missing > 0 ? `Needs ${formatMoney(missing)} more` : null,
     }
   })
-  return { rows, count, cap, drinks: { count: drinkCount, cap: DRINK_MENU_CAP }, readOnly: note !== null, note }
+  return { rows, count, cap, drinks: { count: drinkCount, cap: DRINK_MENU_CAP }, sides: { count: sideCount, cap: SIDE_MENU_CAP }, readOnly: note !== null, note }
 }

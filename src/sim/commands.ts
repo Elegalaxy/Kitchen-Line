@@ -11,7 +11,7 @@
 // (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch and closeBranch (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
 // ("Keep playing"). After every accepted command the goals are re-checked (goals.ts).
 
-import { DRINK_MENU_CAP, MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
+import { DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
 import { setCatering } from './catering.ts'
 import { reputationOf } from './customers.ts'
 import { emptyDayStats, newBuilding } from './game.ts'
@@ -279,7 +279,7 @@ function menuPhaseProblem(state: GameState): RejectReason | null {
 /**
  * Set the menu to exactly `dishes` (in that order). Dishes already on the menu keep their
  * price; new ones start at the reference price. Every dish must exist and be unlocked, the
- * list must have no duplicates and fit the tier's menu cap (add-ons count against DRINK_MENU_CAP instead). An empty menu is allowed.
+ * list must have no duplicates and fit the tier's menu cap (add-ons count against DRINK_MENU_CAP or SIDE_MENU_CAP instead). An empty menu is allowed.
  */
 function setMenu(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'setMenu' }>): ApplyOutcome {
   const phaseWhy = menuPhaseProblem(state)
@@ -292,10 +292,12 @@ function setMenu(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'se
     dishes.push(d)
   }
   if (dishes.some((d) => !state.unlocked.includes(d))) return reject(state, cmd, 'locked recipe')
-  // Drinks (add-ons) have their own cap; only dishes count against the tier's menu cap (GAME_DESIGN 6.1).
-  const drinks = dishes.filter((d) => defs.dishes[d].addOn === true).length
-  if (drinks > DRINK_MENU_CAP) return reject(state, cmd, 'too many drinks')
-  if (dishes.length - drinks > MENU_CAP[state.tier]) return reject(state, cmd, 'menu full')
+  // Add-ons have their own caps, drinks and sides apart; only dishes count against the tier's menu cap (GAME_DESIGN 6.1).
+  const addOns = dishes.filter((d) => defs.dishes[d].addOn === true)
+  const sides = addOns.filter((d) => defs.dishes[d].side === true).length
+  if (addOns.length - sides > DRINK_MENU_CAP) return reject(state, cmd, 'too many drinks')
+  if (sides > SIDE_MENU_CAP) return reject(state, cmd, 'too many sides')
+  if (dishes.length - addOns.length > MENU_CAP[state.tier]) return reject(state, cmd, 'menu full')
   const next = structuredClone(state)
   next.menu = dishes.map((dish) => ({
     dish,

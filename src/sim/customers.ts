@@ -12,8 +12,9 @@
 //      none -> lostNoMatch; waiting full -> lostFull; otherwise they join `waiting`.
 //   3. Matching: each dish on the pass shelf (oldest first) goes to the oldest waiting
 //      customer who ordered exactly that dish (a sale, economy.ts). Unmatched dishes stay.
-//      Drinks pack: a served customer (not a critic) may then take the first menu add-on waiting on the shelf of any pass
-//      (the pass they were served at first, `offerAddOn`): a pure hash decides, with no random draw, so arrivals and reviews are untouched.
+//      Drinks pack: a served customer (not a critic) may then take the first menu drink waiting on the shelf of any pass
+//      (the pass they were served at first), and after it the first menu side the same way (`offerAddOn`): a pure hash
+//      decides, with no random draw, so arrivals and reviews are untouched.
 // 4. Catering (catering.ts, an accepted order only): the copies the walk-ins left behind on the shelves fill the order,
 //    so walk-ins are served first. It also runs when nobody waits and draws nothing.
 // The taste pool leaves out dishes of a higher tier and tiered dishes not unlocked (no `requiresTier` = always in).
@@ -199,9 +200,28 @@ export function takesAddOn(seed: string, dish: DishId, day: number, id: number):
 }
 
 /**
- * Mutates `state`: the served `customer` is offered the first add-on on the menu that waits on any pass's shelf (the pass they
- * were served at first, then the others in building id order). They take it when the hash allows and their budget after the
- * dish covers the menu price; the drink then leaves that shelf and is paid.
+ * Mutates `state`: offer `customer` the first drink (`side` false) or side (`side` true) on the menu that waits on a shelf of
+ * `passes`. They take it when the hash allows and the `left` cents of their budget cover the menu price; it then leaves that
+ * shelf and is paid. Returns the cents spent.
+ */
+function offerOne(state: GameState, defs: Defs, passes: Extract<Building, { kind: 'pass' }>[], customer: Customer, side: boolean, left: number): number {
+  for (const entry of state.menu) {
+    const def = defs.dishes[entry.dish]
+    if (def?.addOn !== true || (def.side === true) !== side) continue
+    const pass = passes.find((p) => p.shelf.some((item) => item.type === entry.dish))
+    if (pass === undefined) continue
+    // The first one on the menu that is on a shelf is the one offered.
+    if (!takesAddOn(state.seed, entry.dish, state.day, customer.id) || left < entry.price) return 0
+    pass.shelf.splice(pass.shelf.findIndex((item) => item.type === entry.dish), 1)
+    recordAddOn(state, entry.dish, entry.price)
+    return entry.price
+  }
+  return 0
+}
+
+/**
+ * Mutates `state`: the served `customer` is offered one drink and then one side (GAME_DESIGN 6.2), from the pass they were
+ * served at first, then the others in building id order. The side must fit in the budget left after the dish and the drink.
  */
 function offerAddOn(state: GameState, defs: Defs, served: Extract<Building, { kind: 'pass' }>, customer: Customer): void {
   if (customer.critic === true) return
@@ -210,17 +230,9 @@ function offerAddOn(state: GameState, defs: Defs, served: Extract<Building, { ki
     const b = state.buildings[id]
     if (b !== undefined && b.kind === 'pass' && b !== served) passes.push(b)
   }
-  for (const entry of state.menu) {
-    if (defs.dishes[entry.dish]?.addOn !== true) continue
-    const pass = passes.find((p) => p.shelf.some((item) => item.type === entry.dish))
-    if (pass === undefined) continue
-    // The first add-on on the menu that is on a shelf is the one offered.
-    if (takesAddOn(state.seed, entry.dish, state.day, customer.id) && customer.budget - customer.price >= entry.price) {
-      pass.shelf.splice(pass.shelf.findIndex((item) => item.type === entry.dish), 1)
-      recordAddOn(state, entry.dish, entry.price)
-    }
-    return
-  }
+  const left = customer.budget - customer.price
+  const drink = offerOne(state, defs, passes, customer, false, left)
+  offerOne(state, defs, passes, customer, true, left - drink)
 }
 
 /** Mutates `state`: sell shelf dishes to the oldest waiting customer who ordered exactly that dish. */

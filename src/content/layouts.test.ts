@@ -34,7 +34,6 @@ const DISH_LINES: [layout: string, dish: string][] = [
   ['fishAndChipsLine', 'fishAndChips'],
   ['cheeseburgerLine', 'cheeseburger'],
   ['pizzaLine', 'pizza'],
-  ['garlicBreadLine', 'garlicBread'],
 ]
 
 describe('dish lines', () => {
@@ -79,14 +78,15 @@ describe('dish lines', () => {
     expect(seen['salad']).toBeGreaterThanOrEqual(5)
   })
 
-  it('lemonadeLine and fishAndChipsLemonadeLine bring a dish and a lemonade to the same pass, and nothing else', () => {
-    for (const [layout, dish] of [
-      ['lemonadeLine', 'fries'],
-      ['fishAndChipsLemonadeLine', 'fishAndChips'],
+  it('lemonadeLine, fishAndChipsLemonadeLine and garlicBreadLine bring a dish and an add-on to the same pass, and nothing else', () => {
+    for (const [layout, dish, addOn] of [
+      ['lemonadeLine', 'fries', 'lemonade'],
+      ['fishAndChipsLemonadeLine', 'fishAndChips', 'lemonade'],
+      ['garlicBreadLine', 'fries', 'garlicBread'],
     ] as const) {
       let s = load(layout)
       expect(s.tier).toBe('restaurant')
-      expect(s.menu.map((m) => m.dish).sort()).toEqual([dish, 'lemonade'].sort())
+      expect(s.menu.map((m) => m.dish).sort()).toEqual([dish, addOn].sort())
       s.menu = []
       const seen: Record<string, number> = {}
       for (let t = 0; t < 1200; t += 1) {
@@ -95,10 +95,17 @@ describe('dish lines', () => {
         for (const e of s.events) if (e.type === 'delivered') seen[e.item] = (seen[e.item] ?? 0) + 1
       }
       debug(`${layout} delivered ${JSON.stringify(seen)}`)
-      expect(Object.keys(seen).sort()).toEqual([dish, 'lemonade'].sort())
-      expect(seen['lemonade']).toBeGreaterThanOrEqual(5)
+      expect(Object.keys(seen).sort()).toEqual([dish, addOn].sort())
+      expect(seen[addOn]).toBeGreaterThanOrEqual(5)
       expect(seen[dish]).toBeGreaterThanOrEqual(3)
     }
+  })
+
+  it('garlicBreadLine sells garlic bread on top of fries', () => {
+    let s = load('garlicBreadLine')
+    for (let t = 0; t < 2400 && s.phase === 'service'; t += 1) s = runTicks(s, DEFS, 1)
+    debug(`garlicBreadLine: served ${s.today.served}, add-ons ${s.today.addOnsSold}`)
+    expect(s.today.addOnsSold).toBeGreaterThanOrEqual(3)
   })
 
   it('an assembler layout with a missing ingredient produces nothing and shows idle', () => {

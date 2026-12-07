@@ -148,7 +148,7 @@ const list: DishDef[] = [
     requiresTier: 'restaurant',
     addOn: true,
   },
-  // Oven pack (GAME_DESIGN 5.4, 6.1): restaurant tier dishes. Pizza is "bake first, top second": an assembler tops oven crust.
+  // Oven pack (GAME_DESIGN 5.4, 6.1): restaurant tier. Garlic bread is a side: an add-on with its own menu cap (6.1, 6.2). Pizza is "bake first, top second": an assembler tops oven crust.
   // Ingredient cost: pizza 130 (dough 30 + tomato 40 + cheese 60), garlic bread 30 (dough). Garlic bread is a station dish
   // of the oven (no `inputs`), like pumpkin soup.
   {
@@ -166,11 +166,13 @@ const list: DishDef[] = [
     id: 'garlicBread',
     name: 'Garlic bread',
     emoji: '🥖',
-    refPrice: 500,
+    refPrice: 300,
     popularity: 2,
     startsUnlocked: false,
     unlockCost: 8000,
     requiresTier: 'restaurant',
+    addOn: true,
+    side: true,
   },
 ]
 

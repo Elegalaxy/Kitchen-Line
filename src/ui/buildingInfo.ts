@@ -36,7 +36,7 @@ export const BUILDING_INFO: Record<BuildingKind, BuildingInfo> = {
     inOut: 'In: back and sides. Out: front.',
   },
   oven: {
-    what: 'Bakes dough that has an oven recipe, such as rolled dough into pizza crust. Restaurant tier only.',
+    what: 'Bakes dough that has an oven recipe: rolled dough into pizza crust, or dough into garlic bread (a side sold on top of a dish). Restaurant tier only.',
     inOut: 'In: back and sides. Out: front.',
   },
   fryer: {

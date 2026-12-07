@@ -114,6 +114,35 @@ describe('menuView', () => {
   })
 })
 
+describe('sides group', () => {
+  function restaurant(): GameState {
+    const s = { ...createGame(DEFS, 'view'), tier: 'restaurant' as const, money: 100000 }
+    return run(s, { type: 'unlockRecipe', dish: 'garlicBread' }, { type: 'unlockRecipe', dish: 'lemonade' })
+  }
+
+  it('lists garlic bread as a side with no served count, apart from the drinks', () => {
+    const s = restaurant()
+    expect(rowOf(s, 'garlicBread')).toMatchObject({ addOn: true, side: true, served: null, refPrice: 300, cost: 30, toggleReason: null })
+    expect(rowOf(s, 'lemonade')).toMatchObject({ addOn: true, side: false })
+  })
+
+  it('counts sides against their own cap of 1, not the dish or drink cap', () => {
+    const s = run(restaurant(), { type: 'setMenu', dishes: ['fries', 'lemonade', 'garlicBread'] })
+    const v = view(s)
+    expect(v.count).toBe(1)
+    expect(v.drinks).toEqual({ count: 1, cap: 2 })
+    expect(v.sides).toEqual({ count: 1, cap: 1 })
+    expect(rowOf(s, 'garlicBread').toggleReason).toBeNull() // already on the menu
+    expect(rowOf(s, 'smoothie').toggleReason).toBeNull()
+    // The content has one side, so the full message needs a second one.
+    const two = { ...DEFS, dishes: { ...DEFS.dishes, olives: { ...DEFS.dishes.garlicBread, id: 'olives' } } }
+    const rows = menuView(s, two, ingredientCostOf).rows
+    expect(rows.find((r) => r.id === 'olives')?.locked).toBe(true)
+    const owned = menuView({ ...s, unlocked: [...s.unlocked, 'olives'] }, two, ingredientCostOf).rows
+    expect(owned.find((r) => r.id === 'olives')?.toggleReason).toBe('Sides full (1 / 1)')
+  })
+})
+
 describe('drinks group', () => {
   function restaurant(): GameState {
     const s = { ...createGame(DEFS, 'view'), tier: 'restaurant' as const, money: 100000 }
@@ -123,7 +152,7 @@ describe('drinks group', () => {
   it('lists the drinks as add-on rows with no per-drink served count, and only at the restaurant tier', () => {
     expect(view(createGame(DEFS, 'view')).rows.some((r) => r.addOn)).toBe(false)
     const v = view(restaurant())
-    expect(v.rows.filter((r) => r.addOn).map((r) => r.id)).toEqual(['lemonade', 'smoothie'])
+    expect(v.rows.filter((r) => r.addOn && !r.side).map((r) => r.id)).toEqual(['lemonade', 'smoothie'])
     expect(rowOf(restaurant(), 'lemonade')).toMatchObject({ served: null, refPrice: 150, cost: 40, unlockCost: 6000 })
     expect(rowOf(restaurant(), 'smoothie')).toMatchObject({ refPrice: 250, cost: 60, unlockCost: 9000 })
     expect(rowOf(restaurant(), 'fries').served).toBe(0)

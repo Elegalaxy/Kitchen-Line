@@ -75,12 +75,12 @@ export function idleDishesLabel(count: number, open: boolean): string {
   return `${open ? 'Hide' : 'Show'} ${count} ${count === 1 ? 'dish' : 'dishes'} with no activity`
 }
 
-/** The "Add-ons sold" row: drinks sold on top of a dish today (count and cents). */
+/** The "Add-ons sold" row: drinks and sides sold on top of a dish today (count and cents). */
 export type AddOnsView = { count: number; cents: number }
 
 /**
- * The row's values, or null when it has no place: no drink was sold and none is on the menu (a restaurant without
- * drinks, and every stall, sees no new row).
+ * The row's values, or null when it has no place: no add-on was sold and none is on the menu (a restaurant without
+ * drinks or sides, and every stall, sees no new row).
  */
 export function addOnsView(
   day: Pick<DayStats, 'addOnsSold' | 'addOnRevenue'>,
@@ -88,8 +88,8 @@ export function addOnsView(
   defs: Defs,
 ): AddOnsView | null {
   const count = day.addOnsSold ?? 0
-  const drinkOnMenu = menu.some((m) => defs.dishes[m.dish]?.addOn === true)
-  if (count === 0 && !drinkOnMenu) return null
+  const addOnOnMenu = menu.some((m) => defs.dishes[m.dish]?.addOn === true)
+  if (count === 0 && !addOnOnMenu) return null
   return { count, cents: day.addOnRevenue ?? 0 }
 }
 
