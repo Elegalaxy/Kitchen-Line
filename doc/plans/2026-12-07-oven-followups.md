@@ -1,6 +1,6 @@
 # Oven follow-ups (pro oven and pizza taste, garlic bread as a side, cheaper branch kitchens)
 
-Status: Parts A and B done. User approved the recommended defaults on 2026-12-07: pro oven $140 at the restaurant tier (the scripted player does not build it); pizza taste summer 90 / winter 125, no garlic bread taste; garlic bread gets its own side cap of 1, one side plus one drink per customer, price $3.00; cheaper branch kitchens at 50%, gated on measurement (an earlier chain end screen for all runs is accepted).
+Status: Parts A and B done; Part C measured and failed its gate (no rule change). User approved the recommended defaults on 2026-12-07: pro oven $140 at the restaurant tier (the scripted player does not build it); pizza taste summer 90 / winter 125, no garlic bread taste; garlic bread gets its own side cap of 1, one side plus one drink per customer, price $3.00; cheaper branch kitchens at 50%, gated on measurement (an earlier chain end screen for all runs is accepted).
 
 Follows `doc/plans/2026-12-06-oven.md`. Executed in the order A, B, C.
 
@@ -39,6 +39,32 @@ Hash check: every layout of `--list` (`--seed demo --days 5`), `--journey --seed
 
 ## Part C: cheaper branch kitchens (measurement-gated)
 
-- Status: `todo`
-- `BRANCH_KITCHEN_PERCENT` 50: a branch open and a refit charge half of the kitchen value; closing refunds the kitchen part paid.
-- Targets: `--pizza` chain end screen median and max not later than `--no-pizza` under the new rule; 20/20 seeds reach it; no loss days. If missed, no rule change is committed.
+- Status: `failed` (the gate was missed; the rule was reverted and is not in the code or GAME_DESIGN)
+- Progress: 2026-12-07: diagnosed, built and tested (open and refit at `BRANCH_KITCHEN_PERCENT` 50, close refund unchanged), measured over 20 seeds, then reverted: with the rule the `--pizza` chain end screen is median day 26 against 25 without pizza (max 28 and 28). Only this record and a correction in the oven plan are committed.
+- Rule that was tried: open = `floor(value x 50 / 100)` + fee; refit = $250 + `floor(max(0, new - old) x 50 / 100)`; closing still refunds 50% of the value, so it returns the kitchen part paid. `refundOf` and "selling refunds 100%" untouched.
+- Money check of that rule: refit then close cannot create money. A bigger kitchen charges half the increase, so the kitchen parts paid add up to the refund; a smaller one charges only the fee and lowers the refund; growing again charges for the increase a second time. A test walked open, grow, shrink, grow with a refit each time and the refund never exceeded the kitchen parts paid. (With odd-cent values two roundings could differ by 1 cent, far below the $250 refit fee; content building prices are whole dollars.)
+- Targets: `--pizza` chain end screen median and max not later than `--no-pizza` under the new rule (median missed by a day, max met); 20/20 seeds reach it (met); no loss days (met).
+
+| 20 seeds, `--journey` | No pizza, current rule | Pizza, current rule | No pizza, 50% | Pizza, 50% |
+| --- | --- | --- | --- | --- |
+| Branch 1 open day, median / max | 19 / 20 | 21 / 22 | 18 / 19 | 19 / 20 |
+| Branch 2 open day | 23 / 25 | 25 / 26 | 21 / 22 | 23 / 24 |
+| Branch 3 open day | 28 / 30 | 29 / 29 | 24 / 26 | 26 / 27 |
+| Chain end screen | 28 / 31 | 29 / 31 | 25 / 28 | 26 / 28 |
+| Restaurant end screen | 17 / 18 | 16 / 18 | 17 / 18 | 16 / 18 |
+| Days from the restaurant end screen to branch 1, median | 3 | 4 | 1 | 3 |
+| Branch spend (open and refit), median | $11,139 | $11,742 | $8,570 | $8,871 |
+| Refits a seed, median / max | 0 / 2 | 0 / 1 | 0 / 0 | 0 / 1 |
+| Pizza built on day, median / max | - | 15 / 17 | - | 15 / 17 |
+| Days with a loss | 0 of 566 | 0 of 575 | 0 of 507 | 0 of 528 |
+
+| 20 seeds, `--meta` (no pizza) | Current rule | 50% |
+| --- | --- | --- |
+| Run 1 chain end screen, median / max | 28 / 31 | 25 / 28 |
+| Run 2 chain end screen, median / max | 22 / 24 | 20 / 22 |
+| Seeds reaching the chain end screen, run 1 / run 2 | 20 / 20 | 20 / 20 |
+| Days with a loss, run 1 / run 2 | 0 of 566 / 0 of 447 | 0 of 507 / 0 of 408 |
+
+Reading: halving the kitchen part moves both runs about 3 days earlier and leaves the gap of one day. A pizza kitchen adds about $201 of buildings to every branch (half of that under the tried rule), and before the first branch the flagship has also spent about $701 on pizza ($350 grid, $150 unlock, about $201 of buildings): branch 1 opens 2 days later with the 50% rule as well as without it. A cheaper branch kitchen alone cannot close that.
+
+Hash check with the rule: only `--journey` and `--meta` 8 seeds differed (expected); after the revert the source equals the Part B commit.
