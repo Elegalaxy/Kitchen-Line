@@ -45,6 +45,7 @@ function configOf(b: Building): PlaceConfig | undefined {
       return { recipe: b.recipe, ...(b.pro === true ? { pro: true } : {}) }
     case 'fryer':
     case 'stove':
+    case 'oven':
       return b.pro === true ? { pro: true } : undefined
     default:
       return undefined

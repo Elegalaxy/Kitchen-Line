@@ -275,6 +275,17 @@ describe('item freshness for the tooltip', () => {
     expect(tileTooltip(s, DEFS, 1, 2)).toEqual(['Potato: does not spoil', `Fries: fresh for ${Math.ceil((life - 10) / 10)} s`])
     expect(tileSummary(s, DEFS, 1, 2)).toContain('Belt at 1, 2')
   })
+
+  it('merges identical item lines into one with a count', () => {
+    const s = structuredClone(run(fresh(), place('belt', 1)))
+    const b = Object.values(s.buildings).find((x) => x.kind === 'belt')
+    if (b === undefined || b.kind !== 'belt') throw new Error('no belt')
+    b.slots[0] = { id: 9, type: 'rolledDough', bornTick: 0 }
+    b.slots[1] = { id: 10, type: 'rolledDough', bornTick: 0 }
+    expect(tileItems(s, DEFS, 1, 2)).toHaveLength(2)
+    expect(tileTooltip(s, DEFS, 1, 2)).toEqual(['Rolled dough ×2: does not spoil'])
+    expect(tileSummary(s, DEFS, 1, 2)).toContain(': Rolled dough ×2: does not spoil.')
+  })
 })
 
 describe('compact money and text clipping', () => {

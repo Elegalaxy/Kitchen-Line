@@ -36,7 +36,7 @@ const DEFS: Defs = {
     fryer: bd('fryer', 4000, { pro: { cost: 8000, requiresTier: 'restaurant' } }),
     stove: bd('stove', 6000),
     blender: bd('blender', 5000),
-    oven: bd('oven', 7000),
+    oven: bd('oven', 7000, { pro: { cost: 14000, requiresTier: 'restaurant' } }),
     assembler: bd('assembler', 5000, { tiles: 2 }),
     pass: bd('pass', 0, { placeable: false }),
     bin: bd('bin', 500),
@@ -584,10 +584,18 @@ describe('oven', () => {
     expect(Object.values(loaded.buildings).some((b) => b.kind === 'oven')).toBe(true)
   })
 
-  it('rejects a pro oven', () => {
+  it('keeps a pro oven through a save and load', () => {
+    let s: GameState = { ...createGame(DEFS, 'save-pro-oven'), tier: 'restaurant', money: 20000 }
+    s = must(s, { type: 'place', kind: 'oven', x: 2, y: 4, dir: 1, config: { pro: true } })
+    const loaded = roundTrip(s)
+    expect(stateHash(loaded)).toBe(stateHash(s))
+    expect(Object.values(loaded.buildings).find((b) => b.kind === 'oven')).toMatchObject({ pro: true })
+  })
+
+  it('rejects a pro flag that is not a boolean', () => {
     const s = ovenState()
     const id = String(Object.values(s.buildings).find((b) => b.kind === 'oven')?.id)
-    expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
+    expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = 'yes')), 'pro')
   })
 })
 

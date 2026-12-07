@@ -45,9 +45,22 @@ export function tileItems(state: GameState, defs: Defs, x: number, y: number): T
   })
 }
 
+/** One line per distinct item line: identical ones are merged with a count ("Rolled dough ×2: does not spoil"). */
+function mergedLines(items: TileItem[]): string[] {
+  const counts = new Map<string, { item: TileItem; count: number }>()
+  for (const item of items) {
+    const seen = counts.get(item.text)
+    if (seen === undefined) counts.set(item.text, { item, count: 1 })
+    else seen.count += 1
+  }
+  return [...counts.values()].map(({ item, count }) =>
+    count === 1 ? item.text : `${item.name} ×${count}${item.text.slice(item.name.length)}`,
+  )
+}
+
 /** Tooltip lines for the tile (the same text keyboard users read under the grid). */
 export function tileTooltip(state: GameState, defs: Defs, x: number, y: number): string[] {
-  return tileItems(state, defs, x, y).map((i) => i.text)
+  return mergedLines(tileItems(state, defs, x, y))
 }
 
 /** One sentence about the tile: building, status and held items. Null for an empty tile. */
@@ -58,5 +71,5 @@ export function tileSummary(state: GameState, defs: Defs, x: number, y: number):
   const items = tileItems(state, defs, x, y)
   const name = isPro(b) ? variantName(defs, b.kind) : defs.buildings[b.kind].name
   const where = `${name} at ${b.x}, ${b.y} (${STATUS_TEXT[shownStatus(state.phase, b)].word})`
-  return items.length === 0 ? `${where}: no items.` : `${where}: ${items.map((i) => i.text).join('; ')}.`
+  return items.length === 0 ? `${where}: no items.` : `${where}: ${mergedLines(items).join('; ')}.`
 }

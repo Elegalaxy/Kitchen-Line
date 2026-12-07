@@ -9,7 +9,7 @@ import type { Building, Customer, DayStats, Defs, DishId, GameState, LostReason 
 export function refundOf(defs: Defs, b: Building): number {
   const def = defs.buildings[b.kind]
   if (b.kind === 'belt' && b.fast && def.fast !== undefined) return def.fast.cost
-  if ((b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'assembler') && b.pro === true && def.pro !== undefined) return def.pro.cost
+  if ((b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'oven' || b.kind === 'assembler') && b.pro === true && def.pro !== undefined) return def.pro.cost
   return def.cost
 }
 

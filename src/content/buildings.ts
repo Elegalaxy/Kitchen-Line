@@ -1,6 +1,6 @@
 // Building defs. Costs in cents are provisional (GAME_DESIGN 5.3 and 7, plan 2.5).
 // The first pass is pre-placed; a second one can be bought at the restaurant tier. The fast belt is a belt variant that needs
-// the restaurant tier; the pro fryer, stove and assembler are the same kind of variant at about twice the price (GAME_DESIGN 5.3).
+// the restaurant tier; the pro fryer, stove, oven and assembler are the same kind of variant at about twice the price (GAME_DESIGN 5.3).
 
 import type { BuildingDef, BuildingKind } from '../sim/types.ts'
 
@@ -56,8 +56,18 @@ const list: BuildingDef[] = [
   { kind: 'pass', name: 'Pass', emoji: '🛎️', cost: 40000, requiresTier: 'restaurant', tiles: 1, placeable: true },
   // Drinks pack (GAME_DESIGN 5.3): the Blender is restaurant tier only, with no pro variant. Listed after the pass so the hotkeys keep their buildings.
   { kind: 'blender', name: 'Blender', emoji: '🌀', cost: 5000, requiresTier: 'restaurant', tiles: 1, placeable: true },
-  // Oven pack (GAME_DESIGN 5.3): the Oven is restaurant tier only, with no pro variant. Listed after the blender so the hotkeys keep their buildings.
-  { kind: 'oven', name: 'Oven', emoji: '♨️', cost: 7000, requiresTier: 'restaurant', tiles: 1, placeable: true },
+  // Oven pack (GAME_DESIGN 5.3): the Oven is restaurant tier only. Listed after the blender so the hotkeys keep their buildings.
+  // The pro oven (GAME_DESIGN 5.3, 2026-12-07) costs twice the base price, like the other pro stations.
+  {
+    kind: 'oven',
+    name: 'Oven',
+    emoji: '♨️',
+    cost: 7000,
+    requiresTier: 'restaurant',
+    tiles: 1,
+    placeable: true,
+    pro: { cost: 14000, requiresTier: 'restaurant' },
+  },
 ]
 
 export const BUILDINGS = Object.fromEntries(list.map((b) => [b.kind, b])) as Record<BuildingKind, BuildingDef>

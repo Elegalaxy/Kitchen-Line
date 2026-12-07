@@ -51,9 +51,9 @@ export type Building = Base &
     | { kind: 'splitter'; buf: Item | null; rr: number }
     | { kind: 'merger'; buf: Item | null; rr: number }
     | { kind: 'filter'; filterItem: ItemId | null; buf: Item | null }
-    | { kind: 'chopper' | 'blender' | 'oven'; input: Item[]; output: Item | null; progress: number }
+    | { kind: 'chopper' | 'blender'; input: Item[]; output: Item | null; progress: number }
     /** `pro` is only present (true) on the pro variant: it needs less time per item (GAME_DESIGN 5.3). */
-    | { kind: 'fryer' | 'stove'; pro?: boolean; input: Item[]; output: Item | null; progress: number }
+    | { kind: 'fryer' | 'stove' | 'oven'; pro?: boolean; input: Item[]; output: Item | null; progress: number }
     | {
         kind: 'assembler'
         pro?: boolean

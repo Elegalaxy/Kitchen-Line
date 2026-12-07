@@ -152,7 +152,7 @@ function applyConfig(b: Building, config: PlaceConfig | undefined): number {
   if (config === undefined) return 0
   let destroyed = 0
   if (b.kind === 'belt' && config.fast === true) b.fast = true
-  if ((b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'assembler') && config.pro === true) b.pro = true
+  if ((b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'oven' || b.kind === 'assembler') && config.pro === true) b.pro = true
   if (b.kind === 'pantry') {
     if (config.ingredient !== undefined) b.ingredient = config.ingredient
     if (config.interval !== undefined) b.interval = config.interval

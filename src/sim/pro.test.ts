@@ -1,7 +1,7 @@
 // Tests for the pro stations (GAME_DESIGN 5.3, plan doc/plans/2026-11-24-pro-stations.md). Inline Defs
 // (sim tests import only vitest and src/sim). Checked: a pro fryer / stove / assembler needs 2/3 of the
 // base ticks (rounded up), costs the pro price, is locked until the restaurant tier, only exists for those
-// three kinds, is refunded in full, and a game without pro buildings has no `pro` field at all (so hashes
+// kinds (and the oven, 2026-12-07), is refunded in full, and a game without pro buildings has no `pro` field at all (so hashes
 // cannot change).
 
 import { describe, expect, it } from 'vitest'
@@ -37,7 +37,7 @@ const DEFS: Defs = {
     fryer: b('fryer', 4000, { pro: { cost: 8000, ...PRO } }),
     stove: b('stove', 6000, { pro: { cost: 12000, ...PRO } }),
     blender: b('blender', 5000),
-    oven: b('oven', 7000),
+    oven: b('oven', 7000, { pro: { cost: 14000, ...PRO } }),
     assembler: b('assembler', 5000, { tiles: 2, pro: { cost: 10000, ...PRO } }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),
@@ -45,6 +45,7 @@ const DEFS: Defs = {
   stationRecipes: [
     { station: 'chopper', input: 'potato', output: 'potatoStrips', ticks: 20 },
     { station: 'fryer', input: 'potatoStrips', output: 'fries', ticks: 60 },
+    { station: 'oven', input: 'rolledDough', output: 'crust', ticks: 60 },
   ],
   dishes: {
     fries: { id: 'fries', name: 'Fries', emoji: '', refPrice: 300, popularity: 3, startsUnlocked: true, unlockCost: 0 },
@@ -96,6 +97,7 @@ describe('pro placement', () => {
     for (const [kind, cost] of [
       ['fryer', 8000],
       ['stove', 12000],
+      ['oven', 14000],
       ['assembler', 10000],
     ] as const) {
       expect(reason(createGame(DEFS, 't'), place(kind, 3, { pro: true }))).toBe('locked by tier')
@@ -129,6 +131,7 @@ describe('pro placement', () => {
     for (const [kind, cost] of [
       ['fryer', 8000],
       ['stove', 12000],
+      ['oven', 14000],
       ['assembler', 10000],
     ] as const) {
       const placed = run(restaurant(), place(kind, 3, { pro: true }))
@@ -184,6 +187,19 @@ describe('pro speed', () => {
     for (let i = 1; i < pro.length; i += 1) expect((pro[i] ?? 0) - (pro[i - 1] ?? 0)).toBe(40)
     expect(pro.length).toBeGreaterThan(base.length)
     expect((pro[0] ?? 0) + 20).toBe(base[0])
+  })
+
+  it('a pro oven bakes after 40 ticks (base 60)', () => {
+    for (const [pro, ticks] of [
+      [false, 60],
+      [true, 40],
+    ] as const) {
+      const s = run(restaurant(), place('oven', 4, pro ? { pro: true } : undefined))
+      s.phase = 'service'
+      expect(tryInsert(s, DEFS, find(s, 'oven'), { id: 1, type: 'rolledDough', bornTick: 0 }, 3)).toBe(true)
+      expect(runTicks(s, DEFS, ticks - 1).events.some((e) => e.type === 'stationDone')).toBe(false)
+      expect(runTicks(s, DEFS, ticks).events.some((e) => e.type === 'stationDone')).toBe(true)
+    }
   })
 
   it('a pro assembler makes the dish after 20 ticks (base 30)', () => {

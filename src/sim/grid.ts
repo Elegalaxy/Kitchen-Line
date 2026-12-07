@@ -102,7 +102,7 @@ export function configReason(
 export const STATION_KINDS: readonly BuildingKind[] = ['chopper', 'blender', 'oven', 'fryer', 'stove']
 
 /** Building kinds that have a pro variant (GAME_DESIGN 5.3). */
-export const PRO_KINDS: readonly BuildingKind[] = ['fryer', 'stove', 'assembler']
+export const PRO_KINDS: readonly BuildingKind[] = ['fryer', 'stove', 'oven', 'assembler']
 
 /** Cost in cents of placing this command (fast belts and pro stations cost more). */
 export function placeCost(defs: Defs, cmd: PlaceCommand): number {

@@ -72,7 +72,7 @@ describe('content', () => {
     expect(DEFS.buildings.stove.pro).toEqual({ cost: 12000, requiresTier: 'restaurant' })
     expect(DEFS.buildings.assembler.pro).toEqual({ cost: 10000, requiresTier: 'restaurant' })
     for (const b of Object.values(DEFS.buildings)) {
-      if (!['fryer', 'stove', 'assembler'].includes(b.kind)) expect(b.pro, `${b.kind} has no pro`).toBeUndefined()
+      if (!['fryer', 'stove', 'oven', 'assembler'].includes(b.kind)) expect(b.pro, `${b.kind} has no pro`).toBeUndefined()
     }
     expect(Object.values(DEFS.dishes).filter((d) => d.startsUnlocked).map((d) => d.id)).toEqual(['fries', 'salad'])
     expect(Object.keys(DEFS.dishes)).toHaveLength(16)
@@ -151,6 +151,12 @@ describe('seasons', () => {
     }
   })
 
+  it('pizza sells a little worse in summer and better in winter; garlic bread has no season taste', () => {
+    const taste = (dish: string): (number | undefined)[] => seasons.map((x) => x.tastePercent[dish])
+    expect(taste('pizza')).toEqual([undefined, 90, undefined, 125])
+    expect(taste('garlicBread')).toEqual([undefined, undefined, undefined, undefined])
+  })
+
   it('pumpkin is a raw item that does not spoil', () => {
     expect(DEFS.items['pumpkin']).toMatchObject({ kind: 'raw', cost: 40 })
     expect(DEFS.items['pumpkin'].spoilTicks).toBeUndefined()
@@ -195,10 +201,10 @@ describe('drinks pack', () => {
 })
 
 describe('oven pack', () => {
-  it('the oven is restaurant tier only, listed after the blender, with no pro variant', () => {
+  it('the oven is restaurant tier only, listed after the blender, with a pro variant at twice the price', () => {
     const kinds = Object.keys(DEFS.buildings)
     expect(DEFS.buildings.oven).toMatchObject({ cost: 7000, requiresTier: 'restaurant', tiles: 1, placeable: true })
-    expect(DEFS.buildings.oven.pro).toBeUndefined()
+    expect(DEFS.buildings.oven.pro).toEqual({ cost: 14000, requiresTier: 'restaurant' })
     expect(kinds.indexOf('oven')).toBe(kinds.indexOf('blender') + 1)
   })
 

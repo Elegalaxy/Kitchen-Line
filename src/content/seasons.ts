@@ -20,7 +20,7 @@ export const SEASONS: SeasonDef[] = [
     name: 'Summer',
     emoji: '☀️',
     costPercent: { tomato: 75, lettuce: 75, fish: 125, pumpkin: 200 },
-    tastePercent: { salad: 150, sandwich: 125, soup: 50 },
+    tastePercent: { salad: 150, sandwich: 125, soup: 50, pizza: 90 },
     branchPercent: 105,
   },
   {
@@ -36,7 +36,7 @@ export const SEASONS: SeasonDef[] = [
     name: 'Winter',
     emoji: '❄️',
     costPercent: { tomato: 150, lettuce: 150, rice: 75, patty: 90, pumpkin: 200 },
-    tastePercent: { soup: 200, riceBowl: 125, burger: 125, salad: 50, sandwich: 75 },
+    tastePercent: { soup: 200, riceBowl: 125, burger: 125, pizza: 125, salad: 50, sandwich: 75 },
     branchPercent: 95,
   },
 ]

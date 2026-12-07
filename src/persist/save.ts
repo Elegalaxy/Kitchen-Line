@@ -254,9 +254,9 @@ function building(v: unknown, path: string, key: string, width: number, height: 
     case 'oven':
     case 'fryer':
     case 'stove':
-      // `pro` is only present on a pro fryer or stove (the chopper, blender and oven have none).
+      // `pro` is only present on a pro fryer, stove or oven (the chopper and blender have none).
       if (o.pro !== undefined) {
-        if (kind === 'chopper' || kind === 'blender' || kind === 'oven') bad(`${path}.pro`, `a ${kind} has no pro variant`)
+        if (kind === 'chopper' || kind === 'blender') bad(`${path}.pro`, `a ${kind} has no pro variant`)
         bool(o.pro, `${path}.pro`)
       }
       itemList(o.input, `${path}.input`)

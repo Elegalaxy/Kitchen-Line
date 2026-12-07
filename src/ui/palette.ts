@@ -21,7 +21,7 @@ export function hasFastVariant(defs: Defs, kind: BuildingKind): boolean {
   return kind === 'belt' && defs.buildings.belt?.fast !== undefined
 }
 
-/** True when the palette offers a variant of `kind`: the fast belt, or a pro fryer, stove or assembler. */
+/** True when the palette offers a variant of `kind`: the fast belt, or a pro fryer, stove, oven or assembler. */
 export function hasVariant(defs: Defs, kind: BuildingKind): boolean {
   return hasFastVariant(defs, kind) || (PRO_KINDS.includes(kind) && defs.buildings[kind]?.pro !== undefined)
 }

@@ -267,7 +267,7 @@ export function starterKitProblem(defs: Defs, kit: Blueprint, start: { width: nu
     if (b.kind === 'pass') passes += 1
     else if (def.requiresTier !== 'stall') return 'not a stall building'
     if (b.kind === 'belt' && b.fast) return 'not a stall building'
-    if ((b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'assembler') && b.pro === true) return 'not a stall building'
+    if ((b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'oven' || b.kind === 'assembler') && b.pro === true) return 'not a stall building'
     for (const t of footprint(b.kind, b.x, b.y, b.dir)) {
       if (t.x < 0 || t.y < 0 || t.x >= kit.width || t.y >= kit.height) return 'building out of bounds'
       const at = t.y * kit.width + t.x

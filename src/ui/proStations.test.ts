@@ -14,8 +14,8 @@ const noTimers = { now: () => 0, setTimer: () => undefined }
 const restaurant = (money = 50000): GameState => ({ ...createGame(DEFS, 'pro-ui'), tier: 'restaurant', money })
 
 describe('pro palette entries', () => {
-  it('only the fryer, stove, assembler and belt have a variant entry', () => {
-    for (const kind of ['belt', 'fryer', 'stove', 'assembler'] as const) expect(hasVariant(DEFS, kind)).toBe(true)
+  it('only the fryer, stove, oven, assembler and belt have a variant entry', () => {
+    for (const kind of ['belt', 'fryer', 'stove', 'oven', 'assembler'] as const) expect(hasVariant(DEFS, kind)).toBe(true)
     for (const kind of ['chopper', 'pantry', 'splitter', 'merger', 'filter', 'bin', 'pass'] as const) {
       expect(hasVariant(DEFS, kind)).toBe(false)
     }
@@ -29,6 +29,10 @@ describe('pro palette entries', () => {
     expect(paletteCost(DEFS, 'fryer', true)).toBe(8000)
     expect(paletteCost(DEFS, 'stove', true)).toBe(12000)
     expect(paletteCost(DEFS, 'assembler', true)).toBe(10000)
+    expect(variantName(DEFS, 'oven')).toBe('Pro oven')
+    expect(paletteCost(DEFS, 'oven', true)).toBe(14000)
+    expect(speedText(DEFS, 'oven', false)).toBe('6 s per item')
+    expect(speedText(DEFS, 'oven', true)).toBe('4 s per item')
     expect(paletteCost(DEFS, 'fryer')).toBe(4000)
   })
 
