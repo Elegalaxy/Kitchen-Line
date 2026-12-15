@@ -14,6 +14,7 @@ import {
   refitCost,
   refitProblem,
 } from '../sim/branches.ts'
+import { branchMaxOf, prestigeOf, rentPercentOf, scaledRent, tierDef } from '../sim/prestige.ts'
 import type { Defs, GameState, RejectReason } from '../sim/types.ts'
 import { formatMoney, reasonText } from './format.ts'
 import { moneyDelta } from './daySummaryView.ts'
@@ -50,14 +51,22 @@ export type BranchKpis = {
   chainProfitText: string
 }
 
-export function branchKpis(state: GameState): BranchKpis {
+/** "Rent +25% (prestige Bronze)" while a prestige tier scales the rent, else null. */
+export function rentHint(state: GameState, defs: Defs): string | null {
+  const percent = rentPercentOf(state, defs)
+  const tier = tierDef(defs, prestigeOf(state))
+  return percent === 100 || tier === undefined ? null : `Rent +${percent - 100}% (prestige ${tier.name})`
+}
+
+/** `defs` gives the prestige tier's branch limit; without it the base limit shows. */
+export function branchKpis(state: GameState, defs?: Defs): BranchKpis {
   const count = state.branches?.length ?? 0
   const net = lastNightNet(state)
   const prev = state.prevDay?.branches
   const prevNet = prev === undefined || prev.length === 0 ? null : prev.reduce((s, r) => s + r.net, 0)
   return {
     count,
-    countText: `${count} / ${BRANCH_MAX}`,
+    countText: `${count} / ${defs === undefined ? BRANCH_MAX : branchMaxOf(state, defs)}`,
     lastNightText: net === null ? '–' : signedMoney(net),
     lastNightDelta: net === null || prevNet === null ? null : moneyDelta(net - prevNet),
     lastNightTone: net === null || net === 0 ? 'flat' : net > 0 ? 'good' : 'bad',
@@ -70,6 +79,8 @@ export type NextSiteView = {
   emoji: string
   demandText: string
   rentText: string
+  /** Prestige note on the rent ("Rent +25% (prestige Bronze)"), or null at tier 0. */
+  rentHint: string | null
   /** Blueprint value, fee and total. */
   valueText: string
   feeText: string
@@ -80,7 +91,7 @@ export type NextSiteView = {
 /** The next site card, or null when every branch is open (or no sites exist). */
 export function nextSiteView(state: GameState, defs: Defs): NextSiteView | null {
   const area = nextArea(state, defs)
-  if (area === null || (state.branches?.length ?? 0) >= BRANCH_MAX) return null
+  if (area === null || (state.branches?.length ?? 0) >= branchMaxOf(state, defs)) return null
   const total = openBranchCost(state, defs)
   const n = state.branches?.length ?? 0
   const fee = BRANCH_OPEN_FEES[Math.min(n, BRANCH_OPEN_FEES.length - 1)] ?? 0
@@ -88,7 +99,8 @@ export function nextSiteView(state: GameState, defs: Defs): NextSiteView | null 
     name: area.name,
     emoji: area.emoji,
     demandText: `${area.demandPercent}%`,
-    rentText: `${formatMoney(area.rent)} / night`,
+    rentText: `${formatMoney(scaledRent(state, defs, area.rent))} / night`,
+    rentHint: rentHint(state, defs),
     valueText: formatMoney(total - fee),
     feeText: formatMoney(fee),
     totalText: formatMoney(total),
@@ -102,6 +114,7 @@ export type BranchCardView = {
   emoji: string
   demandText: string
   rentText: string
+  rentHint: string | null
   expectedText: string
   /** Last night's net for this branch ("–" when it has not run yet). */
   lastNightText: string
@@ -119,7 +132,7 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
   const bp = blueprintOf(state, defs)
   return (state.branches ?? []).map((b) => {
     const area = (defs.branchAreas ?? []).find((a) => a.id === b.areaId)
-    const rent = area?.rent ?? 0
+    const rent = scaledRent(state, defs, area?.rent ?? 0)
     const night = state.lastDay?.branches?.find((r) => r.id === b.id)
     const upToDate = sameBlueprint(b.blueprint, bp)
     const cost = refitCost(state, defs, b)
@@ -130,6 +143,7 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
       emoji: area?.emoji ?? '',
       demandText: area === undefined ? '–' : `${area.demandPercent}%`,
       rentText: `${formatMoney(rent)} / night`,
+      rentHint: rentHint(state, defs),
       expectedText: `${signedMoney(expected)} / night`,
       lastNightText: night === undefined ? '–' : signedMoney(night.net),
       lastNightTone: night === undefined || night.net === 0 ? 'flat' : night.net > 0 ? 'good' : 'bad',

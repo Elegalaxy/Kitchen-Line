@@ -18,6 +18,7 @@ import Money from './Money.tsx'
 import SettingsMenu from './SettingsMenu.tsx'
 import { SPEEDS } from './store.ts'
 import type { GameStore, Snapshot, Speed } from './store.ts'
+import { prestigeBadge } from './franchiseView.ts'
 import { criticCueKey, criticNotice, criticShortText } from './criticView.ts'
 import { runRuleLines } from './ruleView.ts'
 import { seasonDetails, seasonView } from './seasonView.ts'
@@ -46,6 +47,7 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
   const season = seasonView(s, ctx.store.defs)
   const critic = criticNotice(s, ctx.store.defs)
   const rules = runRuleLines(s, ctx.store.defs)
+  const prestige = prestigeBadge(s, ctx.store.defs)
   // Phones only (CSS): the cue covers content, so the critic notice can be closed and both cues shrink.
   const [hiddenCue, setHiddenCue] = useState<string | null>(null)
   const criticKey = critic === null ? null : criticCueKey(s.day, critic)
@@ -78,6 +80,12 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
               <span className="sr-only">: house rules</span>
             </StatDisclosure>
           ))}
+        {prestige !== null && (
+          // Read-only: a plain label with a tooltip, not a control.
+          <span className="prestige-badge" title={prestige.tooltip} role="img" aria-label={prestige.tooltip}>
+            {prestige.text}
+          </span>
+        )}
         <dl className="stat">
           <dt>Day</dt>
           <dd className="num">{s.day}</dd>

@@ -73,7 +73,7 @@ const REASON_TEXT: Record<RejectReason, string> = {
   'no more expansions': 'The kitchen is fully expanded',
   'Menu is locked during service': 'Menu is locked during service',
   'chain locked': 'Finish the restaurant goals first',
-  'branch limit': 'You already have three branches',
+  'branch limit': 'You already have as many branches as you can run',
   'no such branch': 'No such branch',
   'blueprint unchanged': 'The kitchen is the same as the branch already has',
   'branch would lose money': 'This branch would lose money',

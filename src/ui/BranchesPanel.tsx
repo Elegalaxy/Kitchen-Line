@@ -54,6 +54,7 @@ function BranchCard({ card, busy, pending, onRefit, onClose }: CardProps) {
           </dd>
         </div>
       </dl>
+      {card.rentHint !== null && <p className="franchise-book rent-hint">{card.rentHint}</p>}
       <button type="button" className="btn branch-btn" disabled={disabled} aria-describedby={reasonId} onClick={onRefit}>
         <span className="btn-main">
           {pending === card.id ? (
@@ -87,7 +88,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
   const state = snap.state
   const [pending, setPending] = useState<Pending>(null)
   const busy = pending !== null
-  const kpis = branchKpis(state)
+  const kpis = branchKpis(state, store.defs)
   const site = nextSiteView(state, store.defs)
   const cards = branchCards(state, store.defs)
   const [closingId, setClosingId] = useState<number | null>(null)
@@ -192,6 +193,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
                 <dd className="num">{site.feeText}</dd>
               </div>
             </dl>
+            {site.rentHint !== null && <p className="franchise-book rent-hint">{site.rentHint}</p>}
             <button
               type="button"
               className="btn-primary goal-btn"

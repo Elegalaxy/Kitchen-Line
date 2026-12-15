@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFS } from '../content/index.ts'
 import { emptyMeta, franchisePoints } from '../sim/franchise.ts'
 import type { MetaState } from '../sim/types.ts'
-import { franchiseView, kitLabel, STALE_KIT_WARNING } from './franchiseView.ts'
+import { franchiseView, kitLabel, prestigeBadge, prestigeView, STALE_KIT_WARNING } from './franchiseView.ts'
 import { applyCheat, newGameState } from './store.ts'
 
 const won = applyCheat(DEFS, newGameState(DEFS, 'friesSaladLine'), 'chainwon')
@@ -159,5 +159,67 @@ describe('franchiseView blueprint library', () => {
     const card = franchiseView(won, meta, DEFS, [], { saveSlot: null }).cards.find((c) => c.id === 'starterKit')
     expect(card?.canBuy).toBe(false)
     expect(card?.reason).toBe('No saved kitchen fits this version')
+  })
+})
+
+describe('franchiseView prestige', () => {
+  const base = { ...emptyMeta(), runsCompleted: 1, points: 100, history: [{ run: 1, seed: 'kitchen-line', days: 20, profit: 0, chainProfit: 0, points: 30 }] }
+
+  it('describes the next tier: cost, unlocks, challenge and bonus', () => {
+    const v = prestigeView(base, DEFS)
+    expect(v).toMatchObject({
+      currentText: 'Tier 0',
+      nextText: 'Tier 1 · Bronze',
+      costText: '40 points',
+      challengeText: 'Branch rent +25%',
+      bonusText: 'Franchise points +25%',
+      canRank: true,
+      reason: null,
+    })
+    expect(v.unlocks).toEqual(['3rd house-rule slot'])
+    expect(prestigeView({ ...base, prestige: 1 }, DEFS).unlocks).toEqual(['4th branch (opening fee $4,000.00)'])
+  })
+
+  it('explains why Rank up is disabled', () => {
+    expect(prestigeView({ ...base, points: 31 }, DEFS).reason).toBe('Needs 9 more points')
+    expect(prestigeView({ ...base, history: [] }, DEFS).reason).toBe('Finish a chain at tier 0 first')
+    const top = prestigeView({ ...base, prestige: 3, history: [{ ...base.history[0], prestige: 3 }] }, DEFS)
+    expect(top).toMatchObject({ nextText: 'Top tier reached', canRank: false, reason: 'Top tier reached', nextName: null, costText: '–' })
+  })
+
+  it('a chosen rank-up spends its cost before the picks and adds a rule slot and a confirm row', () => {
+    const meta = { ...emptyMeta(), points: 40 }
+    const plain = franchiseView(won, meta, DEFS, [])
+    expect(plain.prestige.canRank).toBe(true)
+    expect(plain.rankChosen).toBe(false)
+    expect(plain.slotsText).toBe('0 / 2')
+    const ranked = franchiseView(won, meta, DEFS, [], { rankUp: true })
+    expect(ranked.rankChosen).toBe(true)
+    expect(ranked.prestigeSpent).toBe(40)
+    expect(ranked.spent).toBe(0)
+    expect(ranked.left).toBe(plain.left - 40)
+    expect(ranked.slotsText).toBe('0 / 3')
+    expect(ranked.confirmRows.find((r) => r.label === 'Prestige')?.value).toBe('Rank up to Tier 1 · Bronze (40 points)')
+    expect(plain.confirmRows.some((r) => r.label === 'Prestige')).toBe(false)
+  })
+
+  it('ignores a rank-up that is not possible and shows the prestige bonus row for a tier run', () => {
+    const none = franchiseView(won, { ...emptyMeta(), points: 0 }, DEFS, [], { rankUp: true })
+    expect(none.rankChosen).toBe(false)
+    const tiered = { ...won, prestige: 1 }
+    const v = franchiseView(tiered, emptyMeta(), DEFS, [])
+    const row = v.rows.find((r) => r.id === 'prestige')
+    expect(row?.label).toBe('Prestige bonus')
+    expect(v.earned).toBe(franchisePoints(tiered, DEFS).total)
+    expect(v.earned).toBeGreaterThan(fp)
+    expect(franchiseView(won, emptyMeta(), DEFS, []).rows.some((r) => r.id === 'prestige')).toBe(false)
+  })
+
+  it('the top bar badge appears from tier 1 with the effects in its tooltip', () => {
+    expect(prestigeBadge(won, DEFS)).toBeNull()
+    const b = prestigeBadge({ ...won, prestige: 2 }, DEFS)
+    expect(b?.text).toBe('★ Silver')
+    expect(b?.tooltip).toContain('Branch rent +50%')
+    expect(b?.tooltip).toContain('Up to 4 branches')
   })
 })

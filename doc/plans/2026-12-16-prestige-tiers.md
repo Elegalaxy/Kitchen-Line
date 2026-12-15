@@ -41,7 +41,8 @@ Status: `done`. `persist/save.ts`, `persist/meta.ts` validate the optional field
 - 2026-12-16: tests pass.
 
 ### Step 4: UI
-Status: `todo`.
+Status: `done`. Franchise modal Prestige section with confirm (`PrestigeConfirm.tsx`), rank-up chosen in the modal and bought first at franchise out (`session.franchiseOut` option `rankUp`), scaled rent and limit in the Branches tab, End screen Prestige row (tier 1 and up), top bar badge, tests.
+- 2026-12-16: checked in the built-in browser at 1280 (desktop pane) and 375 wide with a hand-made tier-1 save injected into localStorage: top bar badge, end screen, Franchise modal Prestige section and confirm, Branches tab rent hint. Not viewed: 1024 wide, tier 2 and 3 states, keyboard focus order.
 
 ### Step 5: Harness
 Status: `todo`.

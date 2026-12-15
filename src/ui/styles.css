@@ -3262,3 +3262,29 @@ kbd {
 .catering-missed {
   color: var(--bad);
 }
+
+/* Prestige (GAME_DESIGN 8.2): a read-only badge in the top bar, and a rent note on the Branches tab. */
+.prestige-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--text-faint);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.prestige-section .perk-actions {
+  align-items: center;
+  min-height: 44px;
+}
+
+.rent-hint {
+  margin: 0 0 4px;
+}

@@ -5,8 +5,9 @@
 // the slots used). `picks` is the list of perk ids chosen in the modal (one id per level, in order); nothing is
 // bought or saved until the player confirms (session.franchiseOut). Pure and unit-tested.
 
-import { RULE_SLOTS } from '../sim/constants.ts'
+import { BRANCH_OPEN_FEES } from '../sim/constants.ts'
 import { activeRulesOf, buyPerk, canFranchise, franchisePoints, kitFits, latestSlot, libraryOf, perkCost, recordFranchise, starterKitSummary } from '../sim/franchise.ts'
+import { branchMaxOf, prestigeOf, rankUp, ruleSlotsOf, tierDef } from '../sim/prestige.ts'
 import { isRulePerk } from '../sim/rules.ts'
 import type { Blueprint, Defs, GameState, LibraryEntry, MetaState, PerkDef } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
@@ -54,6 +55,8 @@ export type KitChoices = {
   useSlot?: number | null
   /** Rule perks on in the next run. Default: the stored choice, else the first owned ones in defs order. */
   activeRules?: string[]
+  /** Rank up to the next prestige tier at this franchise out (ignored while it is not possible). Default: no. */
+  rankUp?: boolean
 }
 
 /** One library slot as the modal shows it. */
@@ -69,6 +72,78 @@ export type SlotView = {
 export const STALE_KIT_WARNING = "Doesn't fit this version, so it can't start a run"
 
 
+/** The Prestige section of the Franchise modal (GAME_DESIGN 8.2, Prestige tiers), for one meta. */
+export type PrestigeView = {
+  /** "Tier 0" or "Tier 1 · Bronze". */
+  currentText: string
+  /** The tier a rank-up buys ("Tier 2 · Silver"), or "Top tier reached". */
+  nextText: string
+  /** "60 points", or "–" at the top tier. */
+  costText: string
+  /** What the next tier unlocks, one line each ("4th branch (opening fee $4,000)"); empty at the top tier. */
+  unlocks: string[]
+  /** "Branch rent +50%" or "–". */
+  challengeText: string
+  /** "Franchise points +50%" or "–". */
+  bonusText: string
+  /** Name of the next tier, or null at the top. */
+  nextName: string | null
+  canRank: boolean
+  /** Why Rank up is disabled (null when it is enabled). */
+  reason: string | null
+}
+
+const ordinal = (n: number): string => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`)
+
+/** The read-only top bar badge of a run at prestige tier 1 or more ("★ Bronze"), with its tooltip; null at tier 0. */
+export function prestigeBadge(state: GameState, defs: Defs): { text: string; tooltip: string } | null {
+  const tier = tierDef(defs, prestigeOf(state))
+  if (tier === undefined) return null
+  const tooltip = [
+    `Prestige ${tier.name} (tier ${tier.tier})`,
+    `Branch rent +${tier.rentPercent - 100}%`,
+    `Franchise points +${tier.pointsPercent - 100}%`,
+    `${tier.ruleSlots} house-rule slots`,
+    `Up to ${tier.branchMax} branches`,
+  ].join('. ')
+  return { text: `★ ${tier.name}`, tooltip }
+}
+
+/** The Prestige section for `meta` (the meta after this run is booked and the picks bought). Pure. */
+export function prestigeView(meta: MetaState, defs: Defs): PrestigeView {
+  const current = prestigeOf(meta)
+  const cur = tierDef(defs, current)
+  const next = tierDef(defs, current + 1)
+  const currentText = cur === undefined ? `Tier ${current}` : `Tier ${cur.tier} · ${cur.name}`
+  if (next === undefined) {
+    return { currentText, nextText: 'Top tier reached', costText: '–', unlocks: [], challengeText: '–', bonusText: '–', nextName: null, canRank: false, reason: 'Top tier reached' }
+  }
+  const slots = ruleSlotsOf(meta, defs)
+  const unlocks: string[] = []
+  if (next.ruleSlots > slots) unlocks.push(`${ordinal(next.ruleSlots)} house-rule slot`)
+  if (next.branchMax > branchMaxOf(meta, defs)) {
+    const fee = BRANCH_OPEN_FEES[next.branchMax - 1]
+    unlocks.push(`${ordinal(next.branchMax)} branch${fee === undefined ? '' : ` (opening fee ${formatMoney(fee)})`}`)
+  }
+  const out = rankUp(meta, defs)
+  const reason = out.ok
+    ? null
+    : meta.points < next.cost
+      ? `Needs ${next.cost - meta.points} more points`
+      : out.reason.charAt(0).toUpperCase() + out.reason.slice(1)
+  return {
+    currentText,
+    nextText: `Tier ${next.tier} · ${next.name}`,
+    costText: `${next.cost} points`,
+    unlocks,
+    challengeText: `Branch rent +${next.rentPercent - 100}%`,
+    bonusText: `Franchise points +${next.pointsPercent - 100}%`,
+    nextName: next.name,
+    canRank: out.ok,
+    reason,
+  }
+}
+
 export type FranchiseView = {
   /** The number of the run that starts next. */
   nextRun: number
@@ -78,11 +153,17 @@ export type FranchiseView = {
   balanceBefore: number
   available: number
   spent: number
+  /** Points the chosen rank-up costs (0 when none). */
+  prestigeSpent: number
   left: number
+  /** The Prestige section, for the meta after the picks (before a pending rank-up). */
+  prestige: PrestigeView
+  /** The rank-up is chosen in this modal (and possible). */
+  rankChosen: boolean
   cards: PerkCardView[]
   /** The house rules (rule perks), with their toggle for the next run. */
   ruleCards: RuleCardView[]
-  /** "1 / 2" */
+  /** "1 / 2" (the slots of the tier the next run is played at). */
   slotsText: string
   /** The rules on for the next run, or undefined while none is owned (nothing to choose or store). */
   rulesSelected: string[] | undefined
@@ -155,9 +236,15 @@ function projected(
   defs: Defs,
   picks: string[],
   saveSlot: number | null,
+  rank = false,
 ): { meta: MetaState; applied: string[] } {
   const booked = recordFranchise(meta, state, defs, { saveSlot })
-  let cur: MetaState = booked.ok ? booked.meta : { ...meta, points: meta.points + franchisePoints(state).total }
+  let cur: MetaState = booked.ok ? booked.meta : { ...meta, points: meta.points + franchisePoints(state, defs).total }
+  // A chosen rank-up is bought first, like the session does, so the picks only get what is left.
+  if (rank) {
+    const up = rankUp(cur, defs)
+    if (up.ok) cur = up.meta
+  }
   const applied: string[] = []
   for (const id of picks) {
     const out = buyPerk(cur, defs, id)
@@ -169,19 +256,23 @@ function projected(
 }
 
 export function franchiseView(state: GameState, meta: MetaState, defs: Defs, picks: string[], choices: KitChoices = {}): FranchiseView {
-  const fp = franchisePoints(state)
+  const fp = franchisePoints(state, defs)
   const before = libraryOf(meta)
   const firstEmpty = before.findIndex((e) => e === null)
   const wanted = choices.saveSlot === undefined ? (firstEmpty < 0 ? null : firstEmpty) : choices.saveSlot
   const saveSelected = state.stallKit === undefined || wanted === null || wanted < 0 || wanted >= before.length ? null : wanted
   const rows: PointsRow[] = fp.parts.map((p) => ({ id: p.id, label: p.label, text: `+${p.points}` }))
   const booked = projected(meta, state, defs, [], saveSelected)
-  const after = projected(meta, state, defs, picks, saveSelected)
+  const unranked = projected(meta, state, defs, picks, saveSelected)
+  const prestige = prestigeView(unranked.meta, defs)
+  const rankChosen = choices.rankUp === true && prestige.canRank
+  const after = rankChosen ? projected(meta, state, defs, picks, saveSelected, true) : unranked
+  const prestigeSpent = unranked.meta.points - after.meta.points
   const library = libraryOf(after.meta)
   const usable = library.map((e) => (e !== null && kitFits(defs, e.kit) ? e : null))
   const useWanted = choices.useSlot === undefined ? latestSlot(usable) : choices.useSlot
   const useSelected = useWanted === null || usable[useWanted] == null ? null : useWanted
-  const spent = booked.meta.points - after.meta.points
+  const spent = booked.meta.points - after.meta.points - prestigeSpent
   const perks = defs.perks ?? []
   const allCards: PerkCardView[] = perks.map((perk) => {
     const base = meta.perks[perk.id] ?? 0
@@ -228,11 +319,12 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
   const wantedRules = choices.activeRules ?? after.meta.activeRules
   const active = activeRulesOf({ ...after.meta, activeRules: wantedRules }, defs)
   const ownsRule = allCards.some((c) => ruleIds.has(c.id) && c.level > 0)
+  const slots = ruleSlotsOf(after.meta, defs)
   const ruleCards: RuleCardView[] = allCards
     .filter((c) => ruleIds.has(c.id))
     .map((c) => {
       const on = active.includes(c.id)
-      const toggleReason = c.level === 0 ? 'Buy it first' : !on && active.length >= RULE_SLOTS ? 'Both slots in use: turn one off' : null
+      const toggleReason = c.level === 0 ? 'Buy it first' : !on && active.length >= slots ? `${slots === 2 ? 'Both' : 'All'} slots in use: turn one off` : null
       return { ...c, on, canToggle: toggleReason === null, toggleReason }
     })
   const ruleNames = ruleCards.filter((c) => c.on).map((c) => c.name)
@@ -248,10 +340,13 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
     balanceBefore: meta.points,
     available: booked.meta.points,
     spent,
+    prestigeSpent,
     left: after.meta.points,
+    prestige,
+    rankChosen,
     cards,
     ruleCards,
-    slotsText: `${active.length} / ${RULE_SLOTS}`,
+    slotsText: `${active.length} / ${slots}`,
     rulesSelected: ownsRule ? active : undefined,
     bookNames,
     bookText,
@@ -270,6 +365,7 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
         value: saveSelected === null ? 'Not saved' : `Slot ${saveSelected + 1}${before[saveSelected] === null ? '' : ' (replaces its kitchen)'}`,
       },
       { label: 'Next run starts with', value: kitOwned && useSelected !== null ? `Kitchen in slot ${useSelected + 1}` : 'No saved kitchen' },
+      ...(rankChosen ? [{ label: 'Prestige', value: `Rank up to ${prestige.nextText} (${prestige.costText})` }] : []),
       ...(ownsRule ? [{ label: 'House rules on', value: ruleNames.length === 0 ? 'None' : ruleNames.join(', ') }] : []),
     ],
     blocked: dup ? 'This run is already franchised' : canFranchise(state) ? null : 'Build the chain first',

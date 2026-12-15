@@ -7,9 +7,9 @@
 
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { BRANCH_MAX } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { profitOf } from '../sim/economy.ts'
+import { branchMaxOf, prestigeOf, tierDef } from '../sim/prestige.ts'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import Money from './Money.tsx'
 import { starsFloor } from './goalsView.ts'
@@ -68,7 +68,8 @@ export default function EndScreen({
         </p>
         {chain ? (
           <dl className="sum-kv">
-            <Row k="Branches" v={`${state.branches?.length ?? 0} / ${BRANCH_MAX}`} />
+            <Row k="Branches" v={`${state.branches?.length ?? 0} / ${branchMaxOf(state, defs)}`} />
+            {prestigeOf(state) > 0 && <Row k="Prestige" v={`Tier ${prestigeOf(state)} · ${tierDef(defs, prestigeOf(state))?.name ?? ''}`} />}
             <Row k="Chain profit" v={<Money cents={state.chainProfit ?? 0} />} />
             <Row k="Days played" v={state.totals.days} />
             <Row k="Total profit" v={<Money cents={state.totals.profit} />} />

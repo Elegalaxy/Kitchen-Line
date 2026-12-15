@@ -104,6 +104,30 @@ describe('session franchiseOut', () => {
     expect(session.meta.runsCompleted).toBe(1)
   })
 
+  it('rankUp buys the next prestige tier first, writes it and starts the next run at that tier', () => {
+    const storage = fakeStorage()
+    writeMeta(storage, { ...emptyMeta(), points: 50 }, NOW)
+    const session = wonSession(storage)
+    const earned = franchisePoints(session.store.getState(), DEFS).total
+    expect(session.franchiseOut([], { rankUp: true }).ok).toBe(true)
+    expect(session.meta.prestige).toBe(1)
+    expect(session.meta.points).toBe(50 + earned - 40)
+    expect(session.store.getState().prestige).toBe(1)
+    expect(readMeta(storage, DEFS).meta.prestige).toBe(1)
+    expect(storage.data.get(SAVE_KEY)).toContain('"prestige":1')
+  })
+
+  it('refuses a rank-up without enough points and writes nothing', () => {
+    const storage = fakeStorage()
+    const session = wonSession(storage)
+    const before = stateHash(session.store.getState())
+    const out = session.franchiseOut([], { rankUp: true })
+    expect(out).toEqual({ ok: false, reason: 'needs 40 points' })
+    expect(session.meta).toEqual(emptyMeta())
+    expect(stateHash(session.store.getState())).toBe(before)
+    expect(storage.data.has(META_KEY)).toBe(false)
+  })
+
   it('refuses when the chain is not built or a perk is not affordable, and writes nothing', () => {
     const storage = fakeStorage()
     const fresh = createSession(DEFS, { storage, dev: null, now: () => NOW, attachPage: noPage })

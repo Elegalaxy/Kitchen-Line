@@ -8,6 +8,7 @@
 
 import { DEFS } from '../content/index.ts'
 import { buyPerk, canFranchise, chooseKit, chooseRules, createRun, emptyMeta, recordFranchise } from '../sim/franchise.ts'
+import { rankUp } from '../sim/prestige.ts'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import { applyCheat, createStore, newGameState } from './store.ts'
 import type { GameStore } from './store.ts'
@@ -49,11 +50,11 @@ export type GameSession = {
    * is not built, the run is already franchised, or a perk cannot be bought.
    * `kit` is the blueprint library choice: `saveSlot` takes this run's kitchen (null or absent: not saved),
    * `useSlot` starts the next run (null: none; absent: the most recently saved). `activeRules` are the house
-   * rules on in the next run (absent: the first owned ones).
+   * rules on in the next run (absent: the first owned ones). `rankUp` buys the next prestige tier first (GAME_DESIGN 8.2).
    */
   franchiseOut(
     perkIds: string[],
-    kit?: { saveSlot?: number | null; useSlot?: number | null; activeRules?: string[] },
+    kit?: { saveSlot?: number | null; useSlot?: number | null; activeRules?: string[]; rankUp?: boolean },
   ): { ok: true } | { ok: false; reason: string }
 }
 
@@ -148,6 +149,11 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
       const booked = recordFranchise(meta, state, defs, { saveSlot: kit.saveSlot ?? null })
       if (!booked.ok) return { ok: false, reason: booked.reason }
       let next = booked.meta
+      if (kit.rankUp === true) {
+        const up = rankUp(next, defs)
+        if (!up.ok) return { ok: false, reason: up.reason }
+        next = up.meta
+      }
       for (const id of perkIds) {
         const bought = buyPerk(next, defs, id)
         if (!bought.ok) return { ok: false, reason: bought.reason }

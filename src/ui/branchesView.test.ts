@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { chainReady, DEFS, must } from '../sim/chainKit.ts'
 import type { GameState } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
-import { branchCards, branchKpis, branchReason, branchSummary, nextSiteView, signedMoney } from './branchesView.ts'
+import { branchCards, branchKpis, branchReason, branchSummary, nextSiteView, rentHint, signedMoney } from './branchesView.ts'
+import { scaledRent } from '../sim/prestige.ts'
+import type { Defs } from '../sim/types.ts'
 
 function withBranch(): GameState {
   return must(chainReady(), { type: 'openBranch' })
@@ -21,7 +23,7 @@ describe('branchesView', () => {
     expect(branchReason(null, 100)).toBeNull()
     expect(branchReason('cannot afford', 12345)).toBe('Needs $123.45')
     expect(branchReason('wrong phase', 0)).toContain('Only between days')
-    expect(branchReason('branch limit', 0)).toBe('You already have three branches')
+    expect(branchReason('branch limit', 0)).toBe('You already have as many branches as you can run')
   })
 
   it('shows the next site and its cost before any branch exists', () => {
@@ -75,5 +77,47 @@ describe('branchesView close', () => {
     const [busy] = branchCards({ ...s, phase: 'service' }, DEFS)
     expect(busy.closeReason).toContain('Only between days')
     expect(busy.closeReason).toBe(busy.refitReason)
+  })
+})
+
+describe('branchesView prestige', () => {
+  const TIERED: Defs = {
+    ...DEFS,
+    prestige: [
+      { tier: 1, name: 'Bronze', cost: 40, rentPercent: 125, pointsPercent: 125, ruleSlots: 3, branchMax: 3 },
+      { tier: 2, name: 'Silver', cost: 60, rentPercent: 150, pointsPercent: 150, ruleSlots: 3, branchMax: 4 },
+    ],
+  }
+
+  it('shows nothing extra at tier 0', () => {
+    const s = chainReady()
+    expect(rentHint(s, TIERED)).toBeNull()
+    expect(nextSiteView(s, TIERED)?.rentHint).toBeNull()
+    expect(branchKpis(s, TIERED).countText).toBe('0 / 3')
+  })
+
+  it('scales the rent and names the tier', () => {
+    const s = chainReady()
+    s.prestige = 1
+    const area = nextSiteView(s, TIERED)
+    const base = nextSiteView(chainReady(), TIERED)
+    expect(area?.rentHint).toBe('Rent +25% (prestige Bronze)')
+    expect(area?.name).toBe(base?.name)
+    expect(area?.rentText).toBe(`${formatMoney(scaledRent(s, TIERED, TIERED.branchAreas?.find((a) => a.name === area?.name)?.rent ?? 0))} / night`)
+    const opened = must(s, { type: 'openBranch' }, TIERED)
+    const [card] = branchCards(opened, TIERED)
+    expect(card.rentHint).toBe('Rent +25% (prestige Bronze)')
+    expect(card.rentText).not.toBe(branchCards({ ...opened, prestige: undefined }, TIERED)[0].rentText)
+  })
+
+  it('the limit and the next-site card follow the tier', () => {
+    for (const [tier, shown] of [[1, false], [2, true]] as const) {
+      let s = chainReady()
+      s.prestige = tier
+      s.money = 100_000_000
+      for (let i = 0; i < 3; i += 1) s = must(s, { type: 'openBranch' }, TIERED)
+      expect(branchKpis(s, TIERED).countText).toBe(`3 / ${tier === 1 ? 3 : 4}`)
+      expect(nextSiteView(s, TIERED) !== null, `tier ${tier}`).toBe(shown)
+    }
   })
 })

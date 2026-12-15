@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import FranchiseConfirm from './FranchiseConfirm.tsx'
+import PrestigeConfirm from './PrestigeConfirm.tsx'
 import { franchiseView } from './franchiseView.ts'
 import type { KitChoices, PerkCardView, SlotView } from './franchiseView.ts'
 import { handleModalKeys } from './modalKeys.ts'
@@ -150,6 +151,8 @@ export default function FranchiseModal({
   const [saveSlot, setSaveSlot] = useState<number | null | undefined>(undefined)
   const [useSlot, setUseSlot] = useState<number | null | undefined>(undefined)
   const [activeRules, setActiveRules] = useState<string[] | undefined>(undefined)
+  const [rankUp, setRankUp] = useState(false)
+  const [rankConfirming, setRankConfirming] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -158,13 +161,13 @@ export default function FranchiseModal({
     // Open at the top: points and perks come before the button at the end.
     startRef.current?.focus({ preventScroll: true })
   }, [])
-  const view = franchiseView(state, meta, defs, picks, { saveSlot, useSlot, activeRules })
+  const view = franchiseView(state, meta, defs, picks, { saveSlot, useSlot, activeRules, rankUp })
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     handleModalKeys(e, dialogRef.current)
     if (e.key === 'Escape') onClose()
   }
   const confirm = (): void => {
-    const out = onFranchise(picks, { saveSlot: view.saveSelected, useSlot: view.useSelected, activeRules: view.rulesSelected })
+    const out = onFranchise(picks, { saveSlot: view.saveSelected, useSlot: view.useSelected, activeRules: view.rulesSelected, rankUp: view.rankChosen })
     if (!out.ok) setError(out.reason)
   }
   const undoPick = (id: string): void => {
@@ -203,6 +206,7 @@ export default function FranchiseModal({
                 <Row k="Earned this run" v={`+${view.earned}`} strong />
                 <Row k="Held before" v={view.balanceBefore} />
                 <Row k="Spent on perks" v={`−${view.spent}`} />
+                {view.prestigeSpent > 0 && <Row k="Spent on prestige" v={`−${view.prestigeSpent}`} />}
                 <Row k="Points left" v={<span className="franchise-left">{view.left}</span>} strong />
               </dl>
             </section>
@@ -228,6 +232,64 @@ export default function FranchiseModal({
               ))}
             </ul>
           </section>
+
+          {(view.prestige.nextName !== null || view.prestige.currentText !== 'Tier 0') && (
+            <section aria-label="Prestige" className="prestige-section">
+              <h3 className="franchise-h">Prestige</h3>
+              <dl className="kv">
+                <div className="kv-row">
+                  <dt>Tier</dt>
+                  <dd className="num">{view.prestige.currentText}</dd>
+                </div>
+                <div className="kv-row">
+                  <dt>Next</dt>
+                  <dd className="num">{view.prestige.nextText}</dd>
+                </div>
+                <div className="kv-row">
+                  <dt>Cost (FP)</dt>
+                  <dd className="num">{view.prestige.costText}</dd>
+                </div>
+                <div className="kv-row">
+                  <dt>Unlocks</dt>
+                  <dd>{view.prestige.unlocks.length === 0 ? '–' : view.prestige.unlocks.join(', ')}</dd>
+                </div>
+                <div className="kv-row">
+                  <dt>Challenge</dt>
+                  <dd className="num">{view.prestige.challengeText}</dd>
+                </div>
+                <div className="kv-row">
+                  <dt>Bonus</dt>
+                  <dd className="num">{view.prestige.bonusText}</dd>
+                </div>
+              </dl>
+              <div className="perk-actions">
+                {view.rankChosen ? (
+                  <>
+                    <span className="branch-badge ok">
+                      <span aria-hidden="true">✓ </span>
+                      Rank up chosen
+                    </span>
+                    <button type="button" className="btn-quiet" onClick={() => setRankUp(false)}>
+                      Undo
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn goal-btn perk-buy"
+                    disabled={!view.prestige.canRank}
+                    aria-describedby="prestige-reason"
+                    onClick={() => setRankConfirming(true)}
+                  >
+                    Rank up{view.prestige.nextName === null ? '' : ` to ${view.prestige.nextName}`}
+                  </button>
+                )}
+              </div>
+              <p id="prestige-reason" className="pal-reason">
+                {view.rankChosen || view.prestige.reason === null ? '' : `⚠ ${view.prestige.reason}`}
+              </p>
+            </section>
+          )}
 
           {view.ruleCards.length > 0 && (
             <section aria-label="House rules">
@@ -307,6 +369,20 @@ export default function FranchiseModal({
           </div>
         </div>
       </div>
+      {rankConfirming && (
+        <PrestigeConfirm
+          tierText={view.prestige.nextText}
+          costText={view.prestige.costText}
+          unlocks={view.prestige.unlocks}
+          challengeText={view.prestige.challengeText}
+          bonusText={view.prestige.bonusText}
+          onCancel={() => setRankConfirming(false)}
+          onConfirm={() => {
+            setRankUp(true)
+            setRankConfirming(false)
+          }}
+        />
+      )}
       {confirming && (
         <FranchiseConfirm
           run={view.nextRun}
