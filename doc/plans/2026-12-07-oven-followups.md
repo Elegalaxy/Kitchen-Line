@@ -1,6 +1,6 @@
 # Oven follow-ups (pro oven and pizza taste, garlic bread as a side, cheaper branch kitchens)
 
-Status: Parts A and B done; Part C measured and failed its gate (no rule change). User approved the recommended defaults on 2026-12-07: pro oven $140 at the restaurant tier (the scripted player does not build it); pizza taste summer 90 / winter 125, no garlic bread taste; garlic bread gets its own side cap of 1, one side plus one drink per customer, price $3.00; cheaper branch kitchens at 50%, gated on measurement (an earlier chain end screen for all runs is accepted).
+Status: Parts A, B and D done; Part E (pizza share) failed its gate; Part C measured and failed its gate (no rule change). User approved the recommended defaults on 2026-12-07: pro oven $140 at the restaurant tier (the scripted player does not build it); pizza taste summer 90 / winter 125, no garlic bread taste; garlic bread gets its own side cap of 1, one side plus one drink per customer, price $3.00; cheaper branch kitchens at 50%, gated on measurement (an earlier chain end screen for all runs is accepted).
 
 Follows `doc/plans/2026-12-06-oven.md`. Executed in the order A, B, C.
 
@@ -82,3 +82,21 @@ Hash check with the rule: only `--journey` and `--meta` 8 seeds differed (expect
 | Profit (5 days) | $647.70 | $611.70 | $593.70 |
 
 Chosen: $1.50 (most side sales, floor of about $1.50 respected, margin $1.20). The cheaper side trades about $54 of five-day add-on revenue for 22 more sides and 22 less waste; fries and the other revenue are unchanged. `pizzaLine` stateHash is identical before and after.
+
+## Part E: pizza share tuning (2026-12-16, user-approved, at most two measured rounds)
+
+- Status: `failed` (no candidate met all targets; current numbers kept, no rule or number changed)
+- Progress: 2026-12-16: baseline re-measured after Part D (identical to Part A: 16.9%, chain 29 / 31). Two candidates measured with `--journey --seeds 20 --pizza`; neither reached the 5-12% share band and both made the chain end screen max a day later (32 against 31), so the meta run was not spent on them. Reverted before committing; only this record is committed.
+- Targets: pizza share of restaurant sales 5-12%; no loss days; chain end screen median / max not later than 29 / 31 and the restaurant end screen not later than the baseline; 20/20 seeds reach the chain end screen. `--no-pizza` runs untouched (no source change committed).
+
+| 20 seeds, `--journey --pizza` | Baseline (1400, pop 3, winter 125) | Round 1: popularity 2 | Round 2: refPrice 1100, winter 100 |
+| --- | --- | --- | --- |
+| Pizza share of restaurant sales | 16.9% | 14.2% | 14.3% |
+| Pizzas a day, median / min / max | 28 / 13 / 31 | 21 / 7 / 31 | 27 / 13 / 31 |
+| Restaurant end screen, median / max | 16 / 18 | 17 / 18 | 16 / 18 |
+| Chain end screen, median / max | 29 / 31 | 29 / 32 | 29 / 32 |
+| Days with a loss | 0 of 575 | 0 of 587 | 0 of 591 |
+| Seeds reaching the chain end screen | 20 / 20 | 20 / 20 | 20 / 20 |
+| Verdict | current | share still above 12%; end screen later | share still above 12%; chain max later |
+
+Reading: the share and the pace move together. Selling fewer pizzas (round 1) or at a lower price (round 2) leaves the kitchen with less money before the branches, while the other dishes do not make up the difference, so the share only falls about 2.5 points and the chain end screen slips by a day at the max. The 12.6% of the oven plan's round 0 (1100, slower bake and refill) also cost 29 / 34. Reaching 12% with the chain not later would need a rule change (for example pricier or more popular non-pizza dishes), which is outside this tuning. Meta runs were not measured for the failed candidates.
