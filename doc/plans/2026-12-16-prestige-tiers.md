@@ -32,7 +32,8 @@ Status: `done`. Types, `CHAIN_GOAL_BRANCHES`, fourth fee, `content/prestige.ts`,
 - 2026-12-16: 15 layout outputs byte-identical; tests pass.
 
 ### Step 2: Sim
-Status: `todo`.
+Status: `done`. `src/sim/prestige.ts`, rent/limit/slots/points/history/start wired, `prestige.test.ts`.
+- 2026-12-16: layouts byte-identical; perf test alone passes; journey/meta cmp below.
 
 ### Step 3: Persist
 Status: `todo`.

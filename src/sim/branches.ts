@@ -16,7 +16,6 @@
 import { blueprintOf, sameBlueprint } from './blueprint.ts'
 import {
   BRANCH_CLOSE_REFUND_PERCENT,
-  BRANCH_MAX,
   BRANCH_OPEN_FEES,
   BRANCH_REFIT_FEE,
   CLOSING_SOON_TICKS,
@@ -26,6 +25,7 @@ import { profitOf } from './economy.ts'
 import { createGame, emptyDayStats } from './game.ts'
 import { reputationOf } from './customers.ts'
 import { hashText } from './fnv.ts'
+import { branchMaxOf } from './prestige.ts'
 import { runTicks } from './tick.ts'
 import type { Blueprint, Branch, BranchAreaDef, BranchExpected, Defs, GameState, RejectReason } from './types.ts'
 
@@ -160,7 +160,7 @@ function chainProblem(state: GameState): RejectReason | null {
 export function openBranchProblem(state: GameState, defs: Defs): RejectReason | null {
   const why = chainProblem(state)
   if (why !== null) return why
-  if ((state.branches?.length ?? 0) >= BRANCH_MAX) return 'branch limit'
+  if ((state.branches?.length ?? 0) >= branchMaxOf(state, defs)) return 'branch limit'
   if (nextArea(state, defs) === null) return 'branch limit'
   if (state.money < openBranchCost(state, defs)) return 'cannot afford'
   return null
@@ -191,6 +191,6 @@ export function testBranch(state: GameState, defs: Defs, bp: Blueprint, area: Br
 }
 
 /** True when the test result would make money on a normal night (profit above the rent). */
-export function profitable(expected: BranchExpected, area: BranchAreaDef): boolean {
-  return expected.profit - area.rent > 0
+export function profitable(expected: BranchExpected, area: BranchAreaDef, rent: number = area.rent): boolean {
+  return expected.profit - rent > 0
 }

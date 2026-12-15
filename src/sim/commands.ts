@@ -43,6 +43,7 @@ import {
 } from './branches.ts'
 import { refundOf } from './economy.ts'
 import { priceProblem } from './menu.ts'
+import { scaledRent } from './prestige.ts'
 import { buyUpgradeProblem } from './upgrades.ts'
 import type {
   Building,
@@ -388,7 +389,7 @@ function openBranch(state: GameState, defs: Defs, cmd: Command): ApplyOutcome {
   const blueprint = blueprintOf(state, defs)
   const id = nextBranchId(state)
   const expected = testBranch(state, defs, blueprint, area, id)
-  if (!profitable(expected, area)) return reject(state, cmd, 'branch would lose money')
+  if (!profitable(expected, area, scaledRent(state, defs, area.rent))) return reject(state, cmd, 'branch would lose money')
   const cost = openBranchCost(state, defs)
   const next = structuredClone(state)
   next.money -= cost
@@ -405,7 +406,7 @@ function refitBranch(state: GameState, defs: Defs, cmd: Extract<Command, { type:
   if (why !== null || branch === undefined || area === undefined) return reject(state, cmd, why ?? 'invalid command')
   const blueprint = blueprintOf(state, defs)
   const expected = testBranch(state, defs, blueprint, area, branch.id)
-  if (!profitable(expected, area)) return reject(state, cmd, 'branch would lose money')
+  if (!profitable(expected, area, scaledRent(state, defs, area.rent))) return reject(state, cmd, 'branch would lose money')
   const cost = refitCost(state, defs, branch)
   const next = structuredClone(state)
   next.money -= cost

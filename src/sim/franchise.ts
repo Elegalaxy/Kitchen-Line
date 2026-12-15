@@ -28,16 +28,16 @@ import {
   FRANCHISE_SPEED_CAP,
   FRANCHISE_SPEED_DAYS,
   LIBRARY_SLOTS,
-  RULE_SLOTS,
 } from './constants.ts'
 import { reputationOf } from './customers.ts'
 import { createGame } from './game.ts'
 import { footprint } from './grid.ts'
 import { priceProblem } from './menu.ts'
+import { prestigeOf, ruleSlotsOf, tierDef } from './prestige.ts'
 import { isRulePerk } from './rules.ts'
 import type { Blueprint, Defs, DishId, GameState, LibraryEntry, MetaState, PerkDef } from './types.ts'
 
-export type PointsPart = { id: 'chain' | 'earnings' | 'speed' | 'reputation'; label: string; points: number }
+export type PointsPart = { id: 'chain' | 'earnings' | 'speed' | 'reputation' | 'prestige'; label: string; points: number }
 export type FranchisePoints = { total: number; parts: PointsPart[] }
 
 /** `saveSlot`: the library slot (0-based) that takes this run's kitchen; null or absent: do not save it. */
@@ -96,22 +96,23 @@ export function chooseKit(meta: MetaState, slot: number | null | undefined): Fra
 
 /**
  * The ids of the rule perks that are on in the next run: the player's choice (`activeRules`), else the owned
- * rule perks in defs order. Only owned rule perks count, each once, and at most RULE_SLOTS.
+ * rule perks in defs order. Only owned rule perks count, each once, and at most the tier's rule slots (RULE_SLOTS at tier 0).
  */
 export function activeRulesOf(meta: MetaState, defs: Defs): string[] {
   const owned = (defs.perks ?? []).filter((p) => isRulePerk(p) && (meta.perks[p.id] ?? 0) > 0).map((p) => p.id)
   const wanted = meta.activeRules ?? owned
-  return wanted.filter((id, i) => owned.includes(id) && wanted.indexOf(id) === i).slice(0, RULE_SLOTS)
+  return wanted.filter((id, i) => owned.includes(id) && wanted.indexOf(id) === i).slice(0, ruleSlotsOf(meta, defs))
 }
 
-/** Choose the rules of the next run: owned rule perk ids (at most RULE_SLOTS), undefined for the default. */
+/** Choose the rules of the next run: owned rule perk ids (at most the tier's rule slots), undefined for the default. */
 export function chooseRules(meta: MetaState, defs: Defs, ids: string[] | undefined): FranchiseResult {
   const next = { ...meta }
   if (ids === undefined) {
     delete next.activeRules
     return { ok: true, meta: next }
   }
-  if (ids.length > RULE_SLOTS) return { ok: false, reason: `only ${RULE_SLOTS} rules can be on` }
+  const slots = ruleSlotsOf(meta, defs)
+  if (ids.length > slots) return { ok: false, reason: `only ${slots} rules can be on` }
   for (let i = 0; i < ids.length; i += 1) {
     const perk = perkOf(defs, ids[i])
     if (perk === undefined || !isRulePerk(perk)) return { ok: false, reason: 'unknown rule' }
@@ -124,8 +125,11 @@ export function chooseRules(meta: MetaState, defs: Defs, ids: string[] | undefin
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
 
-/** What a finished run is worth. Before `chainWon` the chain part is 0. */
-export function franchisePoints(state: GameState): FranchisePoints {
+/**
+ * What a finished run is worth. Before `chainWon` the chain part is 0. From prestige tier 1 a fifth part, the
+ * prestige bonus, adds `floor(base x (pointsPercent - 100) / 100)` (GAME_DESIGN 8.2); without `defs` there is none.
+ */
+export function franchisePoints(state: GameState, defs?: Defs): FranchisePoints {
   const chain = state.chainWon === true ? FRANCHISE_CHAIN_POINTS : 0
   const earned = state.totals.profit + (state.chainProfit ?? 0)
   const earnings = clamp(Math.floor(earned / FRANCHISE_EARNINGS_STEP), 0, FRANCHISE_EARNINGS_CAP)
@@ -138,7 +142,11 @@ export function franchisePoints(state: GameState): FranchisePoints {
     { id: 'speed', label: 'Speed', points: speed },
     { id: 'reputation', label: 'Reputation', points: reputation },
   ]
-  return { total: chain + earnings + speed + reputation, parts }
+  const base = chain + earnings + speed + reputation
+  const percent = defs === undefined ? undefined : tierDef(defs, prestigeOf(state))?.pointsPercent
+  const bonus = percent === undefined ? 0 : Math.floor((base * (percent - 100)) / 100)
+  if (bonus > 0) parts.push({ id: 'prestige', label: 'Prestige bonus', points: bonus })
+  return { total: base + bonus, parts }
 }
 
 /** The chain is built and the player is between days (build) or on the end screen (won). */
@@ -167,7 +175,7 @@ export function recordFranchise(meta: MetaState, state: GameState, defs: Defs, o
   if (meta.history.some((h) => h.seed === state.seed)) return { ok: false, reason: 'this run is already franchised' }
   const slot = options.saveSlot ?? null
   if (slot !== null && (!Number.isInteger(slot) || slot < 0 || slot >= LIBRARY_SLOTS)) return { ok: false, reason: 'bad library slot' }
-  const points = franchisePoints(state).total
+  const points = franchisePoints(state, defs).total
   const book = [...meta.recipeBook]
   for (const id of state.unlocked) if (bookable(defs, id) && !book.includes(id)) book.push(id)
   const history = [
@@ -179,6 +187,7 @@ export function recordFranchise(meta: MetaState, state: GameState, defs: Defs, o
       profit: state.totals.profit,
       chainProfit: state.chainProfit ?? 0,
       points,
+      ...(prestigeOf(state) > 0 ? { prestige: prestigeOf(state) } : {}),
     },
   ].slice(-FRANCHISE_HISTORY_MAX)
   const next: MetaState = {
@@ -358,6 +367,7 @@ export function applyFranchiseStart(state: GameState, defs: Defs, meta: MetaStat
   if (rules.length > 0) {
     state.rules = Object.fromEntries(rules.map((id) => [id, Math.min(meta.perks[id] ?? 0, perkOf(defs, id)?.costs.length ?? 0)]))
   }
+  if (prestigeOf(meta) > 0) state.prestige = prestigeOf(meta)
   state.events = []
 }
 

@@ -102,7 +102,7 @@ export function runMetaSeed(defs: Defs, base: string, opts: PlayerOptions, runs:
       out.problem = `run ${run}: ${rec.reason}`
       break
     }
-    out.earned.push(franchisePoints(r.state))
+    out.earned.push(franchisePoints(r.state, defs))
     const spent = spendPoints(rec.meta, defs, order)
     meta = rules.length === 0 ? spent.meta : grantRules(spent.meta, defs, rules)
     out.bought.push(spent.bought)

@@ -8,6 +8,7 @@
 
 import { BRANCH_NOISE_PERCENT } from './constants.ts'
 import { hashText } from './fnv.ts'
+import { scaledRent } from './prestige.ts'
 import { branchSeasonPercent } from './season.ts'
 import type { Branch, Defs, GameState } from './types.ts'
 
@@ -17,12 +18,13 @@ export function nightNoisePercent(seed: string, branchId: number, day: number): 
 }
 
 /** Rent of the branch's site per night (cents); 0 when the site is missing from the defs. */
-export function rentOf(branch: Pick<Branch, 'areaId'>, defs: Defs): number {
-  return defs.branchAreas?.find((a) => a.id === branch.areaId)?.rent ?? 0
+export function rentOf(branch: Pick<Branch, 'areaId'>, defs: Defs, state?: { prestige?: number }): number {
+  const rent = defs.branchAreas?.find((a) => a.id === branch.areaId)?.rent ?? 0
+  return state === undefined ? rent : scaledRent(state, defs, rent)
 }
 
 /** A branch's net for `day` (cents, after rent). */
-export function branchNet(seed: string, branch: Branch, day: number, defs: Defs): number {
+export function branchNet(seed: string, branch: Branch, day: number, defs: Defs, state?: { prestige?: number }): number {
   const noise = nightNoisePercent(seed, branch.id, day)
   // Season ratio (season.ts): the night's season against the season of the branch's test day. Equal percents keep the plain expression.
   const now = branchSeasonPercent(defs, day)
@@ -31,7 +33,7 @@ export function branchNet(seed: string, branch: Branch, day: number, defs: Defs)
     now === tested
       ? Math.round((branch.expected.profit * noise) / 100)
       : Math.round((branch.expected.profit * noise * now) / (100 * tested))
-  return profit - rentOf(branch, defs)
+  return profit - rentOf(branch, defs, state)
 }
 
 /** Mutates `state`: book every branch's night into the money, `chainProfit` and today's stats. */
@@ -41,8 +43,8 @@ export function runBranchNights(state: GameState, defs: Defs): void {
   const rows: { id: number; net: number; rent: number }[] = []
   let total = 0
   for (const b of branches) {
-    const rent = rentOf(b, defs)
-    const net = branchNet(state.seed, b, state.day, defs)
+    const rent = rentOf(b, defs, state)
+    const net = branchNet(state.seed, b, state.day, defs, state)
     rows.push({ id: b.id, net, rent })
     total += net
   }

@@ -1,0 +1,56 @@
+// Prestige tiers (GAME_DESIGN 8.2, Prestige tiers; provisional, 2026-12-16). Pure helpers over `GameState` and
+// `MetaState` for the tier a run is played at and what it changes (numbers in content/prestige.ts):
+//   prestigeOf / tierDef   the tier of a state (absent = 0) and its def (none for tier 0)
+//   rentPercentOf / scaledRent   branch rent percent and the rent in cents, rounded (100% at tier 0)
+//   branchMaxOf / ruleSlotsOf    the limits at the tier (BRANCH_MAX and RULE_SLOTS at tier 0)
+//   rankUp                 buy the next tier with franchise points, between runs; no step down
+// Tier 0 changes nothing: every function returns the base game's value.
+
+import { BRANCH_MAX, RULE_SLOTS } from './constants.ts'
+import type { FranchiseResult } from './franchise.ts'
+import type { Defs, MetaState, PrestigeTierDef } from './types.ts'
+
+/** The tier of a run or a meta (absent = 0). */
+export function prestigeOf(source: { prestige?: number }): number {
+  return source.prestige ?? 0
+}
+
+/** The def of tier `n`, or undefined for tier 0 and for a tier the defs do not have. */
+export function tierDef(defs: Defs, n: number): PrestigeTierDef | undefined {
+  return n > 0 ? defs.prestige?.find((t) => t.tier === n) : undefined
+}
+
+/** Branch rent percent at the state's tier (100 at tier 0). */
+export function rentPercentOf(source: { prestige?: number }, defs: Defs): number {
+  return tierDef(defs, prestigeOf(source))?.rentPercent ?? 100
+}
+
+/** A site's rent in cents at the state's tier: `round(rent x percent / 100)`. */
+export function scaledRent(source: { prestige?: number }, defs: Defs, rent: number): number {
+  const percent = rentPercentOf(source, defs)
+  return percent === 100 ? rent : Math.round((rent * percent) / 100)
+}
+
+/** The most branches that can be open at the state's tier (BRANCH_MAX at tier 0). */
+export function branchMaxOf(source: { prestige?: number }, defs: Defs): number {
+  return tierDef(defs, prestigeOf(source))?.branchMax ?? BRANCH_MAX
+}
+
+/** The house-rule slots at the meta's tier (RULE_SLOTS at tier 0). */
+export function ruleSlotsOf(source: { prestige?: number }, defs: Defs): number {
+  return tierDef(defs, prestigeOf(source))?.ruleSlots ?? RULE_SLOTS
+}
+
+/**
+ * Buy the next tier with franchise points. Refused: "top tier reached" (no next tier), "needs N points", and
+ * "finish a chain at tier N first" when no franchised run in the history was played at the current tier or above
+ * (tier 0 counts any franchised run). The tier never goes down.
+ */
+export function rankUp(meta: MetaState, defs: Defs): FranchiseResult {
+  const current = prestigeOf(meta)
+  const next = tierDef(defs, current + 1)
+  if (next === undefined) return { ok: false, reason: 'top tier reached' }
+  if (meta.points < next.cost) return { ok: false, reason: `needs ${next.cost} points` }
+  if (!meta.history.some((h) => prestigeOf(h) >= current)) return { ok: false, reason: `finish a chain at tier ${current} first` }
+  return { ok: true, meta: { ...meta, points: meta.points - next.cost, prestige: next.tier } }
+}
