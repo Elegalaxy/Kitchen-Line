@@ -6,7 +6,7 @@ import { activeRulesOf, emptyMeta } from '../sim/franchise.ts'
 import { blueprintOf } from '../sim/blueprint.ts'
 import { createGame } from '../sim/game.ts'
 import type { DayLog } from './player.ts'
-import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, bestPair, cheapestPair, compareFinish, countRules, formatRuleCompare, needRules, ruleNeeds, spendByNeed, formatSpendCompare, grantRules, KIT_SPEND_ORDER, runMetaSeed, runRuleCompare, runSpendCompare, SPEND_ORDER, spendPoints, spendPolicies, spendWithRules } from './franchise.ts'
+import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, formatMetaPrestige, bestPair, cheapestPair, compareFinish, countRules, formatRuleCompare, needRules, ruleNeeds, spendByNeed, formatSpendCompare, grantRules, KIT_SPEND_ORDER, runMetaSeed, runRuleCompare, runSpendCompare, SPEND_ORDER, spendPoints, spendPolicies, spendWithRules } from './franchise.ts'
 
 describe('spendPoints', () => {
   it('buys by priority order (seed money, good name, bigger stall), skips what it cannot afford, and leaves the rest', () => {
@@ -70,6 +70,34 @@ describe('--meta journey', () => {
     expect(s.runs[1].wonDay).not.toBeNull()
     expect(formatMetaPoints([s]).join('\n')).toContain('FP')
     expect(formatMetaMedians([s], 2)).toHaveLength(2)
+  }, 120_000)
+})
+
+describe('--meta journey with prestige tiers', () => {
+  // A cheap tier 1 (1 point) so the rank-up happens after run 1; the real table costs 40 (the player never saves up for it).
+  const CHEAP = { ...DEFS, prestige: [{ tier: 1, name: 'Bronze', cost: 1, rentPercent: 125, pointsPercent: 125, ruleSlots: 3, branchMax: 3 }] }
+
+  it('without the flag every run is tier 0 and nothing is ranked up', () => {
+    const s = runMetaSeed(CHEAP, 'journey-1', { maxDays: 60 }, 2)
+    expect(s.tiers).toEqual([0, 0])
+    expect(s.runs[1].state.prestige).toBeUndefined()
+  }, 120_000)
+
+  it('ranks up first when affordable, plays the next run at that tier and reports it', () => {
+    const s = runMetaSeed(CHEAP, 'journey-1', { maxDays: 60 }, 2, KIT_SPEND_ORDER, [], true)
+    expect(s.problem).toBeNull()
+    expect(s.tiers).toEqual([0, 1])
+    expect(s.runs[1].state.prestige).toBe(1)
+    expect(s.runFp).toHaveLength(2)
+    const text = formatMetaPrestige([s], 2).join('\n')
+    expect(text).toContain('run 2 (tier 1: 1)')
+    expect(text).toContain('tier 1  seeds 1')
+  }, 120_000)
+
+  it('the real tier costs more than a first run earns, so run 2 stays at tier 0', () => {
+    const s = runMetaSeed(DEFS, 'journey-1', { maxDays: 60 }, 2, KIT_SPEND_ORDER, [], true)
+    expect(s.earned[0].total).toBeLessThan(40)
+    expect(s.tiers).toEqual([0, 0])
   }, 120_000)
 })
 

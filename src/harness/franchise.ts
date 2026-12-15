@@ -17,6 +17,8 @@
 // (each at its top level when affordable, at most RULE_SLOTS, switched on), then the leftover the old way.
 // The "kit+best by need" policy of `--spend-compare` chooses the rules per seed from that seed's run 1 (ruleNeeds): each rule is
 // scored by the money per restaurant day it would have earned in the player's own run-1 days, divided by its franchise point price.
+// Prestige tiers (GAME_DESIGN 8.2, `--prestige`, measurement only): after each franchise the player calls `rankUp` first (when the
+// points allow it and a run at the current tier is booked), then spends what is left as above. It never saves points for a tier.
 // Approximations (the day stats carry no per-item or per-dish money, and the sim is not touched):
 //  - the average ingredient cost is the mean pantry cost of the raw items in the defs (wasted items are counted, not priced);
 //  - the trend dish sales are trendServed x the dish's refPrice (the player's menu price is not in the day stats);
@@ -26,6 +28,7 @@
 import { RULE_SLOTS, RULE_SUPPLIER_PERCENT, RULE_TREND_BONUS_PERCENT, RULE_WRITEUP_MIN_STARS, RULE_WRITEUP_PERCENT } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { activeKitOf, buyPerk, chooseRules, emptyMeta, franchisePoints, libraryOf, perkCost, recordFranchise } from '../sim/franchise.ts'
+import { prestigeOf, rankUp } from '../sim/prestige.ts'
 import { isRulePerk } from '../sim/rules.ts'
 import type { FranchisePoints } from '../sim/franchise.ts'
 import type { Defs, MetaState } from '../sim/types.ts'
@@ -80,19 +83,25 @@ export type MetaSeed = {
   library: (number | null)[][]
   /** The run whose kitchen starts the next run after each franchise (null: none, or the perk is not owned). */
   startedWith: (number | null)[]
+  /** The prestige tier each run was played at (0 without `--prestige`). */
+  tiers: number[]
+  /** The franchise points each run is worth (with its tier's prestige bonus), the last run included. */
+  runFp: number[]
   /** Why a run could not be franchised (the chain end screen was not reached), or null. */
   problem: string | null
 }
 
-export type MetaOptions = PlayerOptions & { seeds: number; runs: number; seedPrefix?: string; starterKit?: boolean; kitOnly?: boolean; rule?: string }
+export type MetaOptions = PlayerOptions & { seeds: number; runs: number; seedPrefix?: string; starterKit?: boolean; kitOnly?: boolean; rule?: string; prestige?: boolean }
 
 /** One seed: play run 1 (chain on), franchise, spend, play run 2 (and 3). */
-export function runMetaSeed(defs: Defs, base: string, opts: PlayerOptions, runs: number, order: string[] = SPEND_ORDER, rules: readonly string[] = []): MetaSeed {
+export function runMetaSeed(defs: Defs, base: string, opts: PlayerOptions, runs: number, order: string[] = SPEND_ORDER, rules: readonly string[] = [], prestige = false): MetaSeed {
   let meta = emptyMeta()
-  const out: MetaSeed = { base, runs: [], earned: [], bought: [], left: [], library: [], startedWith: [], problem: null }
+  const out: MetaSeed = { base, runs: [], earned: [], bought: [], left: [], library: [], startedWith: [], tiers: [], runFp: [], problem: null }
   for (let run = 1; run <= runs; run += 1) {
     const r = runJourney(defs, base, { ...opts, chain: true, meta: run === 1 ? undefined : meta })
     out.runs.push(r)
+    out.tiers.push(run === 1 ? 0 : prestigeOf(meta))
+    out.runFp.push(franchisePoints(r.state, defs).total)
     if (run === runs) break
     // Library policy: the run's kitchen goes into the first free slot (a full library stays as it is); the next run
     // starts with the most recently saved kitchen (the default choice).
@@ -103,7 +112,12 @@ export function runMetaSeed(defs: Defs, base: string, opts: PlayerOptions, runs:
       break
     }
     out.earned.push(franchisePoints(r.state, defs))
-    const spent = spendPoints(rec.meta, defs, order)
+    let booked = rec.meta
+    if (prestige) {
+      const up = rankUp(booked, defs)
+      if (up.ok) booked = up.meta
+    }
+    const spent = spendPoints(booked, defs, order)
     meta = rules.length === 0 ? spent.meta : grantRules(spent.meta, defs, rules)
     out.bought.push(spent.bought)
     out.left.push(meta.points)
@@ -120,7 +134,7 @@ export function runMetaSet(defs: Defs, opts: MetaOptions): MetaSeed[] {
   const result: MetaSeed[] = []
   const order = spendOrderOf(opts)
   const rules = opts.rule === undefined ? [] : [opts.rule]
-  for (let i = 1; i <= opts.seeds; i += 1) result.push(runMetaSeed(defs, `${prefix}-${i}`, opts, opts.runs, order, rules))
+  for (let i = 1; i <= opts.seeds; i += 1) result.push(runMetaSeed(defs, `${prefix}-${i}`, opts, opts.runs, order, rules, opts.prestige === true))
   return result
 }
 
@@ -180,6 +194,43 @@ export function formatMetaMedians(sets: MetaSeed[], runs: number): string[] {
       `run ${k + 1} medians over ${rs.length} seeds: restaurant end screen day ${fmt(medianOf(rs.map((r) => r.wonDay)))}, ` +
         `chain end screen day ${fmt(medianOf(rs.map((r) => r.chainDay)))}, total days ${fmt(medianOf(rs.map((r) => r.days.length)))}`,
     )
+  }
+  return lines
+}
+
+
+/** Median of the non-null values rounded down, as text ("-" when there are none). */
+const medText = (values: (number | null)[]): string => {
+  const m = medianOf(values)
+  return m === null ? '-' : String(m)
+}
+
+/** Days of a run that lost money (flagship profit plus the branch nets below zero). */
+function lossDays(r: JourneyResult): number {
+  return r.days.filter((d) => d.profit + d.branchNets.reduce((a, b) => a + b, 0) < 0).length
+}
+
+/**
+ * `--prestige`: one block per run number: the tiers the runs were played at, then medians (FP earned, chain end screen day, loss
+ * days, maximum chain day, seeds that reached the chain end screen) for all seeds and split by tier, so a tier run reads against
+ * the same run number without prestige (run the command without `--prestige` for that).
+ */
+export function formatMetaPrestige(sets: MetaSeed[], runs: number): string[] {
+  const lines = ['prestige tiers: per run number, the tier each seed played at and the medians by tier']
+  for (let k = 0; k < runs; k += 1) {
+    const rows = sets.flatMap((s) => (s.runs[k] === undefined ? [] : [{ r: s.runs[k], tier: s.tiers[k] ?? 0, fp: s.runFp[k] ?? null }]))
+    const tiers = [...new Set(rows.map((x) => x.tier))].sort((a, b) => a - b)
+    const count = tiers.map((t) => `tier ${t}: ${rows.filter((x) => x.tier === t).length}`).join(', ')
+    lines.push(`run ${k + 1} (${count})`)
+    for (const t of [null, ...tiers]) {
+      const sel = rows.filter((x) => t === null || x.tier === t)
+      if (sel.length === 0) continue
+      const chain = sel.flatMap((x) => (x.r.chainDay === null ? [] : [x.r.chainDay]))
+      lines.push(
+        `  ${t === null ? 'all  ' : `tier ${t}`}  seeds ${sel.length}  chain reached ${chain.length}/${sel.length}  chain end screen day median ${medText(chain)} max ${chain.length === 0 ? '-' : Math.max(...chain)}  ` +
+          `FP earned median ${medText(sel.map((x) => x.fp))}  loss days ${sel.reduce((n, x) => n + lossDays(x.r), 0)}`,
+      )
+    }
   }
   return lines
 }

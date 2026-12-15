@@ -45,7 +45,8 @@ Status: `done`. Franchise modal Prestige section with confirm (`PrestigeConfirm.
 - 2026-12-16: checked in the built-in browser at 1280 (desktop pane) and 375 wide with a hand-made tier-1 save injected into localStorage: top bar badge, end screen, Franchise modal Prestige section and confirm, Branches tab rent hint. Not viewed: 1024 wide, tier 2 and 3 states, keyboard focus order.
 
 ### Step 5: Harness
-Status: `todo`.
+Status: `done`. `--prestige` (needs `--meta`), `--runs` 2 to 5, `runMetaSeed` ranks up first when affordable and records tier and FP per run, `formatMetaPrestige`. `player.ts` has no hard-coded branch limit (it stops on the `branch limit` refusal); the `branchDay` array only has 3 initial slots and grows if a 4th branch opens.
+- 2026-12-16: layouts, journey --seeds 8 and meta --seeds 8 byte-identical without the flag; perf test alone passes.
 
 ### Step 6: Measure and verdict
 Status: `todo`.
