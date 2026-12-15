@@ -273,6 +273,8 @@ export type GameState = {
    * meta, never changed by a command; absent when none is on.
    */
   rules?: Record<string, number>
+  /** Prestige tier the run is played at (GAME_DESIGN 8.2); absent = 0. Copied from the meta at run start. */
+  prestige?: number
   /**
    * Press pass write-up (GAME_DESIGN 8.2): the day whose sales pay the bonus, set to `day + 1` when a served
    * critic leaves 4+ stars. Absent until the first write-up, so runs without the rule keep their hashes.
@@ -413,6 +415,24 @@ export type Defs = {
   seasons?: SeasonDef[]
   /** Franchise perks (content/perks.ts). Without them none is on offer. */
   perks?: PerkDef[]
+  /** Prestige tiers 1..n (content/prestige.ts). Without them every run is tier 0. */
+  prestige?: PrestigeTierDef[]
+}
+
+/**
+ * A prestige tier (GAME_DESIGN 8.2, Prestige tiers), bought with franchise points. Each tier includes the lower ones'
+ * effects: `rentPercent` scales branch rent, `pointsPercent` the franchise points earned, `ruleSlots` and `branchMax`
+ * are the limits at that tier. Tier 0 (no def) is the base game.
+ */
+export type PrestigeTierDef = {
+  tier: number
+  name: string
+  /** Franchise points to rank up to this tier. */
+  cost: number
+  rentPercent: number
+  pointsPercent: number
+  ruleSlots: number
+  branchMax: number
 }
 
 /** The rule a rule perk changes (GAME_DESIGN 8.2, House rules); the numbers are in sim/constants.ts. */
@@ -443,7 +463,16 @@ export type PerkDef = {
 }
 
 /** One finished franchised run in the meta history (GAME_DESIGN 8.2). */
-export type RunRecord = { run: number; seed: string; days: number; profit: number; chainProfit: number; points: number }
+export type RunRecord = {
+  run: number
+  seed: string
+  days: number
+  profit: number
+  chainProfit: number
+  points: number
+  /** The prestige tier the run was played at; absent = 0. */
+  prestige?: number
+}
 
 /** One saved kitchen in the blueprint library: the run it came from and its stall kitchen (GAME_DESIGN 8.2). */
 export type LibraryEntry = { run: number; kit: Blueprint }
@@ -463,6 +492,8 @@ export type MetaState = {
   activeKit?: number | null
   /** Ids of the rule perks switched on for the next run. Absent: the first owned ones in defs order (GAME_DESIGN 8.2). */
   activeRules?: string[]
+  /** Prestige tier reached (GAME_DESIGN 8.2); absent = 0. Never goes down. */
+  prestige?: number
 }
 
 /** What a goal reports: `current` and `target` are in the goal's unit (count, cents or stars). */

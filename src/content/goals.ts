@@ -4,7 +4,7 @@
 // (building and expansion spending is excluded). Totals only grow at day end, so the profit
 // of a day in progress is added while service is open.
 
-import { BRANCH_MAX, GOAL_DISH_SALES } from '../sim/constants.ts'
+import { CHAIN_GOAL_BRANCHES, GOAL_DISH_SALES } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { profitOf } from '../sim/economy.ts'
 import type { DayStats, GameState, GoalDef, GoalProgress } from '../sim/types.ts'
@@ -114,7 +114,7 @@ function restaurantProfit(state: GameState): GoalProgress {
 
 /** Chain goal 1: branches opened. Done at once (a command re-checks the goals). */
 function branchCount(state: GameState): GoalProgress {
-  return count(state.branches?.length ?? 0, BRANCH_MAX)
+  return count(state.branches?.length ?? 0, CHAIN_GOAL_BRANCHES)
 }
 
 /**
@@ -203,7 +203,7 @@ export const GOALS: GoalDef[] = [
   {
     id: 'branches-3',
     tier: 'chain',
-    label: `Open ${BRANCH_MAX} branches`,
+    label: `Open ${CHAIN_GOAL_BRANCHES} branches`,
     unit: 'count',
     check: branchCount,
   },

@@ -28,7 +28,8 @@ Status: `done`. GAME_DESIGN 8.1, 8.2 (new "Prestige tiers"), changelog; this fil
 - 2026-12-16: written.
 
 ### Step 1: Types, constants, content
-Status: `todo`.
+Status: `done`. Types, `CHAIN_GOAL_BRANCHES`, fourth fee, `content/prestige.ts`, content tests.
+- 2026-12-16: 15 layout outputs byte-identical; tests pass.
 
 ### Step 2: Sim
 Status: `todo`.

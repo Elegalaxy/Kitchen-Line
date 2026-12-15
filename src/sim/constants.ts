@@ -175,8 +175,10 @@ export const CRITIC_LOST_STARS = 1
 export const CRITIC_LOST_WEIGHT = 3
 /** GAME_DESIGN 8.1 (chain stage, provisional, 2026-11-24): at most this many branches. */
 export const BRANCH_MAX = 3
-/** GAME_DESIGN 8.1: opening fee in cents on top of the blueprint value, for branch 1, 2 and 3 ($1,000, $2,000, $3,000). */
-export const BRANCH_OPEN_FEES: readonly number[] = [100000, 200000, 300000]
+/** GAME_DESIGN 8.1 (chain goal): the goal "Open N branches" asks for this many, whatever the prestige tier's limit (8.2). */
+export const CHAIN_GOAL_BRANCHES = 3
+/** GAME_DESIGN 8.1: opening fee in cents on top of the blueprint value, for branch 1 to 4 ($1,000 to $4,000; the 4th needs prestige tier 2, 8.2). */
+export const BRANCH_OPEN_FEES: readonly number[] = [100000, 200000, 300000, 400000]
 /** GAME_DESIGN 8.1: a refit costs this many cents ($250) plus any increase in blueprint value. */
 export const BRANCH_REFIT_FEE = 25000
 /** GAME_DESIGN 8.1 (user decision 2026-11-25): closing a branch refunds this percent of its blueprint value. */

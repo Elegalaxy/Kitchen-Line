@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from '../sim/commands.ts'
+import { BRANCH_MAX, BRANCH_OPEN_FEES, CHAIN_GOAL_BRANCHES, RULE_SLOTS } from '../sim/constants.ts'
 import { createGame } from '../sim/game.ts'
 import { blueprintOf } from '../sim/blueprint.ts'
 import { starterKitProblem } from '../sim/franchise.ts'
@@ -235,5 +236,32 @@ describe('oven pack', () => {
     expect(placed.result.ok).toBe(true)
     const kit = blueprintOf(placed.state, DEFS)
     expect(starterKitProblem(DEFS, kit, { width: kit.width, height: kit.height })).toBe('not a stall building')
+  })
+})
+
+describe('prestige tiers', () => {
+  const tiers = DEFS.prestige ?? []
+
+  it('are numbered 1..n in order with positive costs and percents of at least 100', () => {
+    expect(tiers.length).toBeGreaterThan(0)
+    tiers.forEach((t, i) => {
+      expect(t.tier).toBe(i + 1)
+      expect(t.cost).toBeGreaterThan(0)
+      expect(t.rentPercent).toBeGreaterThanOrEqual(100)
+      expect(t.pointsPercent).toBeGreaterThanOrEqual(100)
+    })
+  })
+
+  it('never lower the rule slots or the branch limit, and a fee exists for every branch', () => {
+    let slots: number = RULE_SLOTS
+    let branches: number = BRANCH_MAX
+    for (const t of tiers) {
+      expect(t.ruleSlots).toBeGreaterThanOrEqual(slots)
+      expect(t.branchMax).toBeGreaterThanOrEqual(branches)
+      slots = t.ruleSlots
+      branches = t.branchMax
+    }
+    expect(BRANCH_OPEN_FEES.length).toBeGreaterThanOrEqual(branches)
+    expect(CHAIN_GOAL_BRANCHES).toBeLessThanOrEqual(BRANCH_MAX)
   })
 })
