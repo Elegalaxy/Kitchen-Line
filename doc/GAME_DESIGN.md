@@ -224,6 +224,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - **No step down.** There is no way to play below your tier: once ranked up, every later run is at that tier (that is the challenge).
 - **Challenge.** Branch rent only: `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
 - A run at tier 0 has no `prestige` field and is exactly the old game (same `stateHash`). Old saves and meta files load; older builds cannot read files with the new fields.
+- Measured with the scripted player (2026-12-16, 20 seeds, 5 runs per seed, plan section Results): a tier 1 run finishes the chain 0 to +1 day later than the same run number without prestige (median 22 to 23, max 26), a tier 2 run +1, no loss days, and a tier run earns 45 to 57 FP against 37. The harness player ranks up first when it can afford it and never saves points for a tier (Bronze after run 2 or 3, Silver after run 4); it opens no 4th branch before the chain end screen.
 
 #### House rules (rule perks)
 

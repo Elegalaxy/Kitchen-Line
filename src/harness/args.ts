@@ -9,7 +9,7 @@ export const START_LAYOUTS: readonly string[] = ['friesLine', 'friesSaladLine']
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--no-starterkit | --starterkit-only] [--rule <id>] [--prestige]] [--rule-compare] [--spend-compare]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--no-starterkit | --starterkit-only] [--rule <id>] [--no-prestige]] [--rule-compare] [--spend-compare]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -39,7 +39,8 @@ export const USAGE = [
   '  --example    journey: per-day table for seed journey-<n> (default 1)',
   '  --meta       journey: franchise after run 1 (chain end screen), spend the points (first affordable perk level in the order starterKit, seedMoney, goodName, biggerStall; `--no-starterkit` drops the first), play run 2 on the next run seed; implies --journey and the chain',
   '  --runs       --meta: runs to play per seed, 2 to 5 (default 2)',
-  '  --prestige   --meta: after each franchise rank up to the next prestige tier when the points allow it (before the perk spend); prints each run\'s tier (default off: byte-identical to runs before prestige tiers)',
+  '  --no-prestige  --meta: do not rank up (the default is to rank up to the next prestige tier after each franchise when the points allow it, before the perk spend, and to print each run\'s tier; with a first run worth about 38 points that is from run 3 or 4 on; runs 1 and 2 are the same either way)',
+  '  --prestige   --meta: the default, accepted for clarity',
   '  --no-starterkit  --meta: do not buy the starter kitchen perk (default: buy it first once a run has saved a kitchen, then seed money, good name, bigger stall)',
   '  --starterkit-only  --meta: buy only the starter kitchen perk (measures it on its own; the other points stay unspent)',
   '  --rule       --meta: from run 2 give this house rule free at its top level and switch it on, on top of the default spend (measurement only)',
@@ -106,7 +107,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let example = 1
   let meta = false
   let runs = 2
-  let prestige = false
+  let prestigeFlag: boolean | null = null
   let starterKit = true
   let kitOnly = false
   let rule: string | null = null
@@ -141,7 +142,8 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     }
     else if (arg === '--no-chain') chain = false
     else if (arg === '--meta') meta = true
-    else if (arg === '--prestige') prestige = true
+    else if (arg === '--prestige') prestigeFlag = true
+    else if (arg === '--no-prestige') prestigeFlag = false
     else if (arg === '--no-starterkit') starterKit = false
     else if (arg === '--starterkit-only') kitOnly = true
     else if (arg === '--rule-compare') ruleCompare = true
@@ -204,7 +206,9 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   }
   if (list) return { ok: true, options: { mode: 'list' } }
   if (rule !== null && !meta) return bad('--rule needs --meta')
-  if (prestige && !meta) return bad('--prestige needs --meta')
+  if (prestigeFlag !== null && !meta) return bad('--prestige and --no-prestige need --meta')
+  // Measured on 2026-12-16 (plan 2026-12-16-prestige-tiers.md): every target holds, so ranking up is the --meta default.
+  const prestige = meta && prestigeFlag !== false
   if (starveCritics && !(journey || meta || ruleCompare || spendCompare)) return bad('--starve-critics needs --journey')
   if (startLayout !== null && !(journey || meta || ruleCompare || spendCompare)) return bad('--start-layout needs --journey (use --layout for a plain run)')
   if (journey || meta || ruleCompare || spendCompare) {

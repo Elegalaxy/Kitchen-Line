@@ -117,12 +117,17 @@ describe('parseArgs', () => {
     expect(errorOf('--spend-compare', '--rule-compare')).toContain('--spend-compare')
     expect(errorOf('--spend-compare', '--no-chain')).toContain('--spend-compare')
   })
-  it('--prestige needs --meta and is off by default', () => {
-    const on = parse('--meta', '--prestige')
+  it('--meta ranks up by default; --no-prestige turns it off; both flags need --meta', () => {
+    const on = parse('--meta')
     expect(on.ok && on.options.mode === 'journey' && on.options.prestige).toBe(true)
-    const off = parse('--meta')
+    const named = parse('--meta', '--prestige')
+    expect(named.ok && named.options.mode === 'journey' && named.options.prestige).toBe(true)
+    const off = parse('--meta', '--no-prestige')
     expect(off.ok && off.options.mode === 'journey' && off.options.prestige).toBe(false)
+    const plain = parse('--journey')
+    expect(plain.ok && plain.options.mode === 'journey' && plain.options.prestige).toBe(false)
     expect(errorOf('--journey', '--prestige')).toContain('--prestige')
+    expect(errorOf('--journey', '--no-prestige')).toContain('--meta')
   })
   it('--meta implies the journey, --runs takes 2 to 5', () => {
     const r = parse('--meta', '--seeds', '3', '--runs', '3')
