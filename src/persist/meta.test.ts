@@ -174,3 +174,25 @@ describe('blueprint library in the meta (optional)', () => {
     expect(reason({ activeKit: 0.5 })).toContain('meta.activeKit')
   })
 })
+
+describe('prestige in the meta (optional)', () => {
+  it('round-trips a tier and a history tier; an older meta without them still loads', () => {
+    const m = sample()
+    expect(loadMeta(serializeMeta(m, 'x'))).toEqual({ ok: true, meta: m })
+    const ranked: MetaState = { ...m, prestige: 2, history: [{ ...m.history[0], prestige: 1 }, m.history[1]] }
+    expect(loadMeta(serializeMeta(ranked, 'x'))).toEqual({ ok: true, meta: ranked })
+  })
+
+  it('rejects a bad tier with a reason', () => {
+    for (const bad of [-1, 9, 1.5, 'a', null]) {
+      const r = loadMeta(env({ ...sample(), prestige: bad }))
+      expect(r.ok, String(bad)).toBe(false)
+      if (!r.ok) expect(r.reason).toContain('meta.prestige')
+      const h = sample()
+      ;(h.history[0] as Record<string, unknown>).prestige = bad
+      const r2 = loadMeta(env(h))
+      expect(r2.ok, String(bad)).toBe(false)
+      if (!r2.ok) expect(r2.reason).toContain('meta.history[0].prestige')
+    }
+  })
+})

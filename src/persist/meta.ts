@@ -26,6 +26,8 @@ const MAX_PERKS = 64
 const MAX_PERK_LEVEL = 99
 const MAX_ACTIVE_RULES = 16
 const MAX_POINTS = 1_000_000
+/** Prestige tier bound (GAME_DESIGN 8.2): persist cannot see the defs, so this only bounds a hostile file. */
+const MAX_PRESTIGE = 8
 /** Same as LIBRARY_SLOTS in sim/constants.ts (persist imports no sim values). */
 const MAX_LIBRARY = 3
 
@@ -67,6 +69,7 @@ function history(v: unknown, path: string): void {
     int(o.profit, `${p}.profit`, Number.MIN_SAFE_INTEGER)
     int(o.chainProfit, `${p}.chainProfit`, Number.MIN_SAFE_INTEGER)
     int(o.points, `${p}.points`, 0, MAX_POINTS)
+    if (o.prestige !== undefined) int(o.prestige, `${p}.prestige`, 0, MAX_PRESTIGE)
   })
 }
 
@@ -97,6 +100,7 @@ function validateMeta(v: unknown): MetaState {
   if (m.activeKit !== undefined && m.activeKit !== null) int(m.activeKit, 'meta.activeKit', 0, MAX_LIBRARY - 1)
   // The house rules chosen for the next run (ids, shape only; the sim applies at most two owned ones).
   if (m.activeRules !== undefined) arr(m.activeRules, 'meta.activeRules', MAX_ACTIVE_RULES).forEach((x, i) => str(x, `meta.activeRules[${i}]`))
+  if (m.prestige !== undefined) int(m.prestige, 'meta.prestige', 0, MAX_PRESTIGE)
   return m as unknown as MetaState
 }
 

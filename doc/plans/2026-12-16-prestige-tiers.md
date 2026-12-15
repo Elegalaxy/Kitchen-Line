@@ -34,9 +34,11 @@ Status: `done`. Types, `CHAIN_GOAL_BRANCHES`, fourth fee, `content/prestige.ts`,
 ### Step 2: Sim
 Status: `done`. `src/sim/prestige.ts`, rent/limit/slots/points/history/start wired, `prestige.test.ts`.
 - 2026-12-16: layouts byte-identical; perf test alone passes; journey/meta cmp below.
+- 2026-12-16: layouts, journey --seeds 8 and meta --seeds 8 byte-identical to the base (cmp); perf test alone passes.
 
 ### Step 3: Persist
-Status: `todo`.
+Status: `done`. `persist/save.ts`, `persist/meta.ts` validate the optional fields (int 0..8); tests.
+- 2026-12-16: tests pass.
 
 ### Step 4: UI
 Status: `todo`.

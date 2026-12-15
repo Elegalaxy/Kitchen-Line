@@ -31,6 +31,8 @@ const MAX_BRANCHES = 16
 /** House rules in a run (the sim uses at most two); level bound as for perks in the meta. */
 const MAX_RULES = 16
 const MAX_RULE_LEVEL = 99
+/** Prestige tier bound (GAME_DESIGN 8.2): persist cannot see the defs, so this only bounds a hostile file. */
+const MAX_PRESTIGE = 8
 
 const KINDS = ['belt', 'pantry', 'splitter', 'merger', 'filter', 'chopper', 'fryer', 'stove', 'blender', 'oven', 'assembler', 'pass', 'bin']
 const STATUSES = ['ok', 'idle', 'blocked', 'warming', 'noCash', 'noRecipe', 'paused']
@@ -401,6 +403,7 @@ function validateState(v: unknown): GameState {
   }
   if (s.stallKit !== undefined) blueprint(s.stallKit, 'state.stallKit')
   if (s.rules !== undefined) ruleLevels(s.rules, 'state.rules')
+  if (s.prestige !== undefined && int(s.prestige, 'state.prestige') > MAX_PRESTIGE) bad('state.prestige', `expected an integer from 0 to ${MAX_PRESTIGE}`)
   if (s.writeUpDay !== undefined) int(s.writeUpDay, 'state.writeUpDay', 1)
   // Only present while an accepted catering order is open (GAME_DESIGN 6.5).
   if (s.catering !== undefined) {
