@@ -165,7 +165,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 **[provisional]**, approved by the user on 2026-11-24. The numbers live in `sim/constants.ts` and `content/branchAreas.ts`.
 
-- The chain stage opens after the restaurant end screen (`state.won`). There is no new tier: the flagship stays a restaurant. The player can open up to `BRANCH_MAX` = 3 branches (Branches tab, build phase only).
+- The chain stage opens after the restaurant end screen (`state.won`). There is no new tier: the flagship stays a restaurant. The player can open up to `BRANCH_MAX` = 3 branches, or 4 from prestige tier 2 (8.2; Branches tab, build phase only). The goal "Open 3 branches" stays 3 (`CHAIN_GOAL_BRANCHES`).
 - A **blueprint** is a snapshot of the flagship kitchen: grid size, buildings and their settings (buffers emptied, status idle, pantries running), menu with prices and unlocked dishes. Its value is the sum of the selling prices of its buildings. A blueprint is a copy of the kitchen to another location. It is NOT grid copy/paste (the **[confirmed]** "Copy/paste is [later]" rule in section 13 stands).
 - A branch runs its blueprint automatically. The restaurant upgrades (sign, music, tables, plates) do NOT apply to branches: only the kitchen does.
 - **Sites.** Each branch gets one fixed next site: a hash of the seed, "area" and the number of branches open now picks it among the areas no open branch uses, and it is shown before buying. Areas (demand is a percent of the normal arrival rate):
@@ -182,7 +182,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - **Closing a branch** (user decision 2026-11-25). Between days (build phase) the player can close any branch after a confirm dialog. It refunds `BRANCH_CLOSE_REFUND_PERCENT` = 50% of the value of the blueprint the branch runs now (integer cents, rounded down). The opening fee and any refit fees are lost, and the slot and the site are free again. The refund only raises the money, like selling a building: it is not part of any day's profit, and the branches' total net (`chainProfit`) is unchanged. Chain goals already done stay done and the "Chain built" screen does not show again. Closing cannot be undone.
 - **Test day.** Opening or refitting runs one full headless day of the blueprint (pantries paused for the last `CLOSING_SOON_TICKS`, like the harness player), at the site's demand, with the flagship's current reputation and day. The result (profit, sales, served, customers) is stored as the branch's `expected`. The open is refused ("branch would lose money") when expected profit minus the night's rent is zero or less. The test day uses its own random stream (seed + branch id), so the flagship's draws never change, and it has no critic.
 - **Season factor (2026-11-24, provisional).** The night also scales with the season (section 9): `round(expected profit x noise x P(season of the night) / (100 x P(season of the branch's test day)))`, where P is the season's `branchPercent`. The test day already sees its own season (it runs at the flagship's day), so the factor is relative. When the two percents are equal the result is exactly the old formula.
-- **Every night** each branch adds `round(expected profit x noise / 100) - rent` to the money, where noise is 90 to 110 (`BRANCH_NOISE_PERCENT` = 10) from a hash of seed, night, branch and day (no random stream, nothing stored beyond the day summary). The day summary shows each branch's net and rent.
+- **Every night** each branch adds `round(expected profit x noise / 100) - rent` to the money (rent is scaled by the prestige tier, `round(rent x rentPercent / 100)`, 100% at tier 0; 8.2; the open check and the profitable check use the scaled rent too), where noise is 90 to 110 (`BRANCH_NOISE_PERCENT` = 10) from a hash of seed, night, branch and day (no random stream, nothing stored beyond the day summary). The day summary shows each branch's net and rent.
 - **Goals (chain).** 1) Open 3 branches. 2) Branches earn $5,000 net in total (`chainProfit`). 3) $1,000 in one day (flagship profit plus the branch nets of that day; was $1,200 until the 2026-11-24 harness measurement, see the chain plan: with $1,200 three of 20 seeds needed 40 days or more, because the flagship makes about $350 to $530 a night and the three branches about $500 to $600 together). Goals 2 and 3 are only done in the summary phase. When all three are done the "Chain built" end screen shows (measured with the scripted player, 20 seeds: median day 31, max 35, about 2.1 h of service at 1x).
 - Without branches nothing changes: a run that never opens a branch has identical hashes and results.
 - **[later]** A branch's own manager, branch-specific menus.
@@ -192,7 +192,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 **[provisional]**, approved by the user on 2026-11-24 (recipe book free and automatic; tutorial only in the first ever run, see 13). Starter kitchen perk and the three-slot blueprint library added 2026-11-24. User decision of 2026-12-01: rule perks ("House rules" below) are added; this replaces the 2026-11-24 decision "starting-state perks only, no rule perks". Numbers live in `sim/constants.ts` (`FRANCHISE_*`) and `content/perks.ts`.
 
 - **Franchise out.** Once `chainWon`, in the build or won phase, the player can sell the chain and start run N+1: a new stall (day 1, new seed). Nothing of the old run carries over except the meta progress below. The Franchise modal is the only place perks are bought (between runs).
-- **Franchise points (FP).** `franchisePoints(state)` is the sum of four parts, each shown in the modal: chain built 10; earnings 1 per $1,000 of (`totals.profit` + `chainProfit`), capped at 25; speed `max(0, 40 - totals.days)`, capped at 10; reputation 2 per full star above 3 (`floor(rep) - 3`, times 2, at least 0). A typical run 1 gives about 36 FP, the maximum is 49. Unspent points carry over.
+- **Franchise points (FP).** `franchisePoints(state, defs)` is the sum of four parts, plus a fifth "Prestige bonus" from tier 1 (see Prestige tiers below), each shown in the modal: chain built 10; earnings 1 per $1,000 of (`totals.profit` + `chainProfit`), capped at 25; speed `max(0, 40 - totals.days)`, capped at 10; reputation 2 per full star above 3 (`floor(rep) - 3`, times 2, at least 0). A typical run 1 gives about 36 FP, the maximum is 49 at tier 0 (85 at tier 3 with the bonus). Unspent points carry over.
 - **Perks** (permanent levels, cost in FP per level). The four perks in this table change the starting state only, never a rule (rule perks are under House rules below).
 
 | Perk | Effect | Levels and cost (FP) |
@@ -207,14 +207,30 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - **Seeds.** Run 1 keeps the seed `kitchen-line`; run N uses `kitchen-line-runN`. `createRun(defs, baseSeed, meta)` is `createGame(defs, runSeed)` plus the starting-state changes (money, ratings, unlocked dishes, grid size and expansion, events cleared). These starting-state changes add no `GameState` field and no tick rule (only House rules add the optional `GameState.rules`, below): with an empty meta run 1 is exactly the old game (same `stateHash`).
 - **Meta save.** A second key, `kitchen-line.meta.v1` (a bad file is kept under `.corrupt` and an empty meta is used): `{ version: 1, savedAt, meta }`, with `meta` = `runsCompleted`, `points`, `perks` (id to level), `recipeBook` (dish ids), `history` (last 100 runs: run, seed, days, profit, chainProfit, points), the optional `activeRules` (House rules below) and the optional `library` (3 slots of `{ run, kit }` or null; each kit is a blueprint checked like a branch blueprint), `activeKit` (slot or null) and the legacy `starterKit` (read only; absent in newer files, so no version bump). Franchising is refused when the history already holds the current state's seed (so a reloaded tab cannot pay twice).
 - **Warnings.** A saved kitchen that cannot be built in this version is marked in the Franchise modal, cannot be chosen to start a run, and does not count when selling the Starter kitchen perk. A meta file that fails to load shows a dismissible banner (the game runs with an empty meta).
-- **[later]** Prestige tiers beyond run N.
+- **Prestige tiers** are below (2026-12-16). Nothing else is planned after them.
+
+#### Prestige tiers
+
+**[provisional]**, user decision 2026-12-16 (no **[confirmed]** rule changes: "Franchise prestige: sell the chain and restart" stays). Numbers live in `content/prestige.ts`; plan: [plans/2026-12-16-prestige-tiers.md](plans/2026-12-16-prestige-tiers.md). Perks cost 114 FP in total and a run earns about 38, so the points ran out of things to buy; tiers are the sink.
+
+| Tier | Name | Cost (FP) | Branch rent | FP earned | House-rule slots | Branch limit |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | none | 0 | 100% | 100% | 2 (`RULE_SLOTS`) | 3 (`BRANCH_MAX`) |
+| 1 | Bronze | 40 | 125% | 125% | 3 | 3 |
+| 2 | Silver | 60 | 150% | 150% | 3 | 4 (4th opening fee $4,000) |
+| 3 | Gold | 80 | 175% | 175% | 3 | 4 |
+
+- **Rank up.** In the Franchise modal between runs (after a confirm step) the player can buy the next tier with FP. It is refused when the top tier is reached, when the points are short, or when the current tier has no franchised run yet (a chain must be finished at your current tier first; tier 0 counts any franchised run). Tiers include the lower ones' effects. Stored as `MetaState.prestige` (absent = 0); a run copies it into `GameState.prestige` (only above 0).
+- **No step down.** There is no way to play below your tier: once ranked up, every later run is at that tier (that is the challenge).
+- **Challenge.** Branch rent only: `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
+- A run at tier 0 has no `prestige` field and is exactly the old game (same `stateHash`). Old saves and meta files load; older builds cannot read files with the new fields.
 
 #### House rules (rule perks)
 
 **[provisional]**, user decision 2026-12-01. Numbers live in `sim/constants.ts` (`RULE_*`) and `content/perks.ts`; plan: [plans/2026-12-01-rule-perks.md](plans/2026-12-01-rule-perks.md).
 
 - A rule perk changes a rule of the game for one whole run. It is bought with franchise points like any perk, in the Franchise modal, and **owned rules are permanent**.
-- **Slots.** Only `RULE_SLOTS` = 2 owned rules can be on in a run. They are chosen only in the Franchise modal at franchise out, are fixed for the whole run and are saved in the run (`GameState.rules`, rule perk id to level). No command changes them, and undo keeps them. Without a stored choice (`MetaState.activeRules`) the owned rules in the table's order are on, the first two. A rule bought during a franchise out can be switched on right away.
+- **Slots.** Only `RULE_SLOTS` = 2 owned rules can be on in a run (3 from prestige tier 1, see Prestige tiers). They are chosen only in the Franchise modal at franchise out, are fixed for the whole run and are saved in the run (`GameState.rules`, rule perk id to level). No command changes them, and undo keeps them. Without a stored choice (`MetaState.activeRules`) the owned rules in the table's order are on, the first two. A rule bought during a franchise out can be switched on right away.
 - A run with an empty meta, or with only starting perks, has no `rules` field and is exactly the old game (same `stateHash`). No rule draws a random number or changes the draw order. Old saves and meta files load.
 - **Branches.** A branch test day uses the flagship's rules; branch nights use the stored expectation as before.
 
@@ -296,6 +312,8 @@ Resolved on 2026-11-19 (confirmed by the user; details in [plans/2026-11-19-firs
 No open questions remain for the first playable.
 
 ## 14. Changelog
+
+- 2026-12-16: Prestige tiers (8.1, 8.2; user decision, provisional numbers, no **[confirmed]** rule). Three tiers bought with FP (40 / 60 / 80): branch rent +25% / +50% / +75%, FP earned +25% / +50% / +75% (a 5th part, max 49 to 85), a 3rd house-rule slot from tier 1 and a 4th branch from tier 2 (the chain goal stays 3 branches). Tier 0 runs are byte-identical. Plan: doc/plans/2026-12-16-prestige-tiers.md.
 
 - 2026-12-16: Garlic bread side price $3.00 to $1.50 (5.4, 6.1; user-approved tuning, provisional, no **[confirmed]** rule). A $3.00 side on $3.00 fries is only affordable to customers whose budget came from a dearer dish. Measured on `garlicBreadLine` (seed demo, 5 days): $3.00 sold 58 sides (11.6 a day, $174, waste 55); $2.00 sold 69 (13.8 a day, $138, waste 44); $1.50 sold 80 (16 a day, $120, waste 33). $1.50 chosen (most sides, margin still $1.20 over the $0.30 ingredients). `pizzaLine` unchanged; runs that never unlock garlic bread are byte-identical.
 - 2026-12-07: Garlic bread is a side add-on (5.4, 6.1, 6.2; user decision, provisional numbers, no **[confirmed]** rule). Own side cap of 1, offered after the drink, one of each per customer, reference price $3.00 (was $5.00; lowered to $1.50 on 2026-12-16, see the entry above). The dev layout `garlicBreadLine` gained a fries line. Measured there (seed demo, 5 days): 9 to 13 sides sold a day for 37 or 38 served customers. Runs that never unlock garlic bread are byte-identical.
