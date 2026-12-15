@@ -122,7 +122,7 @@ describe('sides group', () => {
 
   it('lists garlic bread as a side with no served count, apart from the drinks', () => {
     const s = restaurant()
-    expect(rowOf(s, 'garlicBread')).toMatchObject({ addOn: true, side: true, served: null, refPrice: 300, cost: 30, toggleReason: null })
+    expect(rowOf(s, 'garlicBread')).toMatchObject({ addOn: true, side: true, served: null, refPrice: 150, cost: 30, toggleReason: null })
     expect(rowOf(s, 'lemonade')).toMatchObject({ addOn: true, side: false })
   })
 

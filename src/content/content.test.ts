@@ -218,7 +218,7 @@ describe('oven pack', () => {
 
   it('pizza is a dish and garlic bread a side add-on, both restaurant tier with no season', () => {
     expect(DEFS.dishes.pizza).toMatchObject({ refPrice: 1400, popularity: 3, unlockCost: 15000, inputs: ['crust', 'slicedTomato', 'cheese'] })
-    expect(DEFS.dishes.garlicBread).toMatchObject({ refPrice: 300, popularity: 2, unlockCost: 8000, addOn: true, side: true })
+    expect(DEFS.dishes.garlicBread).toMatchObject({ refPrice: 150, popularity: 2, unlockCost: 8000, addOn: true, side: true })
     expect(DEFS.dishes.pizza.addOn).toBeUndefined()
     for (const id of ['pizza', 'garlicBread']) {
       const d = DEFS.dishes[id]

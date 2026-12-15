@@ -166,7 +166,7 @@ const list: DishDef[] = [
     id: 'garlicBread',
     name: 'Garlic bread',
     emoji: '🥖',
-    refPrice: 300,
+    refPrice: 150,
     popularity: 2,
     startsUnlocked: false,
     unlockCost: 8000,

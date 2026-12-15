@@ -68,3 +68,17 @@ Hash check: every layout of `--list` (`--seed demo --days 5`), `--journey --seed
 Reading: halving the kitchen part moves both runs about 3 days earlier and leaves the gap of one day. A pizza kitchen adds about $201 of buildings to every branch (half of that under the tried rule), and before the first branch the flagship has also spent about $701 on pizza ($350 grid, $150 unlock, about $201 of buildings): branch 1 opens 2 days later with the 50% rule as well as without it. A cheaper branch kitchen alone cannot close that.
 
 Hash check with the rule: only `--journey` and `--meta` 8 seeds differed (expected); after the revert the source equals the Part B commit.
+
+## Part D: garlic bread side price (2026-12-16 tuning, user-approved)
+
+- Status: `done`
+- Progress: 2026-12-16: `garlicBread` refPrice 300 to 150 (`src/content/dishes.ts`, pinned in `content.test.ts` and `menuView.test.ts`; GAME_DESIGN 5.4 and changelog).
+
+| `garlicBreadLine`, seed demo, 5 days | $3.00 | $2.00 | $1.50 |
+| --- | --- | --- | --- |
+| Sides sold a day (5 days) | 11.6 (10/13/13/13/9) | 13.8 (12/14/18/14/11) | 16.0 (14/19/19/15/13) |
+| Add-on revenue (5 days) | $174.00 | $138.00 | $120.00 |
+| Waste (5 days, all items) | 55 | 44 | 33 |
+| Profit (5 days) | $647.70 | $611.70 | $593.70 |
+
+Chosen: $1.50 (most side sales, floor of about $1.50 respected, margin $1.20). The cheaper side trades about $54 of five-day add-on revenue for 22 more sides and 22 less waste; fries and the other revenue are unchanged. `pizzaLine` stateHash is identical before and after.
