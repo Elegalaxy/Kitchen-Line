@@ -174,6 +174,34 @@ const list: DishDef[] = [
     addOn: true,
     side: true,
   },
+  // Dessert pack (GAME_DESIGN 5.4, 6.1): restaurant tier add-ons of the third group, "Dessert" (own menu cap of 1). They melt (items.ts).
+  // Ingredient cost: ice cream 40 (milk), sundae 100 (milk 40 + fruit 60). Ice cream is a station dish of the freezer (no `inputs`); the sundae
+  // is assembled from ice cream and chopped fruit (the fruit of the drinks pack). Popularity is unused (never in the taste pool).
+  {
+    id: 'iceCream',
+    name: 'Ice cream',
+    emoji: '🍨',
+    refPrice: 150,
+    popularity: 1,
+    startsUnlocked: false,
+    unlockCost: 6000,
+    requiresTier: 'restaurant',
+    addOn: true,
+    dessert: true,
+  },
+  {
+    id: 'sundae',
+    name: 'Sundae',
+    emoji: '🍧',
+    refPrice: 250,
+    popularity: 1,
+    startsUnlocked: false,
+    unlockCost: 9000,
+    inputs: ['iceCream', 'choppedFruit'],
+    requiresTier: 'restaurant',
+    addOn: true,
+    dessert: true,
+  },
 ]
 
 export const DISHES: Record<string, DishDef> = Object.fromEntries(list.map((d) => [d.id, d]))

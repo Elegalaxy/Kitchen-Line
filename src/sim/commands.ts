@@ -11,7 +11,7 @@
 // (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch and closeBranch (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
 // ("Keep playing"). After every accepted command the goals are re-checked (goals.ts).
 
-import { DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
+import { DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
 import { setCatering } from './catering.ts'
 import { reputationOf } from './customers.ts'
 import { emptyDayStats, newBuilding } from './game.ts'
@@ -42,7 +42,8 @@ import {
   testBranch,
 } from './branches.ts'
 import { refundOf } from './economy.ts'
-import { priceProblem } from './menu.ts'
+import { addOnGroup, priceProblem } from './menu.ts'
+import type { AddOnGroup } from './menu.ts'
 import { scaledRent } from './prestige.ts'
 import { buyUpgradeProblem } from './upgrades.ts'
 import type {
@@ -296,9 +297,10 @@ function setMenu(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'se
   if (dishes.some((d) => !state.unlocked.includes(d))) return reject(state, cmd, 'locked recipe')
   // Add-ons have their own caps, drinks and sides apart; only dishes count against the tier's menu cap (GAME_DESIGN 6.1).
   const addOns = dishes.filter((d) => defs.dishes[d].addOn === true)
-  const sides = addOns.filter((d) => defs.dishes[d].side === true).length
-  if (addOns.length - sides > DRINK_MENU_CAP) return reject(state, cmd, 'too many drinks')
-  if (sides > SIDE_MENU_CAP) return reject(state, cmd, 'too many sides')
+  const count = (group: AddOnGroup): number => addOns.filter((d) => addOnGroup(defs.dishes[d]) === group).length
+  if (count('drink') > DRINK_MENU_CAP) return reject(state, cmd, 'too many drinks')
+  if (count('side') > SIDE_MENU_CAP) return reject(state, cmd, 'too many sides')
+  if (count('dessert') > DESSERT_MENU_CAP) return reject(state, cmd, 'too many desserts')
   if (dishes.length - addOns.length > MENU_CAP[state.tier]) return reject(state, cmd, 'menu full')
   const next = structuredClone(state)
   next.menu = dishes.map((dish) => ({

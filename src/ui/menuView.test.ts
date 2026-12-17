@@ -74,7 +74,7 @@ describe('menuView', () => {
 
   it('lists the dish-pack dishes only at the restaurant tier, with their costs and unlock prices', () => {
     const rest = { ...createGame(DEFS, 'view'), tier: 'restaurant' as const }
-    expect(view(rest).rows.map((r) => r.id)).toEqual(['fries', 'salad', 'soup', 'sandwich', 'burger', 'riceBowl', 'fishAndChips', 'cheeseburger', 'springRoll', 'fishTaco', 'pumpkinSoup', 'beefStew', 'lemonade', 'smoothie', 'pizza', 'garlicBread'])
+    expect(view(rest).rows.map((r) => r.id)).toEqual(['fries', 'salad', 'soup', 'sandwich', 'burger', 'riceBowl', 'fishAndChips', 'cheeseburger', 'springRoll', 'fishTaco', 'pumpkinSoup', 'beefStew', 'lemonade', 'smoothie', 'pizza', 'garlicBread', 'iceCream', 'sundae'])
     expect(rowOf(rest, 'fishAndChips')).toMatchObject({ locked: true, unlockCost: 12000, cost: 180, refPrice: 900 })
     expect(rowOf(rest, 'cheeseburger')).toMatchObject({ locked: true, unlockCost: 15000, cost: 230, refPrice: 1000 })
   })
@@ -152,7 +152,7 @@ describe('drinks group', () => {
   it('lists the drinks as add-on rows with no per-drink served count, and only at the restaurant tier', () => {
     expect(view(createGame(DEFS, 'view')).rows.some((r) => r.addOn)).toBe(false)
     const v = view(restaurant())
-    expect(v.rows.filter((r) => r.addOn && !r.side).map((r) => r.id)).toEqual(['lemonade', 'smoothie'])
+    expect(v.rows.filter((r) => r.addOn && !r.side && !r.dessert).map((r) => r.id)).toEqual(['lemonade', 'smoothie'])
     expect(rowOf(restaurant(), 'lemonade')).toMatchObject({ served: null, refPrice: 150, cost: 40, unlockCost: 6000 })
     expect(rowOf(restaurant(), 'smoothie')).toMatchObject({ refPrice: 250, cost: 60, unlockCost: 9000 })
     expect(rowOf(restaurant(), 'fries').served).toBe(0)

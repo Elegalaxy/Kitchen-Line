@@ -9,6 +9,9 @@ const FRESH_SPOIL_TICKS = 600
 // the line re-makes it as soon as it spoils; at 300 that shelf cycling alone cost a salad or
 // sandwich line more than the dish earned. At 600 every dish line is profitable.
 const DISH_SPOIL_TICKS = 600
+// Dessert pack (GAME_DESIGN 5.2), provisional: desserts melt in half a dish's shelf life (and under the 450-tick pass drop),
+// so the line has to run close to demand.
+const MELT_SPOIL_TICKS = 300
 
 const list: ItemDef[] = [
   { id: 'potato', name: 'Potato', emoji: '🥔', kind: 'raw', cost: 30 },
@@ -28,6 +31,8 @@ const list: ItemDef[] = [
   { id: 'fruit', name: 'Fruit', emoji: '🍓', kind: 'raw', cost: 60, spoilTicks: FRESH_SPOIL_TICKS },
   // Oven pack (GAME_DESIGN 5.2): dough is a raw item that does not spoil.
   { id: 'dough', name: 'Dough', emoji: '🫓', kind: 'raw', cost: 30 },
+  // Dessert pack (GAME_DESIGN 5.2): milk is fresh and spoils like produce.
+  { id: 'milk', name: 'Milk', emoji: '🥛', kind: 'raw', cost: 40, spoilTicks: FRESH_SPOIL_TICKS },
 
   { id: 'potatoStrips', name: 'Potato strips', emoji: '🥔', kind: 'processed' },
   {
@@ -70,6 +75,9 @@ const list: ItemDef[] = [
   // Oven pack (GAME_DESIGN 5.4): baked dishes.
   { id: 'pizza', name: 'Pizza', emoji: '🍕', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
   { id: 'garlicBread', name: 'Garlic bread', emoji: '🥖', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
+  // Dessert pack (GAME_DESIGN 5.4): desserts melt.
+  { id: 'iceCream', name: 'Ice cream', emoji: '🍨', kind: 'dish', spoilTicks: MELT_SPOIL_TICKS },
+  { id: 'sundae', name: 'Sundae', emoji: '🍧', kind: 'dish', spoilTicks: MELT_SPOIL_TICKS },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]))

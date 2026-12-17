@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from './commands.ts'
-import { ADDON_PERCENT, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP } from './constants.ts'
+import { ADDON_PERCENT, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP } from './constants.ts'
 import { stepCustomers, takesAddOn } from './customers.ts'
 import { createGame } from './game.ts'
 import { runTicks } from './tick.ts'
@@ -30,6 +30,8 @@ const DEFS: Defs = {
     cola: { id: 'cola', name: 'Cola', emoji: '', kind: 'dish' },
     bread: { id: 'bread', name: 'Bread', emoji: '', kind: 'dish' },
     olives: { id: 'olives', name: 'Olives', emoji: '', kind: 'dish' },
+    iceCream: { id: 'iceCream', name: 'Ice cream', emoji: '', kind: 'dish' },
+    sundae: { id: 'sundae', name: 'Sundae', emoji: '', kind: 'dish' },
   },
   buildings: {
     belt: b('belt', 100),
@@ -55,6 +57,8 @@ const DEFS: Defs = {
     cola: dish('cola', 200, { addOn: true }),
     bread: dish('bread', 300, { addOn: true, side: true }),
     olives: dish('olives', 200, { addOn: true, side: true }),
+    iceCream: dish('iceCream', 150, { addOn: true, dessert: true }),
+    sundae: dish('sundae', 250, { addOn: true, dessert: true }),
     ...Object.fromEntries(DISH_IDS.map((id) => [id, dish(id, 300)])),
   },
 }
@@ -267,6 +271,81 @@ describe('side add-on', () => {
   })
 })
 
+describe('dessert add-on', () => {
+  /** A customer id whose hash takes (or refuses) the drink, the side and the dessert on day 3. */
+  function idFor(drink: boolean, side: boolean, dessert: boolean): number {
+    for (let id = 1; id < 20000; id += 1) {
+      if (takesAddOn(SEED, 'lemonade', 3, id) === drink && takesAddOn(SEED, 'bread', 3, id) === side && takesAddOn(SEED, 'iceCream', 3, id) === dessert) return id
+    }
+    throw new Error('no id')
+  }
+  const sold = (s: GameState): string[] => s.events.flatMap((e) => (e.type === 'addOnSold' ? [e.dish] : []))
+  const ALL = ['iceCream', 'bread', 'lemonade']
+  const SHELF = ['iceCream', 'iceCream', 'bread', 'bread', 'lemonade', 'lemonade']
+
+  it('is offered after the drink and the side: one of each group at most, in that order', () => {
+    // The dessert is first on the menu and on the shelf; it is still sold last.
+    const s = scene(customer(idFor(true, true, true), { budget: 5000 }), ALL, SHELF)
+    stepCustomers(s, DEFS)
+    expect(sold(s)).toEqual(['lemonade', 'bread', 'iceCream'])
+    expect(s.today.addOnsSold).toBe(3)
+    expect(s.today.addOnRevenue).toBe(PRICE.lemonade + 300 + 150)
+    expect(passOf(s).shelf.map((i) => i.type)).toEqual(['iceCream', 'bread', 'lemonade'])
+  })
+
+  it('only the first dessert on the menu is offered', () => {
+    const s = scene(customer(idFor(false, false, true), { budget: 5000 }), ['iceCream', 'sundae'], ['sundae', 'iceCream'])
+    stepCustomers(s, DEFS)
+    expect(sold(s)).toEqual(['iceCream'])
+  })
+
+  it('each group is decided on its own: a refused drink or side does not stop the dessert', () => {
+    for (const [d, sd] of [[false, false], [true, false], [false, true]] as const) {
+      const s = scene(customer(idFor(d, sd, true), { budget: 5000 }), ALL, SHELF)
+      stepCustomers(s, DEFS)
+      expect(sold(s).includes('iceCream')).toBe(true)
+      expect(sold(s).includes('lemonade')).toBe(d)
+      expect(sold(s).includes('bread')).toBe(sd)
+    }
+    const refused = scene(customer(idFor(true, true, false), { budget: 5000 }), ALL, SHELF)
+    stepCustomers(refused, DEFS)
+    expect(sold(refused)).toEqual(['lemonade', 'bread'])
+  })
+
+  it('must fit the budget left after the dish, the drink and the side', () => {
+    const id = idFor(true, true, true)
+    const base = PRICE.fries + PRICE.lemonade + 300
+    const short = scene(customer(id, { budget: base + 149 }), ALL, SHELF)
+    stepCustomers(short, DEFS)
+    expect(sold(short)).toEqual(['lemonade', 'bread'])
+    const exact = scene(customer(id, { budget: base + 150 }), ALL, SHELF)
+    stepCustomers(exact, DEFS)
+    expect(sold(exact)).toEqual(['lemonade', 'bread', 'iceCream'])
+  })
+
+  it('is not offered to a critic and draws nothing from any stream', () => {
+    const s = scene(customer(idFor(true, true, true), { critic: true }), ALL, SHELF)
+    stepCustomers(s, DEFS)
+    expect(sold(s)).toEqual([])
+    // The same arrivals draws with and without a dessert on the menu: the offer is a pure hash.
+    const withDessert = scene(customer(idFor(true, true, true), { budget: 5000 }), ALL, SHELF)
+    const without = scene(customer(idFor(true, true, true), { budget: 5000 }), ['bread', 'lemonade'], SHELF)
+    stepCustomers(withDessert, DEFS)
+    stepCustomers(without, DEFS)
+    expect(withDessert.rng).toEqual(without.rng)
+  })
+
+  it('without a dessert on the menu the events are the same as with no dessert at all', () => {
+    const id = idFor(true, true, true)
+    const a = scene(customer(id), ['lemonade', 'bread'], ['lemonade', 'bread'])
+    const c = scene(customer(id), ['lemonade', 'bread'], ['lemonade', 'bread', 'iceCream'])
+    stepCustomers(a, DEFS)
+    stepCustomers(c, DEFS)
+    expect(c.events).toEqual(a.events)
+    expect(passOf(c).shelf.map((i) => i.type)).toEqual(['iceCream'])
+  })
+})
+
 describe('menu caps', () => {
   function restaurant(): GameState {
     const s = createGame(DEFS, SEED)
@@ -294,6 +373,15 @@ describe('menu caps', () => {
     expect(applyCommand(s, DEFS, { type: 'setMenu', dishes: [...six, 'lemonade', 'smoothie', 'bread'] }).result.ok).toBe(true)
     const two = applyCommand(s, DEFS, { type: 'setMenu', dishes: ['fries', 'bread', 'olives'] })
     expect(two.result).toMatchObject({ ok: false, reason: 'too many sides' })
+  })
+
+  it('desserts have their own cap of 1, apart from the drinks, the sides and the dishes', () => {
+    expect(DESSERT_MENU_CAP).toBe(1)
+    const s = restaurant()
+    const six = DISH_IDS.slice(0, 6)
+    expect(applyCommand(s, DEFS, { type: 'setMenu', dishes: [...six, 'lemonade', 'smoothie', 'bread', 'iceCream'] }).result.ok).toBe(true)
+    const two = applyCommand(s, DEFS, { type: 'setMenu', dishes: ['fries', 'iceCream', 'sundae'] })
+    expect(two.result).toMatchObject({ ok: false, reason: 'too many desserts' })
   })
 
   it('drinks do not use up dish slots', () => {

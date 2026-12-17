@@ -36,7 +36,7 @@ import type { LayoutSetup } from '../sim/layout.ts'
 import type { Command } from '../sim/types.ts'
 
 const east = (kind: 'belt' | 'chopper' | 'fryer', x: number): Command => ({ type: 'place', kind, x, y: 2, dir: 1 })
-const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'blender' | 'oven' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
+const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'blender' | 'oven' | 'freezer' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
   type: 'place',
   kind,
   x,
@@ -270,6 +270,17 @@ export const LAYOUTS: Record<string, Command[]> = {
     ...exit,
     ...friesTop,
   ],
+  // dessertLine: milk -> belt -> freezer -> belts -> pass (the freezer alone makes the dessert); fries come down from row y = 0.
+  dessertLine: [
+    first('milk'),
+    { type: 'configure', x: 0, y: 2, interval: 80 }, // a dessert sells only on top of fries and melts in 300 ticks: a faster pantry wastes most of it
+    at('belt', 1, 2),
+    at('freezer', 2, 2),
+    at('belt', 3, 2),
+    at('belt', 4, 2),
+    ...exit,
+    ...friesTop,
+  ],
 }
 
 /** Dev-loader setup per layout: unlocks (and money) the commands alone cannot provide. */
@@ -285,6 +296,7 @@ export const LAYOUT_SETUP: Record<string, LayoutSetup> = {
   lemonadeLine: { menu: ['fries', 'lemonade'], unlock: ['lemonade'], money: 30000, tier: 'restaurant' },
   pizzaLine: { menu: ['pizza'], unlock: ['pizza'], money: 40000, tier: 'restaurant' },
   garlicBreadLine: { menu: ['fries', 'garlicBread'], unlock: ['garlicBread'], money: 40000, tier: 'restaurant' },
+  dessertLine: { menu: ['fries', 'iceCream'], unlock: ['iceCream'], money: 40000, tier: 'restaurant' },
   fishAndChipsLemonadeLine: {
     menu: ['fishAndChips', 'lemonade'],
     unlock: ['fishAndChips', 'lemonade'],

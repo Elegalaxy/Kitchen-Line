@@ -13,6 +13,8 @@ const COOK_TICKS = 60
 const BLEND_TICKS = 40
 // Oven pack (GAME_DESIGN 5.3, 5.4), provisional: one bake takes 6 s (round 1; 8 s before), so one oven makes about 40 pizzas a day.
 const BAKE_TICKS = 60
+// Dessert pack (GAME_DESIGN 5.3, 5.4), provisional: one freeze takes 6 s.
+const FREEZE_TICKS = 60
 
 export const STATION_RECIPES: StationRecipe[] = [
   { station: 'chopper', input: 'potato', output: 'potatoStrips', ticks: CHOP_TICKS },
@@ -34,4 +36,6 @@ export const STATION_RECIPES: StationRecipe[] = [
   { station: 'chopper', input: 'dough', output: 'rolledDough', ticks: CHOP_TICKS },
   { station: 'oven', input: 'rolledDough', output: 'crust', ticks: BAKE_TICKS },
   { station: 'oven', input: 'dough', output: 'garlicBread', ticks: BAKE_TICKS },
+  // Dessert pack (GAME_DESIGN 5.4): milk freezes into ice cream; the sundae is an assembler dish (ice cream + chopped fruit).
+  { station: 'freezer', input: 'milk', output: 'iceCream', ticks: FREEZE_TICKS },
 ]

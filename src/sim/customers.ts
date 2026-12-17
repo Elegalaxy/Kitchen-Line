@@ -53,6 +53,8 @@ import { stepCatering } from './catering.ts'
 import { phaseAt } from './day.ts'
 import { recordAddOn, recordLoss, recordSale } from './economy.ts'
 import { hashText } from './fnv.ts'
+import { addOnGroup } from './menu.ts'
+import type { AddOnGroup } from './menu.ts'
 import { rateLost, rateServed, submitRating } from './reviews.ts'
 import { nextFloat, nextInt, pickWeighted } from './rng.ts'
 import { writeUpPay } from './rules.ts'
@@ -202,14 +204,14 @@ export function takesAddOn(seed: string, dish: DishId, day: number, id: number):
 }
 
 /**
- * Mutates `state`: offer `customer` the first drink (`side` false) or side (`side` true) on the menu that waits on a shelf of
+ * Mutates `state`: offer `customer` the first drink, side or dessert (`group`) on the menu that waits on a shelf of
  * `passes`. They take it when the hash allows and the `left` cents of their budget cover the menu price; it then leaves that
  * shelf and is paid. Returns the cents spent.
  */
-function offerOne(state: GameState, defs: Defs, passes: Extract<Building, { kind: 'pass' }>[], customer: Customer, side: boolean, left: number): number {
+function offerOne(state: GameState, defs: Defs, passes: Extract<Building, { kind: 'pass' }>[], customer: Customer, group: AddOnGroup, left: number): number {
   for (const entry of state.menu) {
     const def = defs.dishes[entry.dish]
-    if (def?.addOn !== true || (def.side === true) !== side) continue
+    if (def?.addOn !== true || addOnGroup(def) !== group) continue
     const pass = passes.find((p) => p.shelf.some((item) => item.type === entry.dish))
     if (pass === undefined) continue
     // The first one on the menu that is on a shelf is the one offered.
@@ -222,8 +224,8 @@ function offerOne(state: GameState, defs: Defs, passes: Extract<Building, { kind
 }
 
 /**
- * Mutates `state`: the served `customer` is offered one drink and then one side (GAME_DESIGN 6.2), from the pass they were
- * served at first, then the others in building id order. The side must fit in the budget left after the dish and the drink.
+ * Mutates `state`: the served `customer` is offered one drink, then one side, then one dessert (GAME_DESIGN 6.2), from the pass they were
+ * served at first, then the others in building id order. Each must fit in the budget left after the dish and what came before it.
  */
 function offerAddOn(state: GameState, defs: Defs, served: Extract<Building, { kind: 'pass' }>, customer: Customer): void {
   if (customer.critic === true) return
@@ -233,8 +235,9 @@ function offerAddOn(state: GameState, defs: Defs, served: Extract<Building, { ki
     if (b !== undefined && b.kind === 'pass' && b !== served) passes.push(b)
   }
   const left = customer.budget - customer.price
-  const drink = offerOne(state, defs, passes, customer, false, left)
-  offerOne(state, defs, passes, customer, true, left - drink)
+  const drink = offerOne(state, defs, passes, customer, 'drink', left)
+  const side = offerOne(state, defs, passes, customer, 'side', left - drink)
+  offerOne(state, defs, passes, customer, 'dessert', left - drink - side)
 }
 
 /** Mutates `state`: sell shelf dishes to the oldest waiting customer who ordered exactly that dish. */

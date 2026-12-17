@@ -4,6 +4,15 @@
 // Shared by the setMenu / setPrice commands and the menu panel.
 
 import { PRICE_MAX_PERCENT, PRICE_MIN_PERCENT, PRICE_STEP } from './constants.ts'
+import type { DishDef } from './types.ts'
+
+/** The add-on groups, in the order a customer is offered them (GAME_DESIGN 6.2): drink, side, dessert. */
+export type AddOnGroup = 'drink' | 'side' | 'dessert'
+
+/** Which group an add-on belongs to (`side` and `dessert` flags on top of `addOn`; the rest are drinks). */
+export function addOnGroup(def: Pick<DishDef, 'side' | 'dessert'>): AddOnGroup {
+  return def.dessert === true ? 'dessert' : def.side === true ? 'side' : 'drink'
+}
 
 export type PriceBounds = { min: number; max: number }
 

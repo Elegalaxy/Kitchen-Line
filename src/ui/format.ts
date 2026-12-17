@@ -58,6 +58,7 @@ const REASON_TEXT: Record<RejectReason, string> = {
   'menu full': 'The menu is full',
   'too many drinks': 'The drinks list is full (2 drinks at most)',
   'too many sides': 'The sides list is full (1 side at most)',
+  'too many desserts': 'The desserts list is full (1 dessert at most)',
   'no catering offer': 'There is no catering order today',
   'not on menu': 'That dish is not on the menu',
   'price out of range': 'Price is outside the allowed range',

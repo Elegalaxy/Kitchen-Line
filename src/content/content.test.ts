@@ -8,6 +8,7 @@ import { BRANCH_MAX, BRANCH_OPEN_FEES, CHAIN_GOAL_BRANCHES, RULE_SLOTS } from '.
 import { createGame } from '../sim/game.ts'
 import { blueprintOf } from '../sim/blueprint.ts'
 import { starterKitProblem } from '../sim/franchise.ts'
+import { isSpoiled } from '../sim/spoil.ts'
 import { ingredientCostOf } from './dishes.ts'
 import { DEFS } from './index.ts'
 
@@ -76,7 +77,7 @@ describe('content', () => {
       if (!['fryer', 'stove', 'oven', 'assembler'].includes(b.kind)) expect(b.pro, `${b.kind} has no pro`).toBeUndefined()
     }
     expect(Object.values(DEFS.dishes).filter((d) => d.startsUnlocked).map((d) => d.id)).toEqual(['fries', 'salad'])
-    expect(Object.keys(DEFS.dishes)).toHaveLength(16)
+    expect(Object.keys(DEFS.dishes)).toHaveLength(18)
   })
 
   it('the sim places and refunds with the real defs', () => {
@@ -183,7 +184,7 @@ describe('drinks pack', () => {
     }
     expect(DEFS.dishes.lemonade).toMatchObject({ refPrice: 150, unlockCost: 6000 })
     expect(DEFS.dishes.smoothie).toMatchObject({ refPrice: 250, unlockCost: 9000 })
-    expect(Object.values(DEFS.dishes).filter((d) => d.addOn === true && d.side !== true).map((d) => d.id)).toEqual(['lemonade', 'smoothie'])
+    expect(Object.values(DEFS.dishes).filter((d) => d.addOn === true && d.side !== true && d.dessert !== true).map((d) => d.id)).toEqual(['lemonade', 'smoothie'])
   })
 
   it('choppedFruit comes from a chopper recipe on fruit', () => {
@@ -263,5 +264,52 @@ describe('prestige tiers', () => {
     }
     expect(BRANCH_OPEN_FEES.length).toBeGreaterThanOrEqual(branches)
     expect(CHAIN_GOAL_BRANCHES).toBeLessThanOrEqual(BRANCH_MAX)
+  })
+})
+
+describe('dessert pack', () => {
+  it('the freezer is restaurant tier only with no pro variant, listed after the oven', () => {
+    const kinds = Object.keys(DEFS.buildings)
+    expect(DEFS.buildings.freezer).toMatchObject({ cost: 6000, requiresTier: 'restaurant', tiles: 1, placeable: true })
+    expect(DEFS.buildings.freezer.pro).toBeUndefined()
+    expect(kinds.indexOf('freezer')).toBe(kinds.indexOf('oven') + 1)
+  })
+
+  it('milk freezes into ice cream in 60 ticks; the sundae is assembled from ice cream and chopped fruit', () => {
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'freezer', input: 'milk', output: 'iceCream', ticks: 60 })
+    expect(DEFS.items.milk).toMatchObject({ kind: 'raw', cost: 40, spoilTicks: 600 })
+    expect(DEFS.dishes.sundae.inputs).toEqual(['iceCream', 'choppedFruit'])
+    expect(DEFS.dishes.iceCream.inputs).toBeUndefined()
+  })
+
+  it('ice cream and sundae are restaurant dessert add-ons with the planned prices', () => {
+    expect(DEFS.dishes.iceCream).toMatchObject({ refPrice: 150, unlockCost: 6000, addOn: true, dessert: true, requiresTier: 'restaurant', startsUnlocked: false })
+    expect(DEFS.dishes.sundae).toMatchObject({ refPrice: 250, unlockCost: 9000, addOn: true, dessert: true, requiresTier: 'restaurant', startsUnlocked: false })
+    expect(DEFS.dishes.iceCream.side).toBeUndefined()
+    expect(Object.values(DEFS.dishes).filter((d) => d.dessert === true).map((d) => d.id)).toEqual(['iceCream', 'sundae'])
+  })
+
+  it('desserts melt in 300 ticks, half a dish; milk lasts as long as other fresh produce', () => {
+    expect(DEFS.items.iceCream.spoilTicks).toBe(300)
+    expect(DEFS.items.sundae.spoilTicks).toBe(300)
+    expect(DEFS.items.pizza.spoilTicks).toBe(600)
+    for (const id of ['iceCream', 'sundae']) {
+      expect(isSpoiled(DEFS, { id: 1, type: id, bornTick: 0 }, 299)).toBe(false)
+      expect(isSpoiled(DEFS, { id: 1, type: id, bornTick: 0 }, 300)).toBe(true)
+    }
+    expect(isSpoiled(DEFS, { id: 2, type: 'garlicBread', bornTick: 0 }, 300)).toBe(false)
+  })
+
+  it('ingredient cost: ice cream 40 (milk), sundae 100 (milk and fruit)', () => {
+    expect(ingredientCostOf('iceCream')).toBe(40)
+    expect(ingredientCostOf('sundae')).toBe(100)
+  })
+
+  it('a stall kit holding a freezer does not fit a fresh stall', () => {
+    const base = createGame(DEFS, 'kit')
+    const placed = applyCommand({ ...base, tier: 'restaurant' }, DEFS, { type: 'place', kind: 'freezer', x: 2, y: 3, dir: 1 })
+    expect(placed.result.ok).toBe(true)
+    const kit = blueprintOf(placed.state, DEFS)
+    expect(starterKitProblem(DEFS, kit, { width: kit.width, height: kit.height })).toBe('not a stall building')
   })
 })

@@ -143,6 +143,7 @@ export type RejectReason =
   | 'menu full'
   | 'too many drinks'
   | 'too many sides'
+  | 'too many desserts'
   | 'no catering offer'
   | 'not on menu'
   | 'price out of range'
@@ -382,6 +383,8 @@ export type DishDef = {
   addOn?: true
   /** Set on top of `addOn` for a side (garlic bread): its own menu cap, and a customer takes at most one drink and one side (GAME_DESIGN 6.1, 6.2). */
   side?: true
+  /** Set on top of `addOn` for a dessert (ice cream, sundae): its own menu cap, offered after the drink and the side (GAME_DESIGN 6.1, 6.2). */
+  dessert?: true
 }
 
 /** One season (GAME_DESIGN 9, restaurant tier). Percent maps are of the base value; unlisted entries count as 100. */
