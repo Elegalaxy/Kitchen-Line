@@ -9,7 +9,7 @@
 // The largest count wins; ties go patience, then noMatch, then waste. All counts 0 means no
 // hint (null). Queue-full losses and binned/destroyed waste are not hints. The dish named
 // for patience is the worst dish; the item named for waste is the item that spoiled most
-// (ties by id). Drinks pack: a day with drinks sold adds `addOns` (count and cents) to the summary. Catering: a day with an accepted order adds `catering` (dish, amount, delivered, done, revenue).
+// (ties by id). Drinks pack: a day with drinks sold adds `addOns` (count and cents) to the summary. Catering: a day with an accepted order adds `catering` (dish, amount, delivered, done, revenue, and `second` for a two-dish order).
 
 import { TICKS_PER_SECOND } from './constants.ts'
 import { profitOf } from './economy.ts'
@@ -56,7 +56,7 @@ export type DaySummary = {
   /** Drinks sold on top of a dish today (count, cents; already in `sales`). Absent when none sold (drinks pack). */
   addOns?: { sold: number; revenue: number }
   /** Today's catering order (GAME_DESIGN 6.5); absent on days without an accepted order. Its money is already in `sales`, not in `served`. */
-  catering?: { dish: DishId; qty: number; delivered: number; done: boolean; revenue: number }
+  catering?: { dish: DishId; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: DishId; qty: number; delivered: number } }
 }
 
 /** One decimal, the precision the UI shows reputation at. */
@@ -146,6 +146,6 @@ export function summarizeDay(
     worstDish: worstDishOf(stats),
     bottleneckHint: bottleneckHintOf(stats),
     ...((stats.addOnsSold ?? 0) > 0 ? { addOns: { sold: stats.addOnsSold ?? 0, revenue: stats.addOnRevenue ?? 0 } } : {}),
-    ...(stats.catering !== undefined ? { catering: { ...stats.catering } } : {}),
+    ...(stats.catering !== undefined ? { catering: { ...stats.catering, ...(stats.catering.second !== undefined ? { second: { ...stats.catering.second } } : {}) } } : {}),
   }
 }

@@ -141,4 +141,11 @@ describe('catering', () => {
     expect(s.served).toBe(0)
     expect(s.sales).toBe(3000)
   })
+
+  it('copies the second line of a two-dish order, not sharing the object', () => {
+    const order = { dish: 'fries', qty: 5, delivered: 5, done: false, revenue: 1500, second: { dish: 'salad', qty: 6, delivered: 2 } }
+    const s = summarizeDay(stats({ catering: order, sales: 1500, served: 0 }), null, REP)
+    expect(s.catering).toEqual(order)
+    expect(s.catering?.second).not.toBe(order.second)
+  })
 })
