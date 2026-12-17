@@ -321,3 +321,46 @@ describe('pizza project (oven pack)', () => {
     for (const d of r.days) if (d.season === 'autumn' && d.pumpkinServed !== null) expect(d.pizza, `day ${d.day}`).toBeNull()
   }, 60000)
 })
+
+describe('dessert project (dessert pack)', () => {
+  const tilesOf = (cmds: ReturnType<typeof projectList>[number]['cmds']): string[] =>
+    cmds.flatMap((c) => (c.type === 'place' ? footprint(c.kind, c.x, c.y, c.dir).map((t) => `${t.x},${t.y}`) : []))
+
+  it('uses tiles no other project uses and fits the 12x9 grid', () => {
+    const projects = projectList()
+    const dessert = projects.find((p) => p.id === 'dessert')
+    expect(dessert).toBeDefined()
+    const mine = tilesOf(dessert?.cmds ?? [])
+    expect(new Set(mine).size).toBe(mine.length)
+    for (const p of projects) {
+      if (p.id === 'dessert') continue
+      for (const t of tilesOf(p.cmds)) expect(mine.includes(t), `${p.id} also uses ${t}`).toBe(false)
+    }
+    for (const t of mine) {
+      const [x, y] = t.split(',').map(Number)
+      expect(x).toBeLessThan(12)
+      expect(y).toBeLessThan(9)
+    }
+    expect(dessert).toMatchObject({ dish: 'iceCream', minWidth: 12, minHeight: 9, needs: ['sandwich'] })
+  })
+
+  it('is off unless asked for: the default run never builds a freezer', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 4 })
+    expect(Object.values(r.state.buildings).some((b) => b.kind === 'freezer')).toBe(false)
+    expect(r.days.every((d) => d.dessert === null)).toBe(true)
+  })
+
+  it('builds the line last, keeps ice cream on the menu and sells it on top of dishes', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 30, dessert: true, drinks: true })
+    expect(r.failures).toEqual([])
+    expect(Object.values(r.state.buildings).filter((b) => b.kind === 'freezer').length).toBe(1)
+    const first = r.days.findIndex((d) => d.bought.includes('dessert'))
+    expect(first).toBeGreaterThan(0)
+    const everythingElse = ['fries', 'salad', 'soup', 'riceBowl', 'sandwich', 'upgrade:plates', 'pass2', 'lemonade']
+    for (const id of everythingElse) expect(r.days.findIndex((d) => d.bought.includes(id)), id).toBeLessThanOrEqual(first)
+    const onMenu = r.days.filter((d) => d.dessert !== null)
+    expect(onMenu.length).toBeGreaterThan(0)
+    expect(onMenu.some((d) => (d.dessert?.sold ?? 0) > 0)).toBe(true)
+  }, 60000)
+})
+

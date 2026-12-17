@@ -119,6 +119,22 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
         `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((revenue * 100) / sales).toFixed(1)}%)`,
     )
   }
+  // Dessert (dessert plan): only printed when a dessert was on the menu, so runs without it print what they always did.
+  const dessertDays = allDays.flatMap((d) => (d.dessert === null ? [] : [d.dessert]))
+  if (dessertDays.length > 0) {
+    const seeds = results.filter((r) => r.days.some((d) => d.dessert !== null)).length
+    const restaurant = allDays.filter((d) => d.tier === 'restaurant')
+    const revenue = dessertDays.reduce((sum, x) => sum + x.revenue, 0)
+    const sales = restaurant.reduce((sum, d) => sum + d.sales, 0)
+    const sold = dessertDays.map((x) => x.sold)
+    const melted = dessertDays.reduce((sum, x) => sum + x.melted, 0)
+    const closed = dessertDays.reduce((sum, x) => sum + x.leftAtClose, 0)
+    lines.push(
+      `desserts on the menu: ${dessertDays.length} days in ${seeds} of ${results.length} seeds, sold a day median ${median(sold)}, min ${Math.min(...sold)}, max ${Math.max(...sold)}; ` +
+        `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((revenue * 100) / sales).toFixed(1)}%); ` +
+        `melted in service ${(melted / dessertDays.length).toFixed(1)} a day, binned at close ${(closed / dessertDays.length).toFixed(1)} a day`,
+    )
+  }
   const drinkDays = allDays.filter((d) => d.tier === 'restaurant' && d.addOnsSold > 0)
   if (drinkDays.length > 0) {
     const seeds = results.filter((r) => r.days.some((d) => d.addOnsSold > 0)).length

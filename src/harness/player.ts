@@ -73,6 +73,11 @@
 // and oven (10,5) into its back; tomato pantry (11,6) and chopper (11,5) into its second tile; cheese pantry (12,4) from the east.
 // Outside autumn pizza takes the 6th menu slot; in autumn the pumpkin soup keeps it, pizza is left off the menu and its three pantries are
 // paused (like the pumpkin pantry out of season). Garlic bread is never built. `pizza: false` or absent changes nothing (byte-identical).
+// Dessert (2026-12-17, `dessert: true`, dessert plan): after every other line, upgrade and (with `pizza`) the pizza line, the player
+// unlocks ice cream ($60) and builds a freezer line on the free top row east of the salad line: milk pantry (11,0) facing west, freezer
+// (10,0) facing west, belts (9,0) and (8,0) west, side-loading the salad belt (7,0) into the first pass. Ice cream takes the dessert
+// slot of the menu (its own cap of 1). The sundae (a second feed of chopped fruit) is not built: no pass side is free. The pantry
+// runs slowed (DESSERT_INTERVAL) because ice cream melts in 300 ticks. `dessert: false` or absent changes nothing (byte-identical).
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
@@ -147,6 +152,8 @@ export type PlayerOptions = {
   pizza?: boolean
   /** Variant measured once in the oven plan (Step 5): with pizza built, the soup leaves the menu all year and its pantry (0,3) is paused. Default false. */
   pizzaForSoup?: boolean
+  /** Build the ice cream line (dessert pack) after every other project and list ice cream. Default false; the CLI turns it on only with `--dessert`. */
+  dessert?: boolean
 }
 
 export type DayLog = {
@@ -187,6 +194,8 @@ export type DayLog = {
   pumpkinServed: number | null
   /** Pizzas sold today and their sales in cents when pizza is on the menu; null otherwise. */
   pizza: { served: number; sales: number } | null
+  /** Desserts sold on top of a dish that day, their cents (already in `sales`), ice cream that melted in service and what was binned at close; null when no dessert is on the menu. */
+  dessert: { sold: number; revenue: number; melted: number; leftAtClose: number } | null
   /** The food critic's result that day (restaurant tier, GAME_DESIGN 9) or null; the scripted player ignores critics. */
   critic: { stars: number; served: boolean } | null
   /** Reputation when the day opened (to see what a critic did to it). */
@@ -244,7 +253,7 @@ type Project = {
   cmds: Command[]
 }
 
-const place = (kind: 'belt' | 'merger' | 'pass' | 'chopper' | 'fryer' | 'stove' | 'blender' | 'oven' | 'assembler' | 'pantry', x: number, y: number, dir: Dir = 1, ingredient?: string): Command =>
+const place = (kind: 'belt' | 'merger' | 'pass' | 'chopper' | 'fryer' | 'stove' | 'blender' | 'oven' | 'freezer' | 'assembler' | 'pantry', x: number, y: number, dir: Dir = 1, ingredient?: string): Command =>
   ingredient === undefined ? { type: 'place', kind, x, y, dir } : { type: 'place', kind, x, y, dir, config: { ingredient } }
 const belts = (xs: number[], y: number): Command[] => xs.map((x) => place('belt', x, y))
 const recipeAt = (x: number, y: number, recipe: string): Command => ({ type: 'configure', x, y, recipe })
@@ -438,9 +447,24 @@ const PIZZA: Project = {
   ],
 }
 
+/**
+ * Ice cream line (dessert pack) on the free top row east of the salad line (x >= 8, y = 0: nothing else uses it): milk pantry (11,0) facing
+ * west, freezer (10,0) facing west, belts (9,0) and (8,0) west; the last belt side-loads the salad belt (7,0) into the first pass. Only the
+ * salad line and the lemonade line (y = 1) are next to it. 12x9 grid.
+ */
+const DESSERT_INTERVAL = 80
+const DESSERT: Project = {
+  id: 'dessert',
+  dish: 'iceCream',
+  minWidth: 12,
+  minHeight: 9,
+  needs: ['sandwich'],
+  cmds: [place('pantry', 11, 0, 3, 'milk'), place('freezer', 10, 0, 3), place('belt', 9, 0, 3), place('belt', 8, 0, 3), ...throttle(DESSERT_INTERVAL, [[11, 0]])],
+}
+
 /** Every build project of the script with its default arguments, for the tile-collision test. */
 export function projectList(): Project[] {
-  return [...priority(80), PASS2, fries2(80, true), pumpkin(80), LEMONADE, PIZZA]
+  return [...priority(80), PASS2, fries2(80, true), pumpkin(80), LEMONADE, PIZZA, DESSERT]
 }
 
 /** Pantry interval of a slowed line on the day its dish trends. */
@@ -605,6 +629,8 @@ function syncMenu(run: Run, built: Set<string>, forSoup: boolean): void {
   const want = order.filter((d) => built.has(d)).slice(0, cap)
   // Drinks have their own menu cap (2) and come after the dishes.
   if (built.has('lemonade')) want.push('lemonade')
+  // The dessert has its own cap (1) and comes last.
+  if (built.has('dessert')) want.push('iceCream')
   const have = run.state.menu.map((m) => m.dish)
   if (want.length === have.length && want.every((d, i) => d === have[i])) return
   send(run, { type: 'setMenu', dishes: want }, 'menu')
@@ -650,6 +676,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const useDrinks = opts.drinks === true
   const useCatering = opts.catering === true
   const usePizza = opts.pizza === true && usePass2
+  const useDessert = opts.dessert === true
   const forSoup = usePizza && opts.pizzaForSoup === true
   let proFryer = false
   let proFryerDay: number | null = null
@@ -783,6 +810,18 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     ) {
       if (tryBuild(PIZZA, bought) === 'built') spent = true
     }
+    // Dessert (opt-in): the very last project, after pizza when pizza is on and after the lemonade line when drinks are on.
+    if (
+      useDessert &&
+      run.state.tier === 'restaurant' &&
+      PRIORITY.every((p) => built.has(p.id)) &&
+      (opts.upgrades === false || UPGRADE_ORDER.every((id) => run.state.upgrades?.includes(id) === true)) &&
+      (!usePizza || built.has('pizza')) &&
+      (!useDrinks || built.has('lemonade')) &&
+      !(cautious && spent)
+    ) {
+      if (tryBuild(DESSERT, bought) === 'built') spent = true
+    }
     seasonPantry(run)
     syncMenu(run, built, forSoup)
     pizzaPantries(run, built, forSoup)
@@ -814,6 +853,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     if (!send(run, { type: 'openService' }, 'open')) break
     friesPatience = 0
     friesMade = 0
+    let dessertSold = 0
+    let dessertRevenue = 0
     const starve =
       opts.starveCritics === true && run.state.tier === 'restaurant' && criticDay(run.state.seed, run.state.day)
         ? { from: criticArrivalTick(run.state.seed, run.state.day) - STARVE_LEAD_TICKS, to: criticArrivalTick(run.state.seed, run.state.day) + STARVE_SPAN_TICKS }
@@ -822,6 +863,10 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       for (const e of events) {
         if (e.type === 'customerLeft' && e.reason === 'patience' && e.dish === 'fries') friesPatience += 1
         if (e.type === 'stationDone' && e.output === 'fries') friesMade += 1
+        if (e.type === 'addOnSold' && run.defs.dishes[e.dish]?.dessert === true) {
+          dessertSold += 1
+          dessertRevenue += e.price
+        }
       }
     }, starve)
     const d = run.state.lastDay
@@ -858,6 +903,14 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       pumpkinPantryOn,
       pumpkinServed: run.state.menu.some((m) => m.dish === 'pumpkinSoup') ? (d.byDish['pumpkinSoup']?.served ?? 0) : null,
       pizza: run.state.menu.some((m) => m.dish === 'pizza') ? { served: d.byDish['pizza']?.served ?? 0, sales: d.byDish['pizza']?.sales ?? 0 } : null,
+      dessert: run.state.menu.some((m) => run.defs.dishes[m.dish]?.dessert === true)
+        ? {
+            sold: dessertSold,
+            revenue: dessertRevenue,
+            melted: (d.spoiledByItem['iceCream'] ?? 0) - (d.overnightByItem['iceCream'] ?? 0),
+            leftAtClose: d.overnightByItem['iceCream'] ?? 0,
+          }
+        : null,
       critic: d.critic === undefined ? null : { stars: d.critic.stars, served: d.critic.served },
       repAtStart: run.state.repAtDayStart,
       addOnsSold: d.addOnsSold ?? 0,
