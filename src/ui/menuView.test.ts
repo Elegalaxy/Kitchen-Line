@@ -143,6 +143,31 @@ describe('sides group', () => {
   })
 })
 
+describe('desserts group', () => {
+  function restaurant(): GameState {
+    const s = { ...createGame(DEFS, 'view'), tier: 'restaurant' as const, money: 100000 }
+    return run(s, { type: 'unlockRecipe', dish: 'iceCream' }, { type: 'unlockRecipe', dish: 'sundae' })
+  }
+
+  it('lists the desserts apart from drinks and sides, with no served count', () => {
+    const s = restaurant()
+    expect(rowOf(s, 'iceCream')).toMatchObject({ addOn: true, side: false, dessert: true, served: null, refPrice: 150, cost: 40, toggleReason: null })
+    expect(rowOf(s, 'sundae')).toMatchObject({ dessert: true, refPrice: 250, cost: 100 })
+    expect(rowOf(s, 'lemonade')).toMatchObject({ dessert: false })
+    expect(view(createGame(DEFS, 'view')).rows.some((r) => r.dessert)).toBe(false) // stall tier
+  })
+
+  it('counts desserts against their own cap of 1, not the dish, drink or side cap', () => {
+    const s = run(restaurant(), { type: 'setMenu', dishes: ['fries', 'iceCream'] })
+    const v = view(s)
+    expect(v.count).toBe(1)
+    expect(v.drinks).toEqual({ count: 0, cap: 2 })
+    expect(v.desserts).toEqual({ count: 1, cap: 1 })
+    expect(rowOf(s, 'iceCream').toggleReason).toBeNull() // already on the menu
+    expect(rowOf(s, 'sundae').toggleReason).toBe('Desserts full (1 / 1)')
+  })
+})
+
 describe('drinks group', () => {
   function restaurant(): GameState {
     const s = { ...createGame(DEFS, 'view'), tier: 'restaurant' as const, money: 100000 }

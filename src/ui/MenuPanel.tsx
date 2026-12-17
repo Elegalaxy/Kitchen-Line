@@ -383,8 +383,9 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
     ingredientCostOf,
   )
   const rows = view.rows.filter((row) => !row.locked && !row.addOn)
-  const drinkRows = view.rows.filter((row) => !row.locked && row.addOn && !row.side)
+  const drinkRows = view.rows.filter((row) => !row.locked && row.addOn && !row.side && !row.dessert)
   const sideRows = view.rows.filter((row) => !row.locked && row.side)
+  const dessertRows = view.rows.filter((row) => !row.locked && row.dessert)
   const [openRecipe, setOpenRecipe] = useState<string | null>(null)
   const tableRef = useRef<HTMLTableElement>(null)
 
@@ -478,6 +479,17 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
         note="A side sells on top of a dish when it waits on any pass. A customer takes one drink and one side at most."
         rows={sideRows}
         cap={view.sides}
+        readOnly={view.readOnly}
+        openRecipe={openRecipe}
+        onToggleRecipe={toggleRecipe}
+      />
+      <AddOnGroup
+        ctx={ctx}
+        title="Desserts"
+        item="Dessert"
+        note="A dessert sells on top of a dish when it waits on any pass, after the drink and the side. It melts in half the time of a dish, so make it close to demand."
+        rows={dessertRows}
+        cap={view.desserts}
         readOnly={view.readOnly}
         openRecipe={openRecipe}
         onToggleRecipe={toggleRecipe}
