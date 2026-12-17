@@ -1,15 +1,15 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, Gold challenge + play tier, 2026-12-17)
-- **Current Goal:** Prestige tiers (plan `doc/plans/2026-12-16-prestige-tiers.md`) gained two user-approved changes, both built: Gold challenge (`doc/plans/2026-12-17-gold-challenge.md`) and play tier (`doc/plans/2026-12-17-play-tier.md`). Other agents' work (tiercheat dev param and 4th-branch policy, catering pairs, dessert pack) is in their own plans.
+- **Last Updated By:** Claude (implementer, tiercheat: dev prestige param + 4th-branch policy, 2026-12-17)
+- **Current Goal:** Prestige tiers (plan `doc/plans/2026-12-16-prestige-tiers.md`, Gold challenge `2026-12-17-gold-challenge.md`, play tier `2026-12-17-play-tier.md`) are built and measured. This round added a dev way to reach tier UI and measured a 4th branch for the scripted player.
 - **Recent Changes & Files Touched:**
-  - Gold challenge: `PrestigeTierDef.patienceDelta` (Gold -20), `patienceDeltaOf` (`src/sim/prestige.ts`), applied in `drawCustomer` (`customers.ts`, after the draw; critics untouched). Harness `--start-tier N` (`--meta`, `startTierMeta`). UI: "Customer patience ▼ -20%" row in the Franchise Prestige section, `PrestigeConfirm`, end screen, badge tooltip.
-  - Play tier: optional `MetaState.playTier` (`playTierOf`, `choosePlayTier`; `rankUp` clears it; `applyFranchiseStart`, `activeRulesOf`, `chooseRules` follow it), persist validates it, `session.franchiseOut(..., { playTier })`, Franchise modal radio group "Play next run at" (`franchiseView.playTiers`), rule picks above the played slots disabled ("3 slots from Bronze"), top bar badge "(Silver reached)" note.
-  - Docs: GAME_DESIGN 8.2 (Patience column, Play tier replaces "No step down"), changelog.
+  - Dev param `?prestige=0..3` (dev builds only, session throwaway): `parseDevPrestige`, `applyDevPrestige` in `src/ui/session.ts`, tests `src/ui/devPrestige.test.ts`. Sets `state.prestige` and `meta.prestige`, one finished run per tier and the points for the next tier, so Rank up is enabled. Example: `?layout=friesSaladLine&cheat=chainwon&prestige=2`, then Franchise shows the Prestige section and confirm.
+  - Harness `--fourth-branch` (opt-in, `--meta`): at tier 2+ plays up to 12 days past the chain end screen and opens a 4th branch when affordable and expected profit >= $250 (`src/harness/player.ts`, `args.ts`, `cli.ts`); `formatMetaPrestige(sets, runs, defs)` prints a "4th branch" line for tier 2+.
+  - Docs: plan section "4th branch for the scripted player", GAME_DESIGN 8.2 one clause.
 - **Active Decisions / Constraints:**
-  - Measured (20 seeds, 3 runs at Gold): patience -20% (and -15%) is within noise for the scripted player: chain end screen median 30 / 25 / 24 against 31 / 24 / 24 rent only, 20/20 finish, 0 loss days; the run 1 max 40 is one seed where the player opens a 4th branch. Targets "median +1..+3" and "max <= 35" are not met; -20 kept as decided. Stronger numbers (-30) untried. Lost-patience per day is not printed by the harness.
-  - Default harness outputs are byte-identical (layouts, journey, meta, meta 5 runs, 8 seeds) after both slices. The harness player always plays the top tier.
-  - Not browser-checked: the built-in browser pane timed out; UI is covered by render tests only (375 / 1024 / 1280 px layout of the radio rows unseen).
-  - Perf tests (`src/harness/perf.test.ts`) fail on a loaded machine; run them alone. `drinkPool.test.ts` can time out under load.
+  - Measured (20 seeds, 5 runs, run 5 tier 2 = 14 seeds): 4th branch opens 14/14 on median day 27 (chain end screen day 23 unchanged, max 26), nightly net after the $165 rent median $255 (min $92), opening cost median $5,713, payback 22 nights, FP -2 (speed), 0 loss days. Verdict: not worth it within a run; stays OFF by default.
+  - Gold cannot be reached within `--runs 5` (use the other chat's `--start-tier`).
+  - Default outputs byte-identical (15 layouts, `--journey --seeds 8`, `--meta --seeds 8 --no-prestige`) against the base commit.
+  - Perf tests and `drinkPool.test.ts` can time out under load; run alone.
   - Work in a worktree; commit and push each finished piece.
-- **Exact Next Step:** The user decides whether the Gold challenge should be stronger (try -30 or add a second lever) and eyeballs the Franchise modal radio group at phone width.
+- **Exact Next Step:** The user decides on the Gold challenge strength (see the Gold plan) and eyeballs the Franchise modal at phone width; browser-check `?prestige=2` URL above.

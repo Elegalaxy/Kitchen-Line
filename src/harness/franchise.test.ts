@@ -90,7 +90,7 @@ describe('--meta journey with prestige tiers', () => {
     expect(s.tiers).toEqual([0, 1])
     expect(s.runs[1].state.prestige).toBe(1)
     expect(s.runFp).toHaveLength(2)
-    const text = formatMetaPrestige([s], 2).join('\n')
+    const text = formatMetaPrestige([s], 2, DEFS).join('\n')
     expect(text).toContain('run 2 (tier 1: 1)')
     expect(text).toContain('tier 1  seeds 1')
   }, 120_000)

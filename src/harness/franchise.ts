@@ -28,12 +28,13 @@
 import { RULE_SLOTS, RULE_SUPPLIER_PERCENT, RULE_TREND_BONUS_PERCENT, RULE_WRITEUP_MIN_STARS, RULE_WRITEUP_PERCENT } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { activeKitOf, buyPerk, chooseRules, emptyMeta, franchisePoints, libraryOf, perkCost, recordFranchise } from '../sim/franchise.ts'
-import { prestigeOf, rankUp } from '../sim/prestige.ts'
+import { prestigeOf, rankUp, scaledRent } from '../sim/prestige.ts'
 import { isRulePerk } from '../sim/rules.ts'
 import type { FranchisePoints } from '../sim/franchise.ts'
 import type { Defs, MetaState } from '../sim/types.ts'
 import { runJourney } from './player.ts'
 import type { DayLog, JourneyResult, PlayerOptions } from './player.ts'
+import { formatMoney } from './run.ts'
 
 /** Priority order of the spend policy. */
 export const SPEND_ORDER = ['seedMoney', 'goodName', 'biggerStall']
@@ -224,7 +225,7 @@ function lossDays(r: JourneyResult): number {
  * days, maximum chain day, seeds that reached the chain end screen) for all seeds and split by tier, so a tier run reads against
  * the same run number without prestige (run the command without `--prestige` for that).
  */
-export function formatMetaPrestige(sets: MetaSeed[], runs: number): string[] {
+export function formatMetaPrestige(sets: MetaSeed[], runs: number, defs: Defs): string[] {
   const lines = ['prestige tiers: per run number, the tier each seed played at and the medians by tier']
   for (let k = 0; k < runs; k += 1) {
     const rows = sets.flatMap((s) => (s.runs[k] === undefined ? [] : [{ r: s.runs[k], tier: s.tiers[k] ?? 0, fp: s.runFp[k] ?? null }]))
@@ -238,6 +239,27 @@ export function formatMetaPrestige(sets: MetaSeed[], runs: number): string[] {
       lines.push(
         `  ${t === null ? 'all  ' : `tier ${t}`}  seeds ${sel.length}  chain reached ${chain.length}/${sel.length}  chain end screen day median ${medText(chain)} max ${chain.length === 0 ? '-' : Math.max(...chain)}  ` +
           `FP earned median ${medText(sel.map((x) => x.fp))}  loss days ${sel.reduce((n, x) => n + lossDays(x.r), 0)}`,
+      )
+    }
+    // The 4th branch (open at tier 2 and up only): how many seeds opened it, on which day, and its nights against its rent.
+    for (const t of tiers.filter((x) => x >= 2)) {
+      const sel = rows.filter((x) => x.tier === t)
+      const fourth = sel.filter((x) => x.r.branchDay[3] != null)
+      const nets = fourth.flatMap((x) => x.r.days.flatMap((d) => (d.branchNets.length > 3 ? [d.branchNets[3]] : [])))
+      const rents = fourth.flatMap((x) => {
+        const b = x.r.state.branches?.[3]
+        const area = (defs.branchAreas ?? []).find((a) => a.id === b?.areaId)
+        return area === undefined ? [] : [scaledRent({ prestige: t }, defs, area.rent)]
+      })
+      const days = fourth.flatMap((x) => (x.r.branchDay[3] == null ? [] : [x.r.branchDay[3]]))
+      const costs = fourth.flatMap((x) => {
+        const day = x.r.days.find((d) => d.day === x.r.branchDay[3])
+        return day === undefined ? [] : [day.branchSpent]
+      })
+      const costMed = medianOf(costs)
+      const netMed = medianOf(nets)
+      lines.push(
+        `  tier ${t} 4th branch: opened ${fourth.length}/${sel.length}  day median ${medText(days)}  nightly net after rent median ${nets.length === 0 ? '-' : formatMoney(medianOf(nets) ?? 0)} (${nets.length} nights, min ${nets.length === 0 ? '-' : formatMoney(Math.min(...nets))})  rent median ${rents.length === 0 ? '-' : formatMoney(medianOf(rents) ?? 0)}  opening cost median ${costMed === null ? '-' : formatMoney(costMed)} (payback ${costMed === null || netMed === null || netMed <= 0 ? '-' : (costMed / netMed).toFixed(1)} nights)  chain end screen day (those seeds) median ${medText(fourth.flatMap((x) => (x.r.chainDay === null ? [] : [x.r.chainDay])))}`,
       )
     }
   }

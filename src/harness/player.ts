@@ -84,6 +84,7 @@ import { stateHash } from '../sim/hash.ts'
 import { allGoalsDone, upgradeProblem } from '../sim/goals.ts'
 import { blueprintOf, sameBlueprint } from '../sim/blueprint.ts'
 import { cateringOffer } from '../sim/catering.ts'
+import { prestigeOf } from '../sim/prestige.ts'
 import { openBranchCost, openBranchProblem, refitCost, refitProblem } from '../sim/branches.ts'
 import { buildingAt, placeCost } from '../sim/grid.ts'
 import { currentSeason } from '../sim/season.ts'
@@ -119,6 +120,11 @@ export type PlayerOptions = {
   trendSupply?: boolean
   /** Build the pumpkin soup line in autumn (needs the second pass). Default true. */
   seasonal?: boolean
+  /**
+   * At prestige tier 2 and up (branch limit 4): after the chain end screen keep playing up to FOURTH_BRANCH_EXTRA_DAYS more days and open the
+   * 4th branch when affordable and its test day clears BRANCH_MIN_EXPECTED. The chain end screen day does not move; tier 0 and 1 are unchanged. Default false.
+   */
+  fourthBranch?: boolean
   /** Keep playing after the restaurant end screen: open and refit branches until the chain end screen. Default false. */
   chain?: boolean
   /** Start from `createRun(defs, seed, meta)` (franchise perks and recipe book; seed is the base seed). Default: no meta, the plain start. */
@@ -449,6 +455,9 @@ const CATERING_INTERVAL = PANTRY_DEFAULT_INTERVAL
  */
 /** Cents of test-day profit below which the catering player waits a day before opening a branch (the median is about 38,000). */
 const BRANCH_MIN_EXPECTED = 25000
+/** `fourthBranch`: most days played after the chain end screen, and nights of the 4th branch after which the player stops. */
+const FOURTH_BRANCH_EXTRA_DAYS = 12
+const FOURTH_BRANCH_NIGHTS = 5
 
 const CATERING_DECLINED_DISHES = ['riceBowl', 'pumpkinSoup']
 
@@ -791,7 +800,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     let branchSpentToday = 0
     if (chain && run.state.won === true) {
       const money0 = run.state.money
-      branchPolicy(run, bought, reserveNow(), branchDay, useCatering ? BRANCH_MIN_EXPECTED : 0)
+      branchPolicy(run, bought, reserveNow(), branchDay, useCatering || (opts.fourthBranch === true && (run.state.branches?.length ?? 0) >= 3) ? BRANCH_MIN_EXPECTED : 0)
       branchSpentToday = money0 - run.state.money
       branchSpent += branchSpentToday
     }
@@ -870,7 +879,9 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       if (run.state.chainWon === true) {
         chainDay ??= d.day
         wonDay ??= d.day
-        break
+        // Tier 2+ with `fourthBranch`: go on after the chain end screen until the 4th branch has played enough nights (or the extra days run out).
+        const fourthNights = days.filter((x) => x.branchNets.length > 3).length
+        if (!(opts.fourthBranch === true && prestigeOf(run.state) >= 2 && d.day - chainDay < FOURTH_BRANCH_EXTRA_DAYS && fourthNights < FOURTH_BRANCH_NIGHTS)) break
       }
       wonDay ??= d.day
       if (opts.continueAfterWin !== true && !chain) break

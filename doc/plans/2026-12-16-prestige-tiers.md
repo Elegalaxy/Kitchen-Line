@@ -69,3 +69,27 @@ The baseline columns come from the same formatter run once with ranking up off (
 Targets: 20 of 20 seeds reach the chain end screen in every run: yes. A tier-1 run's median is 0 to +3 days against the same run number without prestige, max at most 35: yes (+0 in run 3, +1 in run 4, max 26). No new loss days: yes (0 in all runs). FP earned in a tier run at least the baseline run's: yes (45 to 57 against 37). The one-change fallback (rent 125 to 115) was not needed. The scripted player opened no 4th branch (br1 to br3 columns only; the chain end screen shows when the third branch and the goals are done), so the 4th-branch unlock is unmeasured. Rent at tier 1 costs about one chain day because the three branches pay rent plus 25% while the player also gives up the perks the rank-up price replaced.
 
 Hash check: every `--layout X --seed demo --days 5` output, `--journey --seeds 8` and `--meta --seeds 8` (with `--no-prestige` after the default flip) are byte-identical to the base before this work.
+
+## 4th branch for the scripted player (2026-12-17)
+
+Question: at tier 2 and up (branch limit 4, 4th opening fee $4,000) does the scripted player gain from a 4th branch? Before this, it opened none: the run stops at the chain end screen, 1 to 2 days after the 3rd branch, and the 4th costs the kitchen's value plus the fee.
+
+Policy (`--fourth-branch`, `PlayerOptions.fourthBranch`, opt-in, needs `--meta`): at prestige tier 2 and up, after the chain end screen the run goes on (at most 12 more days) and `branchPolicy` may open a 4th branch when the cash reserve is kept and its test day earns at least `BRANCH_MIN_EXPECTED` ($250); it stops once the 4th branch has played 5 nights. The chain goal stays 3 branches and `chainDay` is recorded on the day the end screen first shows, so it cannot move. Tier 0 and 1 runs are unchanged. Output: `formatMetaPrestige` prints a "4th branch" line per tier 2+ block.
+
+Measured: `npm run sim -- --journey --meta --runs 5 --seeds 20` (default flags) before and with `--fourth-branch`. Only run 5 has tier 2 seeds (14 of 20: 6 at tier 1, none at tier 3).
+
+| | Before | With `--fourth-branch` |
+| --- | --- | --- |
+| Run 5 chain end screen day, all seeds | 23 (max 26) | 23 (max 26) |
+| Run 5 tier 2 seeds, chain end screen day | 23 (max 26) | 23 (max 26) |
+| 20 of 20 seeds reach the chain end screen | yes | yes |
+| Loss days (run 5, flagship plus branch nets) | 0 | 0 |
+| FP earned, run 5 median: all / tier 2 | 54 / 57 | 52 / 55 |
+| 4th branch opened (tier 2 seeds) | 0 of 14 | 14 of 14, median day 27 (4 days after the chain end screen) |
+| 4th branch nightly net after rent | - | median $255.04, min $92.28 (473 nights) |
+| 4th branch rent (150%) | - | median $165.00 |
+| 4th branch opening cost (kitchen value + $4,000 fee) | - | median $5,713.00, payback 22.4 nights |
+
+Gold (tier 3): not measurable. `--runs` stops at 5 and Silver is bought after run 4 at the earliest (the first run earns about 38 FP, Gold needs 80 more after Silver), so no seed reaches tier 3 within 5 runs.
+
+Verdict: every 4th-branch night is positive after the 150% rent (min $92), but it pays back only after about 22 nights, longer than the 12-day window the policy plays, and the extra days cost 2 FP (the speed part loses a point a day, the earnings part gains less). So within a run the 4th branch is not worth opening for the scripted player; the policy stays OFF by default and the option only exists to measure it. GAME_DESIGN 8.2 notes this. Hash check: every `--layout X --seed demo --days 5` (15 layouts), `--journey --seeds 8` and `--meta --seeds 8 --no-prestige` are byte-identical to the base (cmp, 17 of 17).
