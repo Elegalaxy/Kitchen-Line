@@ -59,6 +59,7 @@
 // north side of the second pass: pantry (11,1) facing west, belt (10,1) west, blender (9,1) facing south into the pass (9,2). The
 // lemonade goes on the menu (drinks have their own cap of 2, not counted in the 6 dishes). A drink only sells with a dish
 // served from the SAME pass, so the pass 2 dishes are the ones that bring it. `drinks: false` or absent leaves everything as before.
+// Two-dish orders (2026-12-17): the offer is declined unless BOTH dishes can be made (`canCater` on each), and both dishes' slowed lines run at CATERING_INTERVAL.
 // Catering (2026-12-06, `catering: true`, GAME_DESIGN 6.5): at the restaurant tier, in the build phase after the menu is synced,
 // the player accepts a catering offer (`cateringOffer`) only when the dish's line can make surplus copies (`canCater`: the rice
 // bowl line is stove-bound and the pumpkin soup line is small, so those are declined; a paused pantry also declines), and the
@@ -192,7 +193,7 @@ export type DayLog = {
   /** Was there an offer the player declined (the dish's line cannot fill it, see `canCater`)? */
   cateringDeclined: boolean
   /** The accepted catering order's result that day, or null. */
-  catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number } | null
+  catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: string; qty: number; delivered: number } } | null
   /** What the player bought before the day. */
   bought: string[]
   /** Cents spent in this build phase at the restaurant tier (the tier fee itself is not counted). */
@@ -553,9 +554,10 @@ function followTrend(run: Run, built: Set<string>, shared: number, plain = false
   if (shared <= TREND_INTERVAL) return
   const trend = plain ? undefined : currentTrend(run.state, run.defs)
   const cateringDish = plain ? undefined : run.state.catering?.dish // an accepted order is supplied at CATERING_INTERVAL (undefined without one)
+  const cateringDish2 = plain ? undefined : run.state.catering?.second?.dish // the second line of a two-dish order too
   for (const line of SLOWED_LINES) {
     if (!built.has(line.project)) continue
-    const interval = cateringDish === line.dish ? CATERING_INTERVAL : trend === line.dish ? TREND_INTERVAL : shared
+    const interval = cateringDish === line.dish || cateringDish2 === line.dish ? CATERING_INTERVAL : trend === line.dish ? TREND_INTERVAL : shared
     for (const [x, y] of line.pantries) {
       const b = pantryAt(run.state, x, y)
       if (b !== undefined && b.interval !== interval) send(run, { type: 'configure', x, y, interval }, 'trend')
@@ -777,7 +779,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     pizzaPantries(run, built, forSoup)
     // Catering: accept an offer the dish line can fill (restaurant tier; the offer follows the menu, so this comes after syncMenu).
     const offer = useCatering ? cateringOffer(run.state, defs) : null
-    const cateringOffered = offer !== null && canCater(run, offer.dish)
+    // A two-dish order needs both lines able to fill it (GAME_DESIGN 6.5); either dish being a known weak line declines the offer.
+    const cateringOffered = offer !== null && canCater(run, offer.dish) && (offer.second === undefined || canCater(run, offer.second.dish))
     const cateringDeclined = offer !== null && !cateringOffered
     if (cateringOffered) send(run, { type: 'setCatering', accept: true }, 'catering')
     // With catering the day's boosted pantry intervals are set AFTER the chain policy below: a branch blueprint copies the pantry

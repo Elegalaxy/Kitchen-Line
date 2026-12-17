@@ -260,7 +260,10 @@ describe('catering (GAME_DESIGN 6.5)', () => {
       const r = runJourney(DEFS, seed, { maxDays: 30, catering: true })
       expect(r.failures).toEqual([])
       for (const d of r.days) {
-        if (d.catering !== null) expect(['riceBowl', 'pumpkinSoup']).not.toContain(d.catering.dish)
+        if (d.catering !== null) {
+          expect(['riceBowl', 'pumpkinSoup']).not.toContain(d.catering.dish)
+          if (d.catering.second !== undefined) expect(['riceBowl', 'pumpkinSoup']).not.toContain(d.catering.second.dish)
+        }
         if (d.cateringDeclined) {
           declined++
           expect(d.cateringOffered).toBe(false)

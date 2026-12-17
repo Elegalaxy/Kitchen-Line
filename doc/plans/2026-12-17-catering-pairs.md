@@ -1,6 +1,6 @@
 # Catering pairs (two-dish orders)
 
-Status: Steps 0 to 3 `done`, Steps 4 to 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
+Status: Steps 0 to 4 `done`, Step 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
 
 Goal: some catering days offer two dishes (for example 5 fries and 6 salad). Each line pays its own reference price per copy; a bonus is paid once when both lines are full; any short line at the deadline misses the whole order. Runs that never accept an order (every run without the scripted player's `--catering`) stay byte-identical.
 
@@ -36,7 +36,8 @@ Hash check: all layouts (`--layout X --seed demo --days 5`), `--journey --seeds 
 - Files: `ui/cateringView.ts` and test, `MenuPanel.tsx`, `OrdersStrip.tsx`, `DaySummary.tsx` if needed
 
 ### Step 4: Harness
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-17: `canCater` is checked for both dishes (a pair with rice bowl or pumpkin soup is declined), both dishes' slowed lines run at the fastest interval, journey lines report two-dish orders and per-day `catering=5/5+6/6:done`. Hash check after Steps 2 to 4: 15 layouts, journey and meta (8 seeds) byte-identical (17 files, `cmp`).
 - Files: `harness/player.ts` (`canCater` checks both dishes; declines rice bowl and pumpkin soup), tests
 
 ### Step 5: Measurement and final numbers
