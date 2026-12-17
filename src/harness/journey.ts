@@ -101,6 +101,12 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
   const allDays = results.flatMap((r) => r.days)
   const lossDays = allDays.filter((d) => d.profit < 0).length
   lines.push(`days with a loss: ${lossDays} of ${allDays.length}`)
+  // Customers lost per restaurant day (patience / no match / queue full); the same three counts the day summary reports.
+  const restaurantDays = allDays.filter((d) => d.tier === 'restaurant')
+  if (restaurantDays.length > 0) {
+    const perDay = (pick: (d: (typeof allDays)[number]) => number): string => (restaurantDays.reduce((sum, d) => sum + pick(d), 0) / restaurantDays.length).toFixed(1)
+    lines.push(`customers lost a restaurant day: ${perDay((d) => d.lostPatience)} patience, ${perDay((d) => d.lostNoMatch)} no match, ${perDay((d) => d.lostFull)} queue full (${restaurantDays.length} days)`)
+  }
   const pumpkinDays = allDays.flatMap((d) => (d.pumpkinServed === null ? [] : [d.pumpkinServed]))
   if (pumpkinDays.length > 0) {
     const seeds = results.filter((r) => r.days.some((d) => d.pumpkinServed !== null)).length
@@ -143,7 +149,7 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
     const sales = restaurant.reduce((sum, d) => sum + d.sales, 0)
     const sold = drinkDays.map((d) => d.addOnsSold)
     lines.push(
-      `drinks sold: ${drinkDays.length} days in ${seeds} of ${results.length} seeds, a day median ${median(sold)}, min ${Math.min(...sold)}, max ${Math.max(...sold)}; ` +
+      `add-ons sold (drinks, sides, desserts): ${drinkDays.length} days in ${seeds} of ${results.length} seeds, a day median ${median(sold)}, min ${Math.min(...sold)}, max ${Math.max(...sold)}; ` +
         `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${((revenue * 100) / sales).toFixed(1)}%)`,
     )
   }
