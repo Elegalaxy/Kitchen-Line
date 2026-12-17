@@ -243,4 +243,4 @@ export const CATERING_MISSED_WEIGHT = 3
 export const CATERING_PAIR_MODULUS = 2
 /** GAME_DESIGN 6.5: each line of a two-dish order is a hash pick from CATERING_PAIR_QTY_MIN to CATERING_PAIR_QTY_MAX copies. */
 export const CATERING_PAIR_QTY_MIN = 4
-export const CATERING_PAIR_QTY_MAX = 7
+export const CATERING_PAIR_QTY_MAX = 8

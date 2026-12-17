@@ -1,6 +1,6 @@
 # Catering pairs (two-dish orders)
 
-Status: Steps 0 to 4 `done`, Step 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
+Status: built (Steps 0 to 5 `done`, 2026-12-17); `--catering` stays opt-in (see Results). User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
 
 Goal: some catering days offer two dishes (for example 5 fries and 6 salad). Each line pays its own reference price per copy; a bonus is paid once when both lines are full; any short line at the deadline misses the whole order. Runs that never accept an order (every run without the scripted player's `--catering`) stay byte-identical.
 
@@ -41,9 +41,29 @@ Hash check: all layouts (`--layout X --seed demo --days 5`), `--journey --seeds 
 - Files: `harness/player.ts` (`canCater` checks both dishes; declines rice bowl and pumpkin soup), tests
 
 ### Step 5: Measurement and final numbers
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-17: measured under the simlock (20 journey seeds and 20 meta seeds, with and without `--catering`); one tuning round (pair quantities 4 to 7 raised to 4 to 8, doc first). Every journey target holds after the round; `--catering` stays opt-in (see Results).
 - Targets (policy numbers of 2026-12-07 as baseline: completion 91%, share 2.7%, chain end screen 28 / 31): completion >= 80%; catering share >= 2.7%; chain end screen not later (median and max); mean reputation drop <= 0.1. One tuning round (pair quantities). `--catering` stays opt-in unless every target holds.
 
 ## Results
 
-(filled in at Step 5)
+All with `npm run sim -- --journey --seeds 20` (scripted player, seeds journey-1..20, drinks on) unless noted. "No catering" is the default and byte-identical to before this feature (15 layouts, journey and meta 8 seeds compared with `cmp` after Steps 1, 2 to 4). "Single only" is the 2026-12-07 policy result of `doc/plans/2026-12-06-catering.md` (no pairs).
+
+| Measure | No catering | Single only (2026-12-07) | Pairs, round 0 (4 to 7) | Pairs, final (4 to 8) | Target |
+| --- | --- | --- | --- | --- | --- |
+| Accepted-order completion | - | 91% (107 of 118) | 83% (86 of 104) | 84% (87 of 103) | >= 80% |
+| Two-dish order completion | - | - | 80% (39 of 49) | 82% (40 of 49) | - |
+| Offers declined (rice bowl or pumpkin soup involved) | - | 34 | 48 | 47 | report |
+| Catering money, share of restaurant sales | - | 2.7% | 2.6% ($7,943 of $301,694) | 2.7% ($8,234 of $301,047) | >= 2.7% |
+| Days with a loss | 0 of 566 | 0 of 560 | 0 of 560 | 0 of 559 | none |
+| Restaurant end screen (median / max day) | 17 / 18 | 16 / 17 | 16 / 17 | 16 / 17 | not later |
+| Chain end screen (median / max day) | 28 / 31 | 28 / 31 | 28 / 30 | 28 / 30 | not later |
+| Mean reputation, restaurant days | 4.137 | 4.14 | 4.14 | 4.14 | drop <= 0.1 |
+| Waste spoiled in service a day (mean) | 68.8 | 69.4 | 70.0 | 69.0 | report |
+| Seeds reaching the chain end screen | 20/20 | 20/20 | 20/20 | 20/20 | all |
+
+`--meta --seeds 20`, final pairs against no catering: run 1 chain end screen median 28 / max 30 (28 / 31); run 2 chain median 21 / max 29 (22 / 24); completion 84% and 91%; share 2.7% and 2.5%; 20/20 seeds reach the chain end screen in both runs; no loss days. The run 2 maximum is later because one seed ranks up to prestige tier 1 (FP 50 against 40) and finishes on day 29; without that seed the run 2 maximum is 25.
+
+Tuning round (one): pair quantities 4 to 7 gave a share of 2.6% (target 2.7%) with 83% completion; raising the top to 8 (a line averages 6 copies instead of 5.5) gave 2.7% and 84% completion. Nothing else changed.
+
+Verdict: every journey target holds (completion 84%, share 2.7%, chain end screen 28 / 30 which is not later than 28 / 31, reputation unchanged, no loss days). The meta run 2 maximum is the only measure that is later (one rank-up seed), so `--catering` stays opt-in: switching it on by default would also change every default journey and meta result other work compares against. If the user wants it on, it is one line in `args.ts` (`let catering = true`).
