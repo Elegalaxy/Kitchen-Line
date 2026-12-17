@@ -196,3 +196,23 @@ describe('prestige in the meta (optional)', () => {
     }
   })
 })
+
+describe('play tier in the meta (optional)', () => {
+  it('round-trips a play tier; an older meta without it still loads', () => {
+    const m = sample()
+    expect('playTier' in m).toBe(false)
+    expect(loadMeta(serializeMeta(m, 'x'))).toEqual({ ok: true, meta: m })
+    const low: MetaState = { ...m, prestige: 3, playTier: 1 }
+    expect(loadMeta(serializeMeta(low, 'x'))).toEqual({ ok: true, meta: low })
+    const zero: MetaState = { ...m, prestige: 3, playTier: 0 }
+    expect(loadMeta(serializeMeta(zero, 'x'))).toEqual({ ok: true, meta: zero })
+  })
+
+  it('rejects a bad play tier with a reason', () => {
+    for (const bad of [-1, 9, 1.5, 'a', null]) {
+      const r = loadMeta(env({ ...sample(), prestige: 3, playTier: bad }))
+      expect(r.ok, String(bad)).toBe(false)
+      if (!r.ok) expect(r.reason).toContain('meta.playTier')
+    }
+  })
+})

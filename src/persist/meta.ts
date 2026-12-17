@@ -101,6 +101,7 @@ function validateMeta(v: unknown): MetaState {
   // The house rules chosen for the next run (ids, shape only; the sim applies at most two owned ones).
   if (m.activeRules !== undefined) arr(m.activeRules, 'meta.activeRules', MAX_ACTIVE_RULES).forEach((x, i) => str(x, `meta.activeRules[${i}]`))
   if (m.prestige !== undefined) int(m.prestige, 'meta.prestige', 0, MAX_PRESTIGE)
+  if (m.playTier !== undefined) int(m.playTier, 'meta.playTier', 0, MAX_PRESTIGE)
   return m as unknown as MetaState
 }
 
