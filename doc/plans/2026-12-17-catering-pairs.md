@@ -1,0 +1,45 @@
+# Catering pairs (two-dish orders)
+
+Status: Steps 0 to 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
+
+Goal: some catering days offer two dishes (for example 5 fries and 6 salad). Each line pays its own reference price per copy; a bonus is paid once when both lines are full; any short line at the deadline misses the whole order. Runs that never accept an order (every run without the scripted player's `--catering`) stay byte-identical.
+
+Rules: one commit per step after `npm run typecheck`, `npm run lint`, `npx vitest run --exclude src/harness/perf.test.ts` (perf test alone after sim steps); before each commit `git fetch origin main`, rebase onto `origin/main`, push `HEAD:main`. Never force-push. No save version bump; new fields are optional and validated only when present. Allowed status values: `todo`, `done`, `verified`, `failed`, `blocked`.
+
+Hash check: all layouts (`--layout X --seed demo --days 5`), `--journey --seeds 8`, `--meta --seeds 8` saved before Step 1 and compared with `cmp` after every step (no `--catering`, so identical).
+
+## Design
+
+- `cateringOffer` returns `second?: { dish, qty, pay }` on a pair day: `hashText(seed|cateringPair|day) % CATERING_PAIR_MODULUS === 0` and at least 2 candidates. Second dish = `(i + 1 + hash(seed|cateringDish2|day) % (n - 1)) % n`. Line amounts `CATERING_PAIR_QTY_MIN` 4 to `CATERING_PAIR_QTY_MAX` 7 (hashes `cateringQty`, `cateringQty2`). Bonus = sum of both lines' `round(qty x ref x CATERING_BONUS_PERCENT / 100)`.
+- State: `CateringOrder.second?: { dish, qty, delivered, pay }`; `DayStats.catering.second?: { dish, qty, delivered }`. Events carry the line's dish. Filling order per tick: line 1, then line 2. Done only when both lines are full; the bonus is paid once.
+- `nextCateringDay(state)` (pure): the first day after the state's day that is a catering day after the upgrade day; shown as a read-only Menu tab line.
+
+## Steps
+
+### Step 0: Docs and plan
+- Status: `done`
+- Progress: 2026-12-17: GAME_DESIGN 6.5, 9 and the changelog; this plan.
+
+### Step 1: Sim and save
+- Status: `todo`
+- Files: `sim/catering.ts` and test, `constants.ts`, `types.ts`, `persist/save.ts` and test
+
+### Step 2: Summary
+- Status: `todo`
+- Files: `sim/summary.ts`, test
+
+### Step 3: UI
+- Status: `todo`
+- Files: `ui/cateringView.ts` and test, `MenuPanel.tsx`, `OrdersStrip.tsx`, `DaySummary.tsx` if needed
+
+### Step 4: Harness
+- Status: `todo`
+- Files: `harness/player.ts` (`canCater` checks both dishes; declines rice bowl and pumpkin soup), tests
+
+### Step 5: Measurement and final numbers
+- Status: `todo`
+- Targets (policy numbers of 2026-12-07 as baseline: completion 91%, share 2.7%, chain end screen 28 / 31): completion >= 80%; catering share >= 2.7%; chain end screen not later (median and max); mean reputation drop <= 0.1. One tuning round (pair quantities). `--catering` stays opt-in unless every target holds.
+
+## Results
+
+(filled in at Step 5)
