@@ -215,16 +215,16 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 **[provisional]**, user decision 2026-12-16 (no **[confirmed]** rule changes: "Franchise prestige: sell the chain and restart" stays). Numbers live in `content/prestige.ts`; plan: [plans/2026-12-16-prestige-tiers.md](plans/2026-12-16-prestige-tiers.md). Perks cost 114 FP in total and a run earns about 38, so the points ran out of things to buy; tiers are the sink.
 
-| Tier | Name | Cost (FP) | Branch rent | FP earned | House-rule slots | Branch limit |
-| --- | --- | --- | --- | --- | --- | --- |
-| 0 | none | 0 | 100% | 100% | 2 (`RULE_SLOTS`) | 3 (`BRANCH_MAX`) |
-| 1 | Bronze | 40 | 125% | 125% | 3 | 3 |
-| 2 | Silver | 60 | 150% | 150% | 3 | 4 (4th opening fee $4,000) |
-| 3 | Gold | 80 | 175% | 175% | 3 | 4 |
+| Tier | Name | Cost (FP) | Branch rent | FP earned | Patience | House-rule slots | Branch limit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | none | 0 | 100% | 100% | 100% | 2 (`RULE_SLOTS`) | 3 (`BRANCH_MAX`) |
+| 1 | Bronze | 40 | 125% | 125% | 100% | 3 | 3 |
+| 2 | Silver | 60 | 150% | 150% | 100% | 3 | 4 (4th opening fee $4,000) |
+| 3 | Gold | 80 | 175% | 175% | 80% (-20%) | 3 | 4 |
 
 - **Rank up.** In the Franchise modal between runs (after a confirm step) the player can buy the next tier with FP. It is refused when the top tier is reached, when the points are short, or when the current tier has no franchised run yet (a chain must be finished at your current tier first; tier 0 counts any franchised run). Tiers include the lower ones' effects. Stored as `MetaState.prestige` (absent = 0); a run copies it into `GameState.prestige` (only above 0).
 - **No step down.** There is no way to play below your tier: once ranked up, every later run is at that tier (that is the challenge).
-- **Challenge.** Branch rent only: `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
+- **Challenge.** Branch rent: `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Gold also has impatient regulars (user decision 2026-12-17, provisional):** every regular customer's patience is `PrestigeTierDef.patienceDelta` = -20% (`scalePercent` after the draw, so no random draw is added or moved; it adds to the restaurant upgrade Music, +25% - 20% = +5%). Food critics keep their own patience (`CRITIC_PATIENCE`, Press pass). It applies at every tier of the run (stall, restaurant, branch test days) and is shown next to the rent in the Franchise modal, the end screen and the top bar badge tooltip. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
 - A run at tier 0 has no `prestige` field and is exactly the old game (same `stateHash`). Old saves and meta files load; older builds cannot read files with the new fields.
 - Measured with the scripted player (2026-12-16, 20 seeds, 5 runs per seed, plan section Results): a tier 1 run finishes the chain 0 to +1 day later than the same run number without prestige (median 22 to 23, max 26), a tier 2 run +1, no loss days, and a tier run earns 45 to 57 FP against 37. The harness player ranks up first when it can afford it and never saves points for a tier (Bronze after run 2 or 3, Silver after run 4); it opens no 4th branch before the chain end screen.
 
@@ -316,6 +316,8 @@ Resolved on 2026-11-19 (confirmed by the user; details in [plans/2026-11-19-firs
 No open questions remain for the first playable.
 
 ## 14. Changelog
+
+- 2026-12-17: Gold challenge (8.2; user decision, provisional number, no **[confirmed]** rule). Gold regulars have 20% less patience (`patienceDelta` -20), on top of 175% rent. Reverses the 2026-12-16 "challenge is branch rent only". Plan: doc/plans/2026-12-17-gold-challenge.md.
 
 - 2026-12-16: Prestige tiers (8.1, 8.2; user decision, provisional numbers, no **[confirmed]** rule). Three tiers bought with FP (40 / 60 / 80): branch rent +25% / +50% / +75%, FP earned +25% / +50% / +75% (a 5th part, max 49 to 85), a 3rd house-rule slot from tier 1 and a 4th branch from tier 2 (the chain goal stays 3 branches). Tier 0 runs are byte-identical. Plan: doc/plans/2026-12-16-prestige-tiers.md.
 
