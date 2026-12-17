@@ -4,7 +4,8 @@
 //   rentPercentOf / scaledRent   branch rent percent and the rent in cents, rounded (100% at tier 0)
 //   branchMaxOf / ruleSlotsOf    the limits at the tier (BRANCH_MAX and RULE_SLOTS at tier 0)
 //   patienceDeltaOf        percent change of regular customers' patience at the tier (0 without one; Gold -20)
-//   rankUp                 buy the next tier with franchise points, between runs; no step down
+//   playTierOf / choosePlayTier   the tier the next run is played at (0 to the tier reached; absent = the tier reached)
+//   rankUp                 buy the next tier with franchise points, between runs; the tier reached never goes down (a run can be played below it)
 // Tier 0 changes nothing: every function returns the base game's value.
 
 import { BRANCH_MAX, RULE_SLOTS } from './constants.ts'
@@ -47,10 +48,28 @@ export function patienceDeltaOf(source: { prestige?: number }, defs: Defs): numb
   return tierDef(defs, prestigeOf(source))?.patienceDelta ?? 0
 }
 
+/** The tier the meta's next run is played at: `meta.playTier`, at most the tier reached (absent = the tier reached). */
+export function playTierOf(meta: MetaState): number {
+  const reached = prestigeOf(meta)
+  return Math.min(meta.playTier ?? reached, reached)
+}
+
+/**
+ * Choose the tier the next run is played at (GAME_DESIGN 8.2, Play tier). Refused: "tier not reached" above the tier
+ * reached or below 0 or not a whole number. Choosing the tier reached clears the field (absent = the tier reached).
+ */
+export function choosePlayTier(meta: MetaState, tier: number): FranchiseResult {
+  if (!Number.isInteger(tier) || tier < 0 || tier > prestigeOf(meta)) return { ok: false, reason: 'tier not reached' }
+  const next = { ...meta }
+  if (tier === prestigeOf(meta)) delete next.playTier
+  else next.playTier = tier
+  return { ok: true, meta: next }
+}
+
 /**
  * Buy the next tier with franchise points. Refused: "top tier reached" (no next tier), "needs N points", and
  * "finish a chain at tier N first" when no franchised run in the history was played at the current tier or above
- * (tier 0 counts any franchised run). The tier never goes down.
+ * (tier 0 counts any franchised run). The tier never goes down, and ranking up clears the play tier choice (the new tier is the default).
  */
 export function rankUp(meta: MetaState, defs: Defs): FranchiseResult {
   const current = prestigeOf(meta)
@@ -58,5 +77,7 @@ export function rankUp(meta: MetaState, defs: Defs): FranchiseResult {
   if (next === undefined) return { ok: false, reason: 'top tier reached' }
   if (meta.points < next.cost) return { ok: false, reason: `needs ${next.cost} points` }
   if (!meta.history.some((h) => prestigeOf(h) >= current)) return { ok: false, reason: `finish a chain at tier ${current} first` }
-  return { ok: true, meta: { ...meta, points: meta.points - next.cost, prestige: next.tier } }
+  const ranked: MetaState = { ...meta, points: meta.points - next.cost, prestige: next.tier }
+  delete ranked.playTier
+  return { ok: true, meta: ranked }
 }

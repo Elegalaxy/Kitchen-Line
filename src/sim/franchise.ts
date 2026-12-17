@@ -33,7 +33,7 @@ import { reputationOf } from './customers.ts'
 import { createGame } from './game.ts'
 import { footprint } from './grid.ts'
 import { priceProblem } from './menu.ts'
-import { prestigeOf, ruleSlotsOf, tierDef } from './prestige.ts'
+import { playTierOf, prestigeOf, ruleSlotsOf, tierDef } from './prestige.ts'
 import { isRulePerk } from './rules.ts'
 import type { Blueprint, Defs, DishId, GameState, LibraryEntry, MetaState, PerkDef } from './types.ts'
 
@@ -101,7 +101,7 @@ export function chooseKit(meta: MetaState, slot: number | null | undefined): Fra
 export function activeRulesOf(meta: MetaState, defs: Defs): string[] {
   const owned = (defs.perks ?? []).filter((p) => isRulePerk(p) && (meta.perks[p.id] ?? 0) > 0).map((p) => p.id)
   const wanted = meta.activeRules ?? owned
-  return wanted.filter((id, i) => owned.includes(id) && wanted.indexOf(id) === i).slice(0, ruleSlotsOf(meta, defs))
+  return wanted.filter((id, i) => owned.includes(id) && wanted.indexOf(id) === i).slice(0, ruleSlotsOf({ prestige: playTierOf(meta) }, defs))
 }
 
 /** Choose the rules of the next run: owned rule perk ids (at most the tier's rule slots), undefined for the default. */
@@ -111,7 +111,7 @@ export function chooseRules(meta: MetaState, defs: Defs, ids: string[] | undefin
     delete next.activeRules
     return { ok: true, meta: next }
   }
-  const slots = ruleSlotsOf(meta, defs)
+  const slots = ruleSlotsOf({ prestige: playTierOf(meta) }, defs)
   if (ids.length > slots) return { ok: false, reason: `only ${slots} rules can be on` }
   for (let i = 0; i < ids.length; i += 1) {
     const perk = perkOf(defs, ids[i])
@@ -367,7 +367,7 @@ export function applyFranchiseStart(state: GameState, defs: Defs, meta: MetaStat
   if (rules.length > 0) {
     state.rules = Object.fromEntries(rules.map((id) => [id, Math.min(meta.perks[id] ?? 0, perkOf(defs, id)?.costs.length ?? 0)]))
   }
-  if (prestigeOf(meta) > 0) state.prestige = prestigeOf(meta)
+  if (playTierOf(meta) > 0) state.prestige = playTierOf(meta)
   state.events = []
 }
 

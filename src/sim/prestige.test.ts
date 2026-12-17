@@ -3,7 +3,7 @@
 // meta without a tier gives the same run as before (same stateHash).
 
 import { describe, expect, it } from 'vitest'
-import { branchMaxOf, patienceDeltaOf, ruleSlotsOf, prestigeOf, rankUp, rentPercentOf, scaledRent, tierDef } from './prestige.ts'
+import { branchMaxOf, choosePlayTier, patienceDeltaOf, playTierOf, ruleSlotsOf, prestigeOf, rankUp, rentPercentOf, scaledRent, tierDef } from './prestige.ts'
 import { chainReady, DEFS as BASE, must } from './chainKit.ts'
 import { applyCommand } from './commands.ts'
 import { BRANCH_MAX, RULE_SLOTS } from './constants.ts'
@@ -184,5 +184,92 @@ describe('createRun', () => {
     const ranked = createRun(DEFS, 'kitchen-line', meta({ runsCompleted: 1, prestige: 1 }))
     expect(ranked.prestige).toBe(1)
     expect(stateHash(ranked)).not.toBe(stateHash(plain))
+  })
+})
+
+describe('play tier (GAME_DESIGN 8.2, Play tier)', () => {
+  const owned = { coldRoom: 1, nightShelf: 1, supplier: 1 }
+  const reached3 = (over: Partial<MetaState> = {}): MetaState =>
+    meta({ prestige: 3, runsCompleted: 3, perks: owned, history: [run(1), run(2, 1), run(3, 3)], ...over })
+
+  it('is the tier reached unless chosen lower; a stored value above it is clamped', () => {
+    expect(playTierOf(meta())).toBe(0)
+    expect(playTierOf(reached3())).toBe(3)
+    expect(playTierOf(reached3({ playTier: 1 }))).toBe(1)
+    expect(playTierOf(reached3({ playTier: 0 }))).toBe(0)
+    expect(playTierOf(reached3({ prestige: 1, playTier: 3 }))).toBe(1)
+  })
+
+  it('choosePlayTier refuses a tier not reached; choosing the tier reached clears the field', () => {
+    expect(choosePlayTier(reached3(), 4)).toEqual({ ok: false, reason: 'tier not reached' })
+    expect(choosePlayTier(reached3(), -1)).toEqual({ ok: false, reason: 'tier not reached' })
+    expect(choosePlayTier(reached3(), 1.5)).toEqual({ ok: false, reason: 'tier not reached' })
+    const low = choosePlayTier(reached3(), 1)
+    if (!low.ok) throw new Error(low.reason)
+    expect(low.meta.playTier).toBe(1)
+    const top = choosePlayTier(low.meta, 3)
+    if (!top.ok) throw new Error(top.reason)
+    expect('playTier' in top.meta).toBe(false)
+    expect(choosePlayTier(meta(), 0).ok).toBe(true)
+  })
+
+  it('ranking up clears the choice (the new tier is the default)', () => {
+    const m = reached3({ prestige: 1, playTier: 0, points: 99, history: [run(1), run(2, 1)] })
+    const r = rankUp(m, DEFS)
+    if (!r.ok) throw new Error(r.reason)
+    expect(r.meta.prestige).toBe(2)
+    expect('playTier' in r.meta).toBe(false)
+    expect(playTierOf(r.meta)).toBe(2)
+  })
+
+  it('a run is played at the chosen tier: lower rent, no tier field at 0, the Gold patience change only at Gold', () => {
+    const at = (playTier?: number) => createRun(DEFS, 'kitchen-line', reached3(playTier === undefined ? {} : { playTier }))
+    expect(at().prestige).toBe(3)
+    expect(at(1).prestige).toBe(1)
+    expect(scaledRent(at(1), DEFS, 1000)).toBe(1250)
+    expect(scaledRent(at(), DEFS, 1000)).toBe(1750)
+    expect(patienceDeltaOf(at(1), DEFS)).toBe(0)
+    expect(patienceDeltaOf(at(), DEFS)).toBe(-20)
+    const plain = at(0)
+    expect('prestige' in plain).toBe(false)
+    expect(branchMaxOf(plain, DEFS)).toBe(BRANCH_MAX)
+    const base = createRun(DEFS, 'kitchen-line', meta({ runsCompleted: 3, perks: owned }))
+    expect(plain.rules).toEqual(base.rules)
+  })
+
+  it('the rule slots follow the played tier: 2 at tier 0, 3 from Bronze', () => {
+    const m0 = reached3({ playTier: 0 })
+    expect(activeRulesOf(m0, DEFS)).toEqual(['coldRoom', 'nightShelf'])
+    expect(chooseRules(m0, DEFS, ['coldRoom', 'nightShelf', 'supplier'])).toEqual({ ok: false, reason: 'only 2 rules can be on' })
+    expect(Object.keys(createRun(DEFS, 'kitchen-line', m0).rules ?? {})).toHaveLength(2)
+    const m1 = reached3({ playTier: 1 })
+    expect(activeRulesOf(m1, DEFS)).toHaveLength(3)
+    expect(chooseRules(m1, DEFS, ['coldRoom', 'nightShelf', 'supplier']).ok).toBe(true)
+  })
+
+  it('a run below the reached tier does not satisfy rankUp; a run at it does', () => {
+    const m = meta({ prestige: 2, points: 99, runsCompleted: 2, history: [run(1), run(2, 1)] })
+    expect(rankUp(m, DEFS)).toEqual({ ok: false, reason: 'finish a chain at tier 2 first' })
+    expect(rankUp({ ...m, history: [...m.history, run(3, 0)] }, DEFS)).toEqual({ ok: false, reason: 'finish a chain at tier 2 first' })
+    expect(rankUp({ ...m, history: [...m.history, run(3, 2)] }, DEFS).ok).toBe(true)
+  })
+
+  it('a below-tier run earns a smaller franchise points bonus and is booked at the played tier', () => {
+    const fin = (prestige: number): GameState => {
+      const s = createGame(DEFS, 'kitchen-line')
+      s.chainWon = true
+      s.phase = 'build'
+      s.totals = { served: 0, profit: 5_000_000, days: 30 }
+      if (prestige > 0) s.prestige = prestige
+      return s
+    }
+    const high = franchisePoints(fin(3), DEFS).total
+    const low = franchisePoints(fin(1), DEFS).total
+    expect(low).toBeLessThan(high)
+    const booked = recordFranchise(reached3({ playTier: 1 }), fin(1), DEFS)
+    if (!booked.ok) throw new Error(booked.reason)
+    expect(booked.meta.history[booked.meta.history.length - 1].prestige).toBe(1)
+    expect(booked.meta.prestige).toBe(3)
+    expect(booked.meta.history.some((h, i) => i >= 3 && (h.prestige ?? 0) >= 3)).toBe(false)
   })
 })

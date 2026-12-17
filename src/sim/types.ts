@@ -499,6 +499,8 @@ export type MetaState = {
   activeRules?: string[]
   /** Prestige tier reached (GAME_DESIGN 8.2); absent = 0. Never goes down. */
   prestige?: number
+  /** The tier the next run is played at, 0 to the tier reached (GAME_DESIGN 8.2, Play tier). Absent = the tier reached. */
+  playTier?: number
 }
 
 /** What a goal reports: `current` and `target` are in the goal's unit (count, cents or stars). */
