@@ -12,6 +12,7 @@ export default function PrestigeConfirm({
   unlocks,
   challengeText,
   bonusText,
+  patienceText,
   onCancel,
   onConfirm,
 }: {
@@ -20,6 +21,8 @@ export default function PrestigeConfirm({
   unlocks: string[]
   challengeText: string
   bonusText: string
+  /** The next tier's change to regular customers' patience ("▼ -20%"), or null. */
+  patienceText: string | null
   onCancel: () => void
   onConfirm: () => void
 }) {
@@ -75,6 +78,12 @@ export default function PrestigeConfirm({
             <dt>Challenge</dt>
             <dd className="num">{challengeText}</dd>
           </div>
+          {patienceText !== null && (
+            <div className="kv-row">
+              <dt>Customer patience</dt>
+              <dd className="num stat-bad">{patienceText}</dd>
+            </div>
+          )}
           <div className="kv-row">
             <dt>Bonus</dt>
             <dd className="num">{bonusText}</dd>

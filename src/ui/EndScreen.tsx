@@ -9,11 +9,11 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { reputationOf } from '../sim/customers.ts'
 import { profitOf } from '../sim/economy.ts'
-import { branchMaxOf, prestigeOf, tierDef } from '../sim/prestige.ts'
+import { branchMaxOf, patienceDeltaOf, prestigeOf, tierDef } from '../sim/prestige.ts'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import Money from './Money.tsx'
 import { starsFloor } from './goalsView.ts'
-import { franchiseView } from './franchiseView.ts'
+import { franchiseView, patienceText } from './franchiseView.ts'
 import { handleModalKeys } from './modalKeys.ts'
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
@@ -70,6 +70,9 @@ export default function EndScreen({
           <dl className="sum-kv">
             <Row k="Branches" v={`${state.branches?.length ?? 0} / ${branchMaxOf(state, defs)}`} />
             {prestigeOf(state) > 0 && <Row k="Prestige" v={`Tier ${prestigeOf(state)} · ${tierDef(defs, prestigeOf(state))?.name ?? ''}`} />}
+            {patienceText(patienceDeltaOf(state, defs)) !== null && (
+              <Row k="Customer patience" v={<span className="stat-bad">{patienceText(patienceDeltaOf(state, defs))}</span>} />
+            )}
             <Row k="Chain profit" v={<Money cents={state.chainProfit ?? 0} />} />
             <Row k="Days played" v={state.totals.days} />
             <Row k="Total profit" v={<Money cents={state.totals.profit} />} />

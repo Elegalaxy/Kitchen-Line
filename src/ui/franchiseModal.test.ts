@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFS } from '../content/index.ts'
 import { emptyMeta } from '../sim/franchise.ts'
 import EndScreen from './EndScreen.tsx'
+import PrestigeConfirm from './PrestigeConfirm.tsx'
 import FranchiseConfirm from './FranchiseConfirm.tsx'
 import FranchiseModal from './FranchiseModal.tsx'
 import { applyCheat, newGameState } from './store.ts'
@@ -65,6 +66,21 @@ describe('franchise markup', () => {
     expect(html).toContain('Franchise out…')
     expect(html).toContain('Keep playing')
     expect(html.indexOf('Keep playing')).toBeLessThan(html.indexOf('Franchise out…'))
+  })
+
+  it('the Gold chain end screen shows the patience change with an arrow and a sign; Silver does not', () => {
+    const gold = renderToStaticMarkup(createElement(EndScreen, { state: { ...won, prestige: 3 }, defs: DEFS, meta: emptyMeta(), onKeepPlaying: noop, onFranchise: noop }))
+    expect(gold).toContain('Customer patience')
+    expect(gold).toContain('▼ -20%')
+    const silver = renderToStaticMarkup(createElement(EndScreen, { state: { ...won, prestige: 2 }, defs: DEFS, meta: emptyMeta(), onKeepPlaying: noop, onFranchise: noop }))
+    expect(silver).not.toContain('Customer patience')
+  })
+
+  it('the rank-up confirm lists Gold customer patience as a key-value row', () => {
+    const props = { tierText: 'Tier 3 · Gold', costText: '80 points', unlocks: [], challengeText: 'Branch rent +75%', bonusText: 'Franchise points +75%', onCancel: noop, onConfirm: noop }
+    const gold = renderToStaticMarkup(createElement(PrestigeConfirm, { ...props, patienceText: '▼ -20%' }))
+    expect(gold).toContain('<dt>Customer patience</dt><dd class="num stat-bad">▼ -20%</dd>')
+    expect(renderToStaticMarkup(createElement(PrestigeConfirm, { ...props, patienceText: null }))).not.toContain('Customer patience')
   })
 
   it('the restaurant end screen is unchanged: no franchise preview', () => {

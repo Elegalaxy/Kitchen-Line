@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFS } from '../content/index.ts'
 import { emptyMeta, franchisePoints } from '../sim/franchise.ts'
 import type { MetaState } from '../sim/types.ts'
-import { franchiseView, kitLabel, prestigeBadge, prestigeView, STALE_KIT_WARNING } from './franchiseView.ts'
+import { franchiseView, kitLabel, patienceText, prestigeBadge, prestigeView, STALE_KIT_WARNING } from './franchiseView.ts'
 import { applyCheat, newGameState } from './store.ts'
 
 const won = applyCheat(DEFS, newGameState(DEFS, 'friesSaladLine'), 'chainwon')
@@ -173,11 +173,19 @@ describe('franchiseView prestige', () => {
       costText: '40 points',
       challengeText: 'Branch rent +25%',
       bonusText: 'Franchise points +25%',
+      patienceText: null,
       canRank: true,
       reason: null,
     })
     expect(v.unlocks).toEqual(['3rd house-rule slot'])
     expect(prestigeView({ ...base, prestige: 1 }, DEFS).unlocks).toEqual(['4th branch (opening fee $4,000.00)'])
+  })
+
+  it('the Gold row shows the patience change with an arrow and a sign; other tiers show none', () => {
+    expect(prestigeView({ ...base, prestige: 2 }, DEFS).patienceText).toBe('▼ -20%')
+    expect(prestigeView({ ...base, prestige: 1 }, DEFS).patienceText).toBeNull()
+    expect(patienceText(0)).toBeNull()
+    expect(patienceText(10)).toBe('▲ +10%')
   })
 
   it('explains why Rank up is disabled', () => {
@@ -221,5 +229,7 @@ describe('franchiseView prestige', () => {
     expect(b?.text).toBe('★ Silver')
     expect(b?.tooltip).toContain('Branch rent +50%')
     expect(b?.tooltip).toContain('Up to 4 branches')
+    expect(b?.tooltip).not.toContain('patience')
+    expect(prestigeBadge({ ...won, prestige: 3 }, DEFS)?.tooltip).toContain('Customer patience -20%')
   })
 })

@@ -86,11 +86,18 @@ export type PrestigeView = {
   challengeText: string
   /** "Franchise points +50%" or "–". */
   bonusText: string
+  /** "▼ -20%" when the next tier changes regular customers' patience (Gold), else null. The label "Customer patience" is in the row. */
+  patienceText: string | null
   /** Name of the next tier, or null at the top. */
   nextName: string | null
   canRank: boolean
   /** Why Rank up is disabled (null when it is enabled). */
   reason: string | null
+}
+
+/** "▼ -20%" for a patience change below 0, "▲ +10%" above it, null for none (sign and arrow, never colour only). */
+export function patienceText(delta: number): string | null {
+  return delta === 0 ? null : `${delta < 0 ? '▼' : '▲'} ${delta < 0 ? '-' : '+'}${Math.abs(delta)}%`
 }
 
 const ordinal = (n: number): string => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`)
@@ -103,6 +110,7 @@ export function prestigeBadge(state: GameState, defs: Defs): { text: string; too
     `Prestige ${tier.name} (tier ${tier.tier})`,
     `Branch rent +${tier.rentPercent - 100}%`,
     `Franchise points +${tier.pointsPercent - 100}%`,
+    ...((tier.patienceDelta ?? 0) === 0 ? [] : [`Customer patience ${tier.patienceDelta}%`]),
     `${tier.ruleSlots} house-rule slots`,
     `Up to ${tier.branchMax} branches`,
   ].join('. ')
@@ -116,7 +124,7 @@ export function prestigeView(meta: MetaState, defs: Defs): PrestigeView {
   const next = tierDef(defs, current + 1)
   const currentText = cur === undefined ? `Tier ${current}` : `Tier ${cur.tier} · ${cur.name}`
   if (next === undefined) {
-    return { currentText, nextText: 'Top tier reached', costText: '–', unlocks: [], challengeText: '–', bonusText: '–', nextName: null, canRank: false, reason: 'Top tier reached' }
+    return { currentText, nextText: 'Top tier reached', costText: '–', unlocks: [], challengeText: '–', bonusText: '–', patienceText: null, nextName: null, canRank: false, reason: 'Top tier reached' }
   }
   const slots = ruleSlotsOf(meta, defs)
   const unlocks: string[] = []
@@ -138,6 +146,7 @@ export function prestigeView(meta: MetaState, defs: Defs): PrestigeView {
     unlocks,
     challengeText: `Branch rent +${next.rentPercent - 100}%`,
     bonusText: `Franchise points +${next.pointsPercent - 100}%`,
+    patienceText: patienceText(next.patienceDelta ?? 0),
     nextName: next.name,
     canRank: out.ok,
     reason,

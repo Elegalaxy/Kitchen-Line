@@ -257,6 +257,12 @@ export default function FranchiseModal({
                   <dt>Challenge</dt>
                   <dd className="num">{view.prestige.challengeText}</dd>
                 </div>
+                {view.prestige.patienceText !== null && (
+                  <div className="kv-row">
+                    <dt>Customer patience</dt>
+                    <dd className="num stat-bad">{view.prestige.patienceText}</dd>
+                  </div>
+                )}
                 <div className="kv-row">
                   <dt>Bonus</dt>
                   <dd className="num">{view.prestige.bonusText}</dd>
@@ -376,6 +382,7 @@ export default function FranchiseModal({
           unlocks={view.prestige.unlocks}
           challengeText={view.prestige.challengeText}
           bonusText={view.prestige.bonusText}
+          patienceText={view.prestige.patienceText}
           onCancel={() => setRankConfirming(false)}
           onConfirm={() => {
             setRankUp(true)
