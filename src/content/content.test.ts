@@ -283,8 +283,8 @@ describe('dessert pack', () => {
   })
 
   it('ice cream and sundae are restaurant dessert add-ons with the planned prices', () => {
-    expect(DEFS.dishes.iceCream).toMatchObject({ refPrice: 150, unlockCost: 6000, addOn: true, dessert: true, requiresTier: 'restaurant', startsUnlocked: false })
-    expect(DEFS.dishes.sundae).toMatchObject({ refPrice: 250, unlockCost: 9000, addOn: true, dessert: true, requiresTier: 'restaurant', startsUnlocked: false })
+    expect(DEFS.dishes.iceCream).toMatchObject({ refPrice: 200, unlockCost: 6000, addOn: true, dessert: true, requiresTier: 'restaurant', startsUnlocked: false })
+    expect(DEFS.dishes.sundae).toMatchObject({ refPrice: 350, unlockCost: 9000, addOn: true, dessert: true, requiresTier: 'restaurant', startsUnlocked: false })
     expect(DEFS.dishes.iceCream.side).toBeUndefined()
     expect(Object.values(DEFS.dishes).filter((d) => d.dessert === true).map((d) => d.id)).toEqual(['iceCream', 'sundae'])
   })

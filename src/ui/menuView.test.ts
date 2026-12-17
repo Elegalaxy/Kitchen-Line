@@ -151,8 +151,8 @@ describe('desserts group', () => {
 
   it('lists the desserts apart from drinks and sides, with no served count', () => {
     const s = restaurant()
-    expect(rowOf(s, 'iceCream')).toMatchObject({ addOn: true, side: false, dessert: true, served: null, refPrice: 150, cost: 40, toggleReason: null })
-    expect(rowOf(s, 'sundae')).toMatchObject({ dessert: true, refPrice: 250, cost: 100 })
+    expect(rowOf(s, 'iceCream')).toMatchObject({ addOn: true, side: false, dessert: true, served: null, refPrice: 200, cost: 40, toggleReason: null })
+    expect(rowOf(s, 'sundae')).toMatchObject({ dessert: true, refPrice: 350, cost: 100 })
     expect(rowOf(s, 'lemonade')).toMatchObject({ dessert: false })
     expect(view(createGame(DEFS, 'view')).rows.some((r) => r.dessert)).toBe(false) // stall tier
   })
