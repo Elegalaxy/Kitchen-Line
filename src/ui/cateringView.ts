@@ -3,9 +3,12 @@
 // frozen) and otherwise today's offer, and only in the build phase; the chip needs an accepted order.
 
 import { CATERING_MISSED_STARS, CATERING_MISSED_WEIGHT } from '../sim/constants.ts'
-import { cateringOffer } from '../sim/catering.ts'
+import { cateringOffer, nextCateringDay } from '../sim/catering.ts'
 import type { Defs, DayStats, GameState } from '../sim/types.ts'
 import { clockText } from './format.ts'
+
+/** The second line of a two-dish order on the card. */
+export type CateringCardLine = { name: string; emoji: string; qty: number; pay: number; delivered: number }
 
 export type CateringCard = {
   name: string
@@ -24,6 +27,8 @@ export type CateringCard = {
   accepted: boolean
   delivered: number
   status: 'offered' | 'open' | 'done' | 'missed'
+  /** Present for a two-dish order: its second line (the fields above are line 1). `total` and `bonus` cover both lines. */
+  second?: CateringCardLine
 }
 
 function starsText(n: number): string {
@@ -42,6 +47,8 @@ export function cateringCard(state: GameState, defs: Defs): CateringCard | null 
   const offer = order === undefined ? cateringOffer(state, defs) : order
   if (offer === null) return null
   const def = defs.dishes[offer.dish]
+  const def2 = offer.second === undefined ? undefined : defs.dishes[offer.second.dish]
+  const order2 = order?.second
   return {
     name: def?.name ?? offer.dish,
     emoji: def?.emoji ?? '',
@@ -49,18 +56,31 @@ export function cateringCard(state: GameState, defs: Defs): CateringCard | null 
     dueText: clockText(offer.dueTick),
     pay: offer.pay,
     bonus: offer.bonus,
-    total: offer.qty * offer.pay + offer.bonus,
+    total: offer.qty * offer.pay + (offer.second === undefined ? 0 : offer.second.qty * offer.second.pay) + offer.bonus,
     missedText: missedText(),
     accepted: order !== undefined,
     delivered: order?.delivered ?? 0,
     status: order === undefined ? 'offered' : order.status,
+    ...(offer.second !== undefined
+      ? { second: { name: def2?.name ?? offer.second.dish, emoji: def2?.emoji ?? '', qty: offer.second.qty, pay: offer.second.pay, delivered: order2?.delivered ?? 0 } }
+      : {}),
   }
+}
+
+/** The read-only Menu line "Next catering day: day N" (restaurant tier, build phase, only when no card is shown); null otherwise. */
+export function nextCateringText(state: GameState, defs: Defs): string | null {
+  if (state.tier !== 'restaurant' || state.phase !== 'build') return null
+  if (cateringCard(state, defs) !== null) return null
+  const day = nextCateringDay(state)
+  return day === null ? null : `Next catering day: day ${day}`
 }
 
 export type CateringChip = {
   /** Icon shown before the text for a finished order (never colour alone); empty while open. */
   icon: string
   text: string
+  /** Hover text: the same as `text`, but a two-dish order lists both dishes with their own counts. */
+  title: string
   tone: 'open' | 'done' | 'missed'
 }
 
@@ -69,10 +89,16 @@ export function cateringChip(state: Pick<GameState, 'catering'>, defs: Defs): Ca
   const order = state.catering
   if (order === undefined) return null
   const emoji = defs.dishes[order.dish]?.emoji ?? ''
-  const head = `Catering ${emoji} ${order.delivered}/${order.qty}`.replace('  ', ' ')
-  if (order.status === 'done') return { icon: '✔', text: `${head}, done`, tone: 'done' }
-  if (order.status === 'missed') return { icon: '✖', text: `${head}, missed`, tone: 'missed' }
-  return { icon: '', text: `${head}, due ${clockText(order.dueTick)}`, tone: 'open' }
+  const second = order.second
+  // A two-dish order shows as "2 dishes" with the summed counts; the hover text lists each line.
+  const head = second === undefined ? `Catering ${emoji} ${order.delivered}/${order.qty}`.replace('  ', ' ') : `Catering 2 dishes ${order.delivered + second.delivered}/${order.qty + second.qty}`
+  const lines =
+    second === undefined
+      ? head
+      : `Catering ${emoji} ${order.delivered}/${order.qty} + ${defs.dishes[second.dish]?.emoji ?? ''} ${second.delivered}/${second.qty}`.replace('  ', ' ')
+  const tail = order.status === 'done' ? ', done' : order.status === 'missed' ? ', missed' : `, due ${clockText(order.dueTick)}`
+  const icon = order.status === 'done' ? '✔' : order.status === 'missed' ? '✖' : ''
+  return { icon, text: `${head}${tail}`, title: `${lines}${tail}`, tone: order.status }
 }
 
 export type CateringSummaryRow = { text: string; cents: number }
@@ -82,5 +108,6 @@ export function cateringSummaryRow(stats: Pick<DayStats, 'catering'>, defs: Defs
   const c = stats.catering
   if (c === undefined) return null
   const name = defs.dishes[c.dish]?.name ?? c.dish
-  return { text: `${c.delivered}/${c.qty} ${name}, ${c.done ? 'done' : 'missed'}`, cents: c.revenue }
+  const second = c.second === undefined ? '' : ` + ${c.second.delivered}/${c.second.qty} ${defs.dishes[c.second.dish]?.name ?? c.second.dish}`
+  return { text: `${c.delivered}/${c.qty} ${name}${second}, ${c.done ? 'done' : 'missed'}`, cents: c.revenue }
 }

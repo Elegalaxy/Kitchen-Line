@@ -23,7 +23,7 @@ import { formatMoney, reasonText } from './format.ts'
 import { debugLog } from './debug.ts'
 import { checkPriceText, menuView } from './menuView.ts'
 import type { MenuRow } from './menuView.ts'
-import { cateringCard } from './cateringView.ts'
+import { cateringCard, nextCateringText } from './cateringView.ts'
 import { centsToInput } from './money.ts'
 import { CostArrow, SeasonTagView } from './seasonParts.tsx'
 import { costTitle, seasonEffects, seasonView } from './seasonView.ts'
@@ -234,7 +234,11 @@ function Row({
  */
 function CateringSection({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
   const card = cateringCard(snap.state, ctx.store.defs)
-  if (card === null) return null
+  if (card === null) {
+    // No offer for the next day: a read-only line says when the next one comes (a pure hash of seed and day; nothing is stored).
+    const next = nextCateringText(snap.state, ctx.store.defs)
+    return next === null ? null : <p className="catering-next num">{next}</p>
+  }
   const toggle = (): void => {
     debugLog('[ui]', 'catering', card.accepted ? 'cancel' : 'accept')
     report(ctx, ctx.store.dispatch({ type: 'setCatering', accept: !card.accepted }))
@@ -245,26 +249,47 @@ function CateringSection({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
         <span aria-hidden="true">🍽️</span> Catering order
       </h3>
       <dl className="kv">
-        <div className="kv-row">
-          <dt>Dish</dt>
-          <dd>
-            <span aria-hidden="true">{card.emoji}</span> {card.name}
-          </dd>
-        </div>
-        <div className="kv-row">
-          <dt>Amount</dt>
-          <dd className="num">{card.qty}</dd>
-        </div>
+        {card.second === undefined ? (
+          <>
+            <div className="kv-row">
+              <dt>Dish</dt>
+              <dd>
+                <span aria-hidden="true">{card.emoji}</span> {card.name}
+              </dd>
+            </div>
+            <div className="kv-row">
+              <dt>Amount</dt>
+              <dd className="num">{card.qty}</dd>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="kv-row">
+              <dt>Dish 1</dt>
+              <dd className="num">
+                <span aria-hidden="true">{card.emoji}</span> {card.name} × {card.qty}, {formatMoney(card.pay)} each
+              </dd>
+            </div>
+            <div className="kv-row">
+              <dt>Dish 2</dt>
+              <dd className="num">
+                <span aria-hidden="true">{card.second.emoji}</span> {card.second.name} × {card.second.qty}, {formatMoney(card.second.pay)} each
+              </dd>
+            </div>
+          </>
+        )}
         <div className="kv-row">
           <dt>Due by</dt>
           <dd className="num">{card.dueText}</dd>
         </div>
+        {card.second === undefined && (
+          <div className="kv-row">
+            <dt>Pays per dish</dt>
+            <dd className="num">{formatMoney(card.pay)}</dd>
+          </div>
+        )}
         <div className="kv-row">
-          <dt>Pays per dish</dt>
-          <dd className="num">{formatMoney(card.pay)}</dd>
-        </div>
-        <div className="kv-row">
-          <dt>Bonus if complete</dt>
+          <dt>{card.second === undefined ? 'Bonus if complete' : 'Bonus if both full'}</dt>
           <dd className="num">{formatMoney(card.bonus)}</dd>
         </div>
         <div className="kv-row">
@@ -280,7 +305,9 @@ function CateringSection({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
           {card.accepted ? `✔ Accepted: ${formatMoney(card.total)} if complete` : `Worth ${formatMoney(card.total)} if complete`}
         </p>
       </div>
-      <p className="catering-note">Spare dishes on the pass fill it after the walk-ins are served.</p>
+      <p className="catering-note">
+        {card.second === undefined ? 'Spare dishes on the pass fill it after the walk-ins are served.' : 'Spare dishes on the pass fill both lines after the walk-ins are served; a short line misses the order.'}
+      </p>
     </div>
   )
 }

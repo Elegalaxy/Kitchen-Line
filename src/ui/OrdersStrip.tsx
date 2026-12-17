@@ -62,7 +62,7 @@ export default function OrdersStrip({ state, defs }: { state: GameState; defs: D
           Orders <span className="num">{state.waiting.length} / {cap}</span>
         </span>
         {chip !== null && (
-          <span className={`catering-chip catering-${chip.tone} num`} title={chip.text}>
+          <span className={`catering-chip catering-${chip.tone} num`} title={chip.title}>
             {chip.icon !== '' && <span aria-hidden="true">{chip.icon} </span>}
             {chip.text}
           </span>

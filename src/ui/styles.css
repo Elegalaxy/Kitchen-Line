@@ -3227,6 +3227,12 @@ kbd {
   font-size: 0.8rem;
 }
 
+.catering-next {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 .catering-note {
   margin: 4px 0 0;
   color: var(--text-muted);

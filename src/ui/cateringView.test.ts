@@ -5,7 +5,7 @@ import { cateringDay } from '../sim/catering.ts'
 import { createGame } from '../sim/game.ts'
 import type { Defs, GameState } from '../sim/types.ts'
 import { DEFS } from '../content/index.ts'
-import { cateringCard, cateringChip, cateringSummaryRow, missedText } from './cateringView.ts'
+import { cateringCard, cateringChip, cateringSummaryRow, missedText, nextCateringText } from './cateringView.ts'
 
 const defs: Defs = DEFS
 
@@ -57,13 +57,13 @@ describe('cateringChip', () => {
     const s = restaurantOnOfferDay()
     expect(cateringChip(s, defs)).toBeNull()
     s.catering = { day: s.day, dish: 'fries', qty: 12, delivered: 7, dueTick: 1380, pay: 300, bonus: 1800, revenue: 2100, status: 'open' }
-    expect(cateringChip(s, defs)).toEqual({ icon: '', text: 'Catering 🍟 7/12, due 17:19', tone: 'open' })
+    expect(cateringChip(s, defs)).toEqual({ icon: '', text: 'Catering 🍟 7/12, due 17:19', title: 'Catering 🍟 7/12, due 17:19', tone: 'open' })
     s.catering.status = 'done'
     s.catering.delivered = 12
-    expect(cateringChip(s, defs)).toEqual({ icon: '✔', text: 'Catering 🍟 12/12, done', tone: 'done' })
+    expect(cateringChip(s, defs)).toEqual({ icon: '✔', text: 'Catering 🍟 12/12, done', title: 'Catering 🍟 12/12, done', tone: 'done' })
     s.catering.status = 'missed'
     s.catering.delivered = 7
-    expect(cateringChip(s, defs)).toEqual({ icon: '✖', text: 'Catering 🍟 7/12, missed', tone: 'missed' })
+    expect(cateringChip(s, defs)).toEqual({ icon: '✖', text: 'Catering 🍟 7/12, missed', title: 'Catering 🍟 7/12, missed', tone: 'missed' })
   })
 })
 
@@ -75,5 +75,61 @@ describe('cateringSummaryRow', () => {
       cents: 5400,
     })
     expect(cateringSummaryRow({ catering: { dish: 'fries', qty: 12, delivered: 5, done: false, revenue: 1500 } }, defs)?.text).toBe('5/12 Fries, missed')
+  })
+})
+
+describe('two-dish orders', () => {
+  const pair = (s: GameState): void => {
+    s.catering = {
+      day: s.day,
+      dish: 'fries',
+      qty: 5,
+      delivered: 3,
+      dueTick: 1380,
+      pay: 300,
+      bonus: 5 * 300 + 6 * 450,
+      revenue: 900,
+      status: 'open',
+      second: { dish: 'salad', qty: 6, delivered: 4, pay: 450 },
+    }
+  }
+
+  it('the card carries both lines and totals both', () => {
+    const s = restaurantOnOfferDay()
+    pair(s)
+    const card = cateringCard(s, defs)
+    expect(card?.name).toBe('Fries')
+    expect(card?.second).toMatchObject({ name: 'Salad', qty: 6, pay: 450, delivered: 4 })
+    expect(card?.total).toBe(5 * 300 + 6 * 450 + (5 * 300 + 6 * 450))
+  })
+
+  it('the chip says "2 dishes" with summed counts; the hover text lists both', () => {
+    const s = restaurantOnOfferDay()
+    pair(s)
+    const chip = cateringChip(s, defs)
+    expect(chip?.text).toBe('Catering 2 dishes 7/11, due 17:19')
+    expect(chip?.title).toBe('Catering 🍟 3/5 + 🥗 4/6, due 17:19')
+    if (s.catering !== undefined) s.catering.status = 'done'
+    expect(cateringChip(s, defs)).toMatchObject({ icon: '✔', text: 'Catering 2 dishes 7/11, done', tone: 'done' })
+  })
+
+  it('the summary row lists both lines', () => {
+    expect(
+      cateringSummaryRow({ catering: { dish: 'fries', qty: 5, delivered: 5, done: false, revenue: 2000, second: { dish: 'salad', qty: 6, delivered: 2 } } }, defs),
+    ).toEqual({ text: '5/5 Fries + 2/6 Salad, missed', cents: 2000 })
+  })
+})
+
+describe('nextCateringText', () => {
+  it('names the next catering day when the card is not shown, and nothing otherwise', () => {
+    const s = restaurantOnOfferDay()
+    expect(nextCateringText(s, defs)).toBeNull() // the card is shown
+    s.menu = []
+    expect(nextCateringText(s, defs)).toMatch(/^Next catering day: day \d+$/)
+    s.phase = 'service'
+    expect(nextCateringText(s, defs)).toBeNull()
+    s.phase = 'build'
+    s.tier = 'stall'
+    expect(nextCateringText(s, defs)).toBeNull()
   })
 })

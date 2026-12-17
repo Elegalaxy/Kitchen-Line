@@ -1,6 +1,6 @@
 # Catering pairs (two-dish orders)
 
-Status: Steps 0 to 2 `done`, Steps 3 to 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
+Status: Steps 0 to 3 `done`, Steps 4 to 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
 
 Goal: some catering days offer two dishes (for example 5 fries and 6 salad). Each line pays its own reference price per copy; a bonus is paid once when both lines are full; any short line at the deadline misses the whole order. Runs that never accept an order (every run without the scripted player's `--catering`) stay byte-identical.
 
@@ -31,7 +31,8 @@ Hash check: all layouts (`--layout X --seed demo --days 5`), `--journey --seeds 
 - Files: `sim/summary.ts`, test
 
 ### Step 3: UI
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-17: `cateringView.ts` (card second line, chip "Catering 2 dishes 7/11" with a hover title that lists both, summary row "5/5 Fries + 2/6 Salad, done", `nextCateringText`), Menu tab card with Dish 1 / Dish 2 rows (pair) and the read-only "Next catering day: day N" line when no card is shown, tests. Browser check (`?layout=friesSaladLine&cheat=chain`, a pair on day 2) at 375, 1024 and 1280 px: no sideways scroll, card height identical before and after accepting (320 px at 1024, 266 px at 375), button 44 px, chip "Catering 2 dishes 0/12, due 17:19", no console errors. The "Next catering day" line was checked in the view test only (day 2 has an offer).
 - Files: `ui/cateringView.ts` and test, `MenuPanel.tsx`, `OrdersStrip.tsx`, `DaySummary.tsx` if needed
 
 ### Step 4: Harness
