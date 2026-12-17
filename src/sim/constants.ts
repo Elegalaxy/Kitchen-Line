@@ -237,3 +237,8 @@ export const CATERING_BONUS_PERCENT = 100
 /** GAME_DESIGN 6.5 / 6.3: a missed order counts as this many stars, CATERING_MISSED_WEIGHT times in the reputation window. */
 export const CATERING_MISSED_STARS = 1
 export const CATERING_MISSED_WEIGHT = 3
+/** GAME_DESIGN 6.5: a catering day with at least two candidate dishes offers a two-dish order when a hash of seed and day is 0 modulo this. */
+export const CATERING_PAIR_MODULUS = 2
+/** GAME_DESIGN 6.5: each line of a two-dish order is a hash pick from CATERING_PAIR_QTY_MIN to CATERING_PAIR_QTY_MAX copies. */
+export const CATERING_PAIR_QTY_MIN = 4
+export const CATERING_PAIR_QTY_MAX = 7

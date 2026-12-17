@@ -113,7 +113,7 @@ export type DayStats = {
   byDish: Record<DishId, { served: number; lost: number; sales: number }>
   reviews: Review[]
   /** The catering order of today, kept when the day ends (catering.ts); absent on days without an accepted order. */
-  catering?: { dish: DishId; qty: number; delivered: number; done: boolean; revenue: number }
+  catering?: { dish: DishId; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: DishId; qty: number; delivered: number } }
   /** The food critic's result today (critic.ts); absent on days without a critic or before the critic is resolved. */
   critic?: { stars: number; served: boolean; dish: DishId | null }
   /** Each branch's night: `net` is after `rent` (both cents). Absent while there are no branches (GAME_DESIGN 8.1). */
@@ -209,9 +209,12 @@ export type CateringOrder = {
   delivered: number
   dueTick: number
   pay: number
+  /** Cents paid once when every line is full (both lines of a pair together). */
   bonus: number
   revenue: number
   status: 'open' | 'done' | 'missed'
+  /** The second line of a two-dish order (GAME_DESIGN 6.5); absent for a single-dish order. */
+  second?: { dish: DishId; qty: number; delivered: number; pay: number }
 }
 
 export type GameState = {

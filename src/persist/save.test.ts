@@ -658,4 +658,19 @@ describe('catering order (optional)', () => {
     const t = { ...midService(), today: { ...midService().today, catering: { dish: 'fries', qty: 8, delivered: 8, done: true, revenue: 3000 } } }
     expectRejected(damaged(t, (e) => ((e.state.today as Record<string, unknown>).catering = { dish: 'fries', qty: 8, delivered: 8, done: 'yes', revenue: 1 })), 'catering')
   })
+
+  it('round-trips a two-dish order and its day summary, and rejects a bad second line', () => {
+    const pair = { ...order, second: { dish: 'salad', qty: 5, delivered: 2, pay: 450 } }
+    const s = midService()
+    const withPair: GameState = {
+      ...s,
+      catering: pair,
+      today: { ...s.today, catering: { dish: 'fries', qty: 8, delivered: 8, done: false, revenue: 3000, second: { dish: 'salad', qty: 5, delivered: 2 } } },
+    }
+    const loaded = roundTrip(withPair)
+    expect(loaded.catering).toEqual(pair)
+    expect(loaded.today.catering?.second).toEqual({ dish: 'salad', qty: 5, delivered: 2 })
+    expectRejected(damaged(withPair, (e) => ((stateOf(e).catering as { second: Record<string, unknown> }).second.qty = 1.5)), 'catering')
+    expectRejected(damaged(withPair, (e) => ((e.state.today as { catering: { second: Record<string, unknown> } }).catering.second.delivered = -2)), 'catering')
+  })
 })

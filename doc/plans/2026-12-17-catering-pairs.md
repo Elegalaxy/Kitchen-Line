@@ -1,6 +1,6 @@
 # Catering pairs (two-dish orders)
 
-Status: Steps 0 to 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
+Status: Step 0 and 1 `done`, Steps 2 to 5 `todo`. User approved the recommended defaults on 2026-12-17: two-dish orders plus a read-only "Next catering day" line (no stored two-day notice). Follows `doc/plans/2026-12-06-catering.md`. GAME_DESIGN 6.5 and 9 are the source of the rules and numbers.
 
 Goal: some catering days offer two dishes (for example 5 fries and 6 salad). Each line pays its own reference price per copy; a bonus is paid once when both lines are full; any short line at the deadline misses the whole order. Runs that never accept an order (every run without the scripted player's `--catering`) stay byte-identical.
 
@@ -21,7 +21,8 @@ Hash check: all layouts (`--layout X --seed demo --days 5`), `--journey --seeds 
 - Progress: 2026-12-17: GAME_DESIGN 6.5, 9 and the changelog; this plan.
 
 ### Step 1: Sim and save
-- Status: `todo`
+- Status: `done`
+- Progress: 2026-12-17: `cateringOffer` pair branch, `nextCateringDay`, `setCatering`/`stepCatering`/`closeCatering` with the second line, constants, types, save validation; tests for pair selection, both lines fill, one line short = missed, bonus once, save round trip. 15 layouts, journey and meta (8 seeds) compared with `cmp` (baseline taken in the same worktree while Step 1 was being typed; none of these runs read the catering code).
 - Files: `sim/catering.ts` and test, `constants.ts`, `types.ts`, `persist/save.ts` and test
 
 ### Step 2: Summary

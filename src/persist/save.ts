@@ -199,6 +199,11 @@ function dayStats(v: unknown, path: string): void {
     str(c.dish, `${path}.catering.dish`)
     for (const k of ['qty', 'delivered', 'revenue']) int(c[k], `${path}.catering.${k}`)
     bool(c.done, `${path}.catering.done`)
+    if (c.second !== undefined) {
+      const s2 = obj(c.second, `${path}.catering.second`)
+      str(s2.dish, `${path}.catering.second.dish`)
+      for (const k of ['qty', 'delivered']) int(s2[k], `${path}.catering.second.${k}`)
+    }
   }
 }
 
@@ -412,6 +417,11 @@ function validateState(v: unknown): GameState {
     int(c.day, 'state.catering.day', 1)
     for (const k of ['qty', 'delivered', 'dueTick', 'pay', 'bonus', 'revenue']) int(c[k], `state.catering.${k}`)
     oneOf(c.status, 'state.catering.status', ['open', 'done', 'missed'])
+    if (c.second !== undefined) {
+      const s2 = obj(c.second, 'state.catering.second')
+      str(s2.dish, 'state.catering.second.dish')
+      for (const k of ['qty', 'delivered', 'pay']) int(s2[k], `state.catering.second.${k}`)
+    }
   }
   if (s.chainProfit !== undefined) int(s.chainProfit, 'state.chainProfit', Number.MIN_SAFE_INTEGER)
   if (s.chainWon !== undefined && s.chainWon !== true) bad('state.chainWon', 'expected true')

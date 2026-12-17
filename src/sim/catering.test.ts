@@ -6,7 +6,7 @@
 // stream; the order is closed and removed at day end.
 
 import { describe, expect, it } from 'vitest'
-import { cateringDay, cateringOffer, setCatering, stepCatering } from './catering.ts'
+import { cateringDay, cateringOffer, nextCateringDay, setCatering, stepCatering } from './catering.ts'
 import { applyCommand } from './commands.ts'
 import {
   CATERING_BONUS_PERCENT,
@@ -14,6 +14,9 @@ import {
   CATERING_DUE_TICK,
   CATERING_MISSED_STARS,
   CATERING_MISSED_WEIGHT,
+  CATERING_PAIR_MODULUS,
+  CATERING_PAIR_QTY_MAX,
+  CATERING_PAIR_QTY_MIN,
   CATERING_QTY_MAX,
   CATERING_QTY_MIN,
 } from './constants.ts'
@@ -37,6 +40,7 @@ const DEFS: Defs = {
     fries: { id: 'fries', name: 'Fries', emoji: '', kind: 'dish' },
     lemonade: { id: 'lemonade', name: 'Lemonade', emoji: '', kind: 'dish' },
     roll: { id: 'roll', name: 'Roll', emoji: '', kind: 'dish' },
+    salad: { id: 'salad', name: 'Salad', emoji: '', kind: 'dish' },
   },
   buildings: {
     belt: b('belt', 100),
@@ -59,6 +63,7 @@ const DEFS: Defs = {
     lemonade: dish('lemonade', 250, { addOn: true }),
     // A spring-only dish: out of season on day 8 to 14 (summer).
     roll: dish('roll', 500, { season: 'spring' }),
+    salad: dish('salad', 450),
   },
   seasons: [season('spring'), season('summer'), season('autumn'), season('winter')],
 }
@@ -293,5 +298,148 @@ describe('day end', () => {
     s.phase = 'service'
     endDay(s, DEFS)
     expect(s.lastDay?.catering).toBeUndefined()
+  })
+})
+
+// Two-dish orders (2026-12-17).
+const pairDay = (pair: boolean, from = 3): number => {
+  for (let d = from; d < from + 400; d += 1) {
+    if (cateringDay(SEED, d) && (hashPair(d) === pair)) return d
+  }
+  throw new Error('no such day')
+}
+function hashPair(day: number): boolean {
+  const s = buildScene(day)
+  s.menu = [{ dish: 'fries', price: 400 }, { dish: 'salad', price: 500 }]
+  return cateringOffer(s, DEFS)?.second !== undefined
+}
+
+function pairScene(day = pairDay(true)): GameState {
+  const s = buildScene(day)
+  s.menu = [{ dish: 'fries', price: 400 }, { dish: 'salad', price: 500 }]
+  return s
+}
+
+/** A pair order in service with `fries` and `salad` copies on the shelf and fixed line amounts 2 and 3. */
+function pairService(fries: number, salad: number): GameState {
+  const next = applyCommand(pairScene(), DEFS, { type: 'setCatering', accept: true }).state
+  next.phase = 'service'
+  next.dayTick = 100
+  const order = next.catering
+  if (order?.second === undefined) throw new Error('not a pair')
+  order.dish = 'fries'
+  order.qty = 2
+  order.pay = 300
+  order.second = { dish: 'salad', qty: 3, delivered: 0, pay: 450 }
+  order.bonus = 2 * 300 + 3 * 450
+  let n = 1000
+  passOf(next).shelf = [
+    ...Array.from({ length: fries }, () => ({ id: (n += 1), type: 'fries', bornTick: 0 })),
+    ...Array.from({ length: salad }, () => ({ id: (n += 1), type: 'salad', bornTick: 0 })),
+  ]
+  return next
+}
+
+describe('two-dish offers', () => {
+  it('about one catering day in CATERING_PAIR_MODULUS with two candidates is a pair, and the lines differ and stay in range', () => {
+    let days = 0
+    let pairs = 0
+    for (let d = 2; d < 400; d += 1) {
+      if (!cateringDay(SEED, d)) continue
+      days += 1
+      const s = pairScene(d)
+      const o = cateringOffer(s, DEFS)
+      expect(o).not.toBeNull()
+      if (o?.second === undefined) continue
+      pairs += 1
+      expect(o.second.dish).not.toBe(o.dish)
+      for (const q of [o.qty, o.second.qty]) {
+        expect(q).toBeGreaterThanOrEqual(CATERING_PAIR_QTY_MIN)
+        expect(q).toBeLessThanOrEqual(CATERING_PAIR_QTY_MAX)
+      }
+      const ref = (id: string): number => DEFS.dishes[id].refPrice
+      expect(o.pay).toBe(ref(o.dish))
+      expect(o.second.pay).toBe(ref(o.second.dish))
+      expect(o.bonus).toBe(o.qty * ref(o.dish) + o.second.qty * ref(o.second.dish))
+      expect(cateringOffer(structuredClone(s), DEFS)).toEqual(o)
+    }
+    expect(Math.abs(pairs - days / CATERING_PAIR_MODULUS)).toBeLessThan(days * 0.2)
+  })
+
+  it('a single candidate never makes a pair, and the single order has no second line', () => {
+    for (let d = 2; d < 200; d += 1) {
+      if (!cateringDay(SEED, d)) continue
+      expect(cateringOffer(buildScene(d), DEFS)?.second).toBeUndefined()
+    }
+  })
+
+  it('accepting freezes both lines; the order starts with delivered 0 on each', () => {
+    const out = applyCommand(pairScene(), DEFS, { type: 'setCatering', accept: true })
+    expect(out.state.catering?.second?.delivered).toBe(0)
+    expect(out.state.catering?.second?.pay).toBeGreaterThan(0)
+  })
+})
+
+describe('filling a two-dish order', () => {
+  it('fills line 1 and line 2, pays each line its own price and the bonus once when both are full', () => {
+    const s = pairService(2, 3)
+    const money = s.money
+    stepCustomers(s, DEFS)
+    expect(s.catering?.status).toBe('done')
+    expect(s.money).toBe(money + 2 * 300 + 3 * 450 + (2 * 300 + 3 * 450))
+    expect(s.today.served).toBe(0)
+    stepCustomers(s, DEFS)
+    expect(s.events.filter((e) => e.type === 'catering' && e.what === 'done')).toHaveLength(1)
+    const delivered = s.events.filter((e) => e.type === 'catering' && e.what === 'delivered')
+    expect(delivered.map((e) => (e.type === 'catering' ? e.dish : ''))).toEqual(['fries', 'salad'])
+  })
+
+  it('one full line alone does not complete the order or pay the bonus', () => {
+    const s = pairService(2, 1)
+    const money = s.money
+    stepCustomers(s, DEFS)
+    expect(s.catering?.status).toBe('open')
+    expect(s.catering?.delivered).toBe(2)
+    expect(s.catering?.second?.delivered).toBe(1)
+    expect(s.money).toBe(money + 2 * 300 + 450)
+    passOf(s).shelf = [{ id: 5000, type: 'salad', bornTick: 0 }, { id: 5001, type: 'salad', bornTick: 0 }]
+    stepCustomers(s, DEFS)
+    expect(s.catering?.status).toBe('done')
+  })
+
+  it('a line short at the deadline misses the order once, delivered copies stay paid, and the day summary has both lines', () => {
+    const s = pairService(2, 1)
+    stepCustomers(s, DEFS)
+    const money = s.money
+    const ratings = s.ratings.length
+    s.dayTick = CATERING_DUE_TICK
+    stepCustomers(s, DEFS)
+    expect(s.catering?.status).toBe('missed')
+    expect(s.money).toBe(money)
+    expect(s.ratings.length).toBe(Math.min(ratings + CATERING_MISSED_WEIGHT, 50))
+    endDay(s, DEFS)
+    expect(s.catering).toBeUndefined()
+    expect(s.lastDay?.catering).toEqual({
+      dish: 'fries',
+      qty: 2,
+      delivered: 2,
+      done: false,
+      revenue: 2 * 300 + 450,
+      second: { dish: 'salad', qty: 3, delivered: 1 },
+    })
+  })
+})
+
+describe('nextCateringDay', () => {
+  it('is the first catering day after the current day and after the upgrade day, or null', () => {
+    const s = buildScene(3)
+    const next = nextCateringDay(s)
+    expect(next).not.toBeNull()
+    expect(next ?? 0).toBeGreaterThan(3)
+    expect(cateringDay(SEED, next ?? 0)).toBe(true)
+    for (let d = 4; d < (next ?? 0); d += 1) expect(cateringDay(SEED, d)).toBe(false)
+    s.tierDay = (next ?? 0) // the upgrade day itself never has an offer
+    expect(nextCateringDay(s)).not.toBe(next)
+    expect(nextCateringDay(s, 0)).toBeNull()
   })
 })
