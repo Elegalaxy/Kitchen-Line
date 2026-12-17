@@ -2,13 +2,13 @@
 // - Normal start: load the stored save if there is one and resume PAUSED at the same tick and
 //   phase; otherwise a fresh game. A save that fails to load is kept under the .corrupt key and
 //   `notice` carries the reason; nothing is autosaved until the player picks "Start new game".
-// - Dev params (`?layout=` / `?cheat=`, dev builds only): the session is throwaway. The stored
+// - Dev params (`?layout=` / `?cheat=` / `?prestige=`, dev builds only): the session is throwaway. The stored
 //   save is neither loaded nor overwritten, so a dev URL can never destroy real progress.
 // - Autosave and the page-hide saves run only when the session is allowed to save.
 
 import { DEFS } from '../content/index.ts'
 import { buyPerk, canFranchise, chooseKit, chooseRules, createRun, emptyMeta, recordFranchise } from '../sim/franchise.ts'
-import { rankUp } from '../sim/prestige.ts'
+import { rankUp, tierDef } from '../sim/prestige.ts'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import { applyCheat, createStore, newGameState } from './store.ts'
 import type { GameStore } from './store.ts'
@@ -27,6 +27,37 @@ function devLibrary(defs: Defs, start: GameState): { state: GameState; meta: Met
   if (kit === undefined) return { state, meta: emptyMeta() }
   const second = { ...structuredClone(kit), menu: kit.menu.slice(0, 1) }
   return { state, meta: { ...emptyMeta(), runsCompleted: 2, points: 40, library: [{ run: 1, kit }, { run: 2, kit: second }, null] } }
+}
+
+/** Dev param `?prestige=N`: a whole number 0..3 (the content has tiers 1..3), else null (ignored). */
+export function parseDevPrestige(raw: string | null, defs: Defs): number | null {
+  if (raw === null || !/^\d+$/.test(raw)) return null
+  const n = Number(raw)
+  const top = Math.max(0, ...(defs.prestige ?? []).map((t) => t.tier))
+  return n <= top ? n : null
+}
+
+/**
+ * Dev param `?prestige=N`: the start state and meta of a run played at tier N, as a real rank-up leaves them
+ * (`meta.prestige` and `state.prestige` agree; rule slots, branch limit and rent scale from the tier). The meta
+ * also holds one finished run per tier up to N and the points for the next tier, so the Franchise modal's
+ * "Rank up" is enabled (use with `?cheat=chainwon`). Tier 0 changes nothing.
+ */
+export function applyDevPrestige(defs: Defs, state: GameState, meta: MetaState, tier: number): { state: GameState; meta: MetaState } {
+  if (tier <= 0) return { state, meta }
+  const next = structuredClone(state)
+  next.prestige = tier
+  const history = Array.from({ length: tier + 1 }, (_, i) => ({
+    run: i + 1,
+    seed: `kitchen-line-run${i + 1}`,
+    days: 20,
+    profit: 500000,
+    chainProfit: 500000,
+    points: 100,
+    ...(i > 0 ? { prestige: i } : {}),
+  }))
+  const nextCost = tierDef(defs, tier + 1)?.cost ?? 0
+  return { state: next, meta: { ...meta, prestige: tier, runsCompleted: history.length, points: nextCost, history } }
 }
 
 export type GameSession = {
@@ -61,7 +92,7 @@ export type GameSession = {
 export type SessionOptions = {
   storage: StorageLike | null
   /** Dev-only start (`?layout=` / `?cheat=`); when set the session neither loads nor saves. */
-  dev: { layout: string | null; cheat: string | null } | null
+  dev: { layout: string | null; cheat: string | null; prestige?: number | null } | null
   now?: () => string
   /** Installs page-hide handlers; returns a remover. Defaults to window events. */
   attachPage?: (saveNow: () => void) => () => void
@@ -97,6 +128,11 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
       meta = lib.meta
       store = createStore(defs, lib.state)
     } else store = createStore(defs, dev.cheat === null ? start : applyCheat(defs, start, dev.cheat))
+    if (dev.prestige != null) {
+      const out = applyDevPrestige(defs, store.getState(), meta, dev.prestige)
+      meta = out.meta
+      store.replaceState(out.state, 1)
+    }
     debugLog('[save]', 'dev params present: not loading or saving')
   } else {
     const outcome = readSavedGame(storage, defs)
@@ -182,15 +218,16 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
 
 let singleton: GameSession | null = null
 
-/** The app's session. `?layout=<name>` and `?cheat=<name>` are honoured in dev builds only. */
+/** The app's session. `?layout=<name>`, `?cheat=<name>` and `?prestige=<0-3>` are honoured in dev builds only. */
 export function getGameSession(): GameSession {
   if (singleton === null) {
     const params = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
     const layout = params?.get('layout') ?? null
     const cheat = params?.get('cheat') ?? null
+    const prestige = parseDevPrestige(params?.get('prestige') ?? null, DEFS)
     singleton = createSession(DEFS, {
       storage: getBrowserStorage(),
-      dev: layout === null && cheat === null ? null : { layout, cheat },
+      dev: layout === null && cheat === null && prestige === null ? null : { layout, cheat, prestige },
     })
   }
   return singleton

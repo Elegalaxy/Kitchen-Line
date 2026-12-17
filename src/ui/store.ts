@@ -240,7 +240,7 @@ export function newGameState(defs: Defs, layout: string | null, seed = 'kitchen-
 /**
  * Dev-only shortcut (`?cheat=<name>`, honoured under `import.meta.env.DEV` only) to reach goal
  * states without playing for days: `progress` (goals part way), `goals` (all stall goals done,
- * $1,000), `restaurant` (upgraded, $1,000), `won` (the end screen), `chain` (the restaurant end screen seen, build phase: the Branches tab opens; combine with `?layout=friesLine`), `chainsummary` (two branches, the day summary), `chainwon` (the Chain built end screen). Unknown names are ignored.
+ * $1,000), `restaurant` (upgraded, $1,000), `won` (the end screen), `chain` (the restaurant end screen seen, build phase: the Branches tab opens; combine with `?layout=friesLine`), `chainsummary` (two branches, the day summary), `chainwon` (the Chain built end screen). Unknown names are ignored. The separate dev param `?prestige=0..3` (session.ts `applyDevPrestige`) starts the run at that prestige tier with a meta that can rank up, e.g. `?layout=friesSaladLine&cheat=chainwon&prestige=2` opens the end screen, then Franchise shows the Prestige section.
  */
 export function applyCheat(defs: Defs, state: GameState, name: string): GameState {
   const next = structuredClone(state)
