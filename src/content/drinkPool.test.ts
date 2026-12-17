@@ -40,7 +40,7 @@ describe('add-ons stay out of the dish pools', () => {
       }
     }
     expect(customers).toBeGreaterThan(0)
-  })
+  }, 30_000) // 4000 single-tick steps with a clone-heavy loop: about 5 s alone, so the default limit flaked under load
 })
 
 describe('add-ons through the normal sim', () => {
