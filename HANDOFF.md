@@ -1,15 +1,14 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, tiercheat: dev prestige param + 4th-branch policy, 2026-12-17)
-- **Current Goal:** Prestige tiers (plan `doc/plans/2026-12-16-prestige-tiers.md`, Gold challenge `2026-12-17-gold-challenge.md`, play tier `2026-12-17-play-tier.md`) are built and measured. This round added a dev way to reach tier UI and measured a 4th branch for the scripted player.
+- **Last Updated By:** Claude (implementer, catering pairs + dessert pack, 2026-12-17)
+- **Current Goal:** Two packs built and measured: two-dish catering orders (plan `doc/plans/2026-12-17-catering-pairs.md`) and the Dessert pack (`2026-12-17-dessert.md`). Both are opt-in for the scripted player (`--catering`, `--dessert`); default outputs are byte-identical to before. Prestige work from the tiercheat/goldtier chats is unchanged (see its plans).
 - **Recent Changes & Files Touched:**
-  - Dev param `?prestige=0..3` (dev builds only, session throwaway): `parseDevPrestige`, `applyDevPrestige` in `src/ui/session.ts`, tests `src/ui/devPrestige.test.ts`. Sets `state.prestige` and `meta.prestige`, one finished run per tier and the points for the next tier, so Rank up is enabled. Example: `?layout=friesSaladLine&cheat=chainwon&prestige=2`, then Franchise shows the Prestige section and confirm.
-  - Harness `--fourth-branch` (opt-in, `--meta`): at tier 2+ plays up to 12 days past the chain end screen and opens a 4th branch when affordable and expected profit >= $250 (`src/harness/player.ts`, `args.ts`, `cli.ts`); `formatMetaPrestige(sets, runs, defs)` prints a "4th branch" line for tier 2+.
-  - Docs: plan section "4th branch for the scripted player", GAME_DESIGN 8.2 one clause.
+  - Catering pairs: `CateringOrder.second` and `nextCateringDay` in `src/sim/catering.ts`, constants `CATERING_PAIR_*`, save validation only when present, `cateringView.ts` / `MenuPanel.tsx` / `OrdersStrip.tsx` (two dish rows, chip tooltip, "Next catering day" line), player/journey support.
+  - Dessert pack: Freezer (`freezer` BuildingKind through sim, save, UI, canvas), milk / ice cream / sundae, melt `MELT_SPOIL_TICKS` 300, third add-on group (`DishDef.dessert`, `DESSERT_MENU_CAP` 1, `addOnGroup` in `src/sim/menu.ts`), Desserts block in the Menu tab, dev layout `dessertLine`, player project `dessert` (`--dessert`).
+  - No save version bump; new fields optional.
 - **Active Decisions / Constraints:**
-  - Measured (20 seeds, 5 runs, run 5 tier 2 = 14 seeds): 4th branch opens 14/14 on median day 27 (chain end screen day 23 unchanged, max 26), nightly net after the $165 rent median $255 (min $92), opening cost median $5,713, payback 22 nights, FP -2 (speed), 0 loss days. Verdict: not worth it within a run; stays OFF by default.
-  - Gold cannot be reached within `--runs 5` (use the other chat's `--start-tier`).
-  - Default outputs byte-identical (15 layouts, `--journey --seeds 8`, `--meta --seeds 8 --no-prestige`) against the base commit.
+  - Catering pairs, measured (20 seeds): completion 84%, catering 2.7% of restaurant sales, 0 loss days, chain end screen 28 / 30 (none 28 / 31). Quantities tuned 4 to 7 -> 4 to 8. Stays opt-in only because the scripted player opts in; one line in `args.ts` turns it on.
+  - Dessert, measured: 1.0 to 1.1% of restaurant sales after prices $1.50 / $2.50 -> $2.00 / $3.50 (only the price moves the share; about 4 sold a day, 17 to 18 melt). Chain end screen median 29 vs 28 in meta run 1, so opt-in. The player sells ice cream only (no sundae).
   - Perf tests and `drinkPool.test.ts` can time out under load; run alone.
   - Work in a worktree; commit and push each finished piece.
-- **Exact Next Step:** The user decides on the Gold challenge strength (see the Gold plan) and eyeballs the Franchise modal at phone width; browser-check `?prestige=2` URL above.
+- **Exact Next Step:** The user decides whether catering pairs go on by default for the scripted player, and whether desserts need more demand (offer to more customers) to be worth the line. Not browser-checked: the "Next catering day" line (unit-tested only) and the freezer on the canvas (DOM checks only).
