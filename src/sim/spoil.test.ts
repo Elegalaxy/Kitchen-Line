@@ -36,6 +36,7 @@ const DEFS: Defs = {
     stove: bd('stove', 6000),
     blender: bd('blender', 5000),
     oven: bd('oven', 7000),
+    freezer: bd('freezer', 6000),
     assembler: bd('assembler', 5000, { tiles: 2 }),
     pass: bd('pass', 0, { placeable: false }),
     bin: bd('bin', 500),

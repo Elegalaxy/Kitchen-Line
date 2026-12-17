@@ -68,6 +68,7 @@ export function newBuilding(
     case 'chopper':
     case 'blender':
     case 'oven':
+    case 'freezer':
     case 'fryer':
     case 'stove':
       return { ...base, kind, input: [], output: null, progress: 0 }

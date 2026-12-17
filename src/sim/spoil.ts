@@ -27,6 +27,7 @@ export function buildingItems(b: Building): Item[] {
     case 'chopper':
     case 'blender':
     case 'oven':
+    case 'freezer':
     case 'fryer':
     case 'stove':
       return b.output === null ? [...b.input] : [...b.input, b.output]
@@ -70,6 +71,7 @@ function removeSpoiled(b: Building, defs: Defs, tick: number, spoilPercent: numb
     case 'chopper':
     case 'blender':
     case 'oven':
+    case 'freezer':
     case 'fryer':
     case 'stove': {
       const kept = b.input.filter((i) => !bad(i))
@@ -129,6 +131,7 @@ function emptyBuilding(b: Building): Item[] {
     case 'chopper':
     case 'blender':
     case 'oven':
+    case 'freezer':
     case 'fryer':
     case 'stove':
       b.input = []

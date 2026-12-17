@@ -37,6 +37,7 @@ const DEFS: Defs = {
     stove: bd('stove', 6000),
     blender: bd('blender', 5000),
     oven: bd('oven', 7000, { pro: { cost: 14000, requiresTier: 'restaurant' } }),
+    freezer: bd('freezer', 6000),
     assembler: bd('assembler', 5000, { tiles: 2 }),
     pass: bd('pass', 0, { placeable: false }),
     bin: bd('bin', 500),
@@ -574,6 +575,30 @@ describe('blender', () => {
   it('rejects a pro blender', () => {
     const s = blenderState()
     const id = String(Object.values(s.buildings).find((b) => b.kind === 'blender')?.id)
+    expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
+  })
+})
+
+describe('freezer', () => {
+  const buildingsOf = (e: { state: Record<string, unknown> }): Record<string, Record<string, unknown>> =>
+    e.state.buildings as Record<string, Record<string, unknown>>
+
+  function freezerState(): GameState {
+    let s: GameState = { ...createGame(DEFS, 'save-freezer'), tier: 'restaurant' }
+    s = must(s, { type: 'place', kind: 'freezer', x: 2, y: 4, dir: 1 })
+    return s
+  }
+
+  it('keeps a freezer through a save and load', () => {
+    const s = freezerState()
+    const loaded = roundTrip(s)
+    expect(stateHash(loaded)).toBe(stateHash(s))
+    expect(Object.values(loaded.buildings).some((b) => b.kind === 'freezer')).toBe(true)
+  })
+
+  it('rejects a pro freezer', () => {
+    const s = freezerState()
+    const id = String(Object.values(s.buildings).find((b) => b.kind === 'freezer')?.id)
     expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
   })
 })

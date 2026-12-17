@@ -38,6 +38,7 @@ const DEFS: Defs = {
     stove: b('stove', 6000, { pro: { cost: 12000, ...PRO } }),
     blender: b('blender', 5000),
     oven: b('oven', 7000, { pro: { cost: 14000, ...PRO } }),
+    freezer: b('freezer', 6000),
     assembler: b('assembler', 5000, { tiles: 2, pro: { cost: 10000, ...PRO } }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),

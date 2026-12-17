@@ -46,6 +46,7 @@ const DEFS: Defs = {
     stove: b('stove', 6000),
     blender: b('blender', 5000),
     oven: b('oven', 7000),
+    freezer: b('freezer', 6000),
     assembler: b('assembler', 5000, { tiles: 2 }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),
@@ -412,5 +413,42 @@ describe('oven', () => {
     }
     expect(done.length).toBe(1)
     expect(find(s, 'oven').progress).toBe(0)
+  })
+})
+
+describe('freezer', () => {
+  const FREEZER_DEFS: Defs = {
+    ...DEFS,
+    items: {
+      ...DEFS.items,
+      milk: { id: 'milk', name: 'Milk', emoji: '', kind: 'raw', cost: 40 },
+      iceCream: { id: 'iceCream', name: 'Ice cream', emoji: '', kind: 'dish' },
+    },
+    stationRecipes: [...DEFS.stationRecipes, { station: 'freezer', input: 'milk', output: 'iceCream', ticks: 60 }],
+  }
+
+  it('freezes milk into ice cream in 60 ticks and refuses other items', () => {
+    let s = createGame(FREEZER_DEFS, 'test')
+    for (const c of [
+      { type: 'place', kind: 'freezer', x: 2, y: 2, dir: 1 },
+      { type: 'place', kind: 'pass', x: 3, y: 2, dir: 1 },
+    ] as Command[]) {
+      const out = applyCommand(s, FREEZER_DEFS, c)
+      if (!out.result.ok && c.type === 'place' && c.kind !== 'pass') throw new Error(`command failed: ${out.result.reason}`)
+      if (out.result.ok) s = out.state
+    }
+    s.phase = 'service'
+    const freezer = find(s, 'freezer')
+    expect(tryInsert(s, FREEZER_DEFS, freezer, { id: 900, type: 'potato', bornTick: 0 }, 3)).toBe(false)
+    expect(tryInsert(s, FREEZER_DEFS, freezer, { id: 901, type: 'milk', bornTick: 0 }, 3)).toBe(true)
+    s = runTicks(s, FREEZER_DEFS, 10)
+    expect(find(s, 'freezer').progress).toBe(10)
+    const done: number[] = []
+    for (let t = 0; t < 100; t += 1) {
+      s = runTicks(s, FREEZER_DEFS, 1)
+      for (const e of s.events) if (e.type === 'stationDone' && e.output === 'iceCream') done.push(e.tick)
+    }
+    expect(done.length).toBe(1)
+    expect(find(s, 'freezer').progress).toBe(0)
   })
 })

@@ -34,7 +34,7 @@ const MAX_RULE_LEVEL = 99
 /** Prestige tier bound (GAME_DESIGN 8.2): persist cannot see the defs, so this only bounds a hostile file. */
 const MAX_PRESTIGE = 8
 
-const KINDS = ['belt', 'pantry', 'splitter', 'merger', 'filter', 'chopper', 'fryer', 'stove', 'blender', 'oven', 'assembler', 'pass', 'bin']
+const KINDS = ['belt', 'pantry', 'splitter', 'merger', 'filter', 'chopper', 'fryer', 'stove', 'blender', 'oven', 'freezer', 'assembler', 'pass', 'bin']
 const STATUSES = ['ok', 'idle', 'blocked', 'warming', 'noCash', 'noRecipe', 'paused']
 const PHASES = ['build', 'service', 'summary', 'won']
 const TIERS = ['stall', 'restaurant']
@@ -259,11 +259,12 @@ function building(v: unknown, path: string, key: string, width: number, height: 
     case 'chopper':
     case 'blender':
     case 'oven':
+    case 'freezer':
     case 'fryer':
     case 'stove':
-      // `pro` is only present on a pro fryer, stove or oven (the chopper and blender have none).
+      // `pro` is only present on a pro fryer, stove or oven (the chopper, blender and freezer have none).
       if (o.pro !== undefined) {
-        if (kind === 'chopper' || kind === 'blender') bad(`${path}.pro`, `a ${kind} has no pro variant`)
+        if (kind === 'chopper' || kind === 'blender' || kind === 'freezer') bad(`${path}.pro`, `a ${kind} has no pro variant`)
         bool(o.pro, `${path}.pro`)
       }
       itemList(o.input, `${path}.input`)

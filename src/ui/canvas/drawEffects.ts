@@ -16,7 +16,7 @@ const SECOND_DY = [0, 1, 0, -1]
 
 /** True for a chopper, blender, oven, fryer, stove or assembler that is processing right now. */
 export function isWorking(b: Building): boolean {
-  return (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'oven' || b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'assembler') && b.status === 'ok'
+  return (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'oven' || b.kind === 'freezer' || b.kind === 'fryer' || b.kind === 'stove' || b.kind === 'assembler') && b.status === 'ok'
 }
 
 /** The ring around one tile, stroked with the current style. */
