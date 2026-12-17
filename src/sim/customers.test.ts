@@ -8,13 +8,15 @@
 
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from './commands.ts'
-import { ARRIVAL_GAP_QUIET, ARRIVAL_GAP_RUSH, DAY_TICKS, PASS_DROP_AGE_TICKS, WAITING_CAP } from './constants.ts'
+import { ARRIVAL_GAP_QUIET, ARRIVAL_GAP_RUSH, CRITIC_PATIENCE, DAY_TICKS, PASS_DROP_AGE_TICKS, WAITING_CAP } from './constants.ts'
 import { arrivalChance, stepArrivals } from './customers.ts'
 import { profitOf } from './economy.ts'
 import { createGame } from './game.ts'
 import { stateHash } from './hash.ts'
 import { runTicks } from './tick.ts'
 import { tryInsert } from './transfer.ts'
+import { scalePercent } from './upgrades.ts'
+import { makeCritic } from './critic.ts'
 import type { Building, BuildingDef, BuildingKind, Command, Customer, Defs, GameState, SimEvent } from './types.ts'
 
 function debug(message: string): void {
@@ -482,5 +484,70 @@ describe('the pass and sales', () => {
     expect(s.ratings).toEqual(ratings)
     const reasons = s.events.flatMap((e) => (e.type === 'customerLeft' ? [e.reason] : []))
     expect(reasons).toEqual(['closing', 'closing'])
+  })
+})
+
+describe('prestige patience (GAME_DESIGN 8.2, Gold)', () => {
+  const TIER_DEFS: Defs = {
+    ...DEFS,
+    prestige: [
+      { tier: 1, name: 'Bronze', cost: 40, rentPercent: 125, pointsPercent: 125, ruleSlots: 3, branchMax: 3 },
+      { tier: 3, name: 'Gold', cost: 80, rentPercent: 175, pointsPercent: 175, ruleSlots: 3, branchMax: 4, patienceDelta: -20 },
+    ],
+  }
+  /** The patience of the customers that join over 3000 ticks of arrivals, same seed. */
+  function patiences(tier: number | undefined, upgrades?: string[]): number[] {
+    const s = bare(300, 'patience')
+    s.menu = [{ dish: 'fries', price: 300 }]
+    if (tier !== undefined) s.prestige = tier
+    if (upgrades !== undefined) s.upgrades = upgrades
+    const out: number[] = []
+    for (let i = 0; i < 3000; i += 1) {
+      s.tick = i
+      s.waiting = []
+      stepArrivals(s, TIER_DEFS)
+      for (const c of s.waiting) out.push(c.patience)
+    }
+    return out
+  }
+
+  it('Gold scales patience by -20% after the draw; tiers 0 to 2 are unchanged', () => {
+    const base = patiences(undefined)
+    expect(base.length).toBeGreaterThan(20)
+    expect(patiences(1)).toEqual(base)
+    expect(patiences(2)).toEqual(base) // tier 2 has no def here: read as no change
+    const gold = patiences(3)
+    expect(gold).toEqual(base.map((p) => scalePercent(p, -20)))
+    expect(gold[0]).toBeLessThan(base[0])
+  })
+
+  it('stacks with the Music upgrade (+25 - 20 = +5)', () => {
+    const defs = { ...TIER_DEFS, upgrades: [{ id: 'music', name: 'Music', emoji: '', cost: 1, requiresTier: 'stall' as const, effect: { patiencePercent: 25 } }] }
+    const s = bare(300, 'patience')
+    s.menu = [{ dish: 'fries', price: 300 }]
+    s.upgrades = ['music']
+    s.prestige = 3
+    const t = bare(300, 'patience')
+    t.menu = s.menu
+    for (let i = 0; i < 3000 && s.waiting.length === 0; i += 1) {
+      s.tick = i
+      t.tick = i
+      stepArrivals(s, defs)
+    }
+    expect(s.waiting.length).toBe(1)
+    // The same draw without upgrades or tier gives the base patience.
+    for (let i = 0; i < 3000 && t.waiting.length === 0; i += 1) {
+      t.tick = i
+      stepArrivals(t, defs)
+    }
+    expect(s.waiting[0].patience).toBe(scalePercent(t.waiting[0].patience, 5))
+  })
+
+  it('does not touch the food critic (CRITIC_PATIENCE)', () => {
+    const gold = bare(300, 'critic')
+    gold.prestige = 3
+    const base = bare(300, 'critic')
+    expect(makeCritic(gold, TIER_DEFS, 'fries').patience).toBe(makeCritic(base, TIER_DEFS, 'fries').patience)
+    expect(makeCritic(gold, TIER_DEFS, 'fries').patience).toBe(CRITIC_PATIENCE)
   })
 })

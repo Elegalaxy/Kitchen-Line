@@ -3,6 +3,7 @@
 //   prestigeOf / tierDef   the tier of a state (absent = 0) and its def (none for tier 0)
 //   rentPercentOf / scaledRent   branch rent percent and the rent in cents, rounded (100% at tier 0)
 //   branchMaxOf / ruleSlotsOf    the limits at the tier (BRANCH_MAX and RULE_SLOTS at tier 0)
+//   patienceDeltaOf        percent change of regular customers' patience at the tier (0 without one; Gold -20)
 //   rankUp                 buy the next tier with franchise points, between runs; no step down
 // Tier 0 changes nothing: every function returns the base game's value.
 
@@ -39,6 +40,11 @@ export function branchMaxOf(source: { prestige?: number }, defs: Defs): number {
 /** The house-rule slots at the meta's tier (RULE_SLOTS at tier 0). */
 export function ruleSlotsOf(source: { prestige?: number }, defs: Defs): number {
   return tierDef(defs, prestigeOf(source))?.ruleSlots ?? RULE_SLOTS
+}
+
+/** Percent change of regular customers' patience at the state's tier (0 at tier 0 and where the def has none). */
+export function patienceDeltaOf(source: { prestige?: number }, defs: Defs): number {
+  return tierDef(defs, prestigeOf(source))?.patienceDelta ?? 0
 }
 
 /**

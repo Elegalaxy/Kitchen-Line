@@ -436,6 +436,8 @@ export type PrestigeTierDef = {
   pointsPercent: number
   ruleSlots: number
   branchMax: number
+  /** Percent change of regular customers' patience at this tier (Gold -20, GAME_DESIGN 8.2); absent = 0. */
+  patienceDelta?: number
 }
 
 /** The rule a rule perk changes (GAME_DESIGN 8.2, House rules); the numbers are in sim/constants.ts. */

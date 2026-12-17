@@ -60,6 +60,7 @@ import { inSeason, tastePercent } from './season.ts'
 import { criticArrivalTick, criticDish, isCriticDay, makeCritic } from './critic.ts'
 import { currentTrend, trendBonus } from './trend.ts'
 import type { Building, Customer, Defs, DishId, GameState, Weighted } from './types.ts'
+import { patienceDeltaOf } from './prestige.ts'
 import { scalePercent, upgradeEffects, waitingCap } from './upgrades.ts'
 
 /** Reputation: the mean of the stored ratings (seeded with 10 virtual 3s). */
@@ -118,7 +119,8 @@ function drawCustomer(state: GameState, defs: Defs): Customer | null {
     arriveTick: state.tick,
     prefs,
     budget: scalePercent(Math.round((firstRef * percent) / 100), effects.budgetPercent),
-    patience: scalePercent(patience, effects.patiencePercent),
+    // The tier's patience change (Gold, 8.2) stacks with the upgrades; critics keep their own patience.
+    patience: scalePercent(patience, effects.patiencePercent + patienceDeltaOf(state, defs)),
     dish: prefs[0],
     price: 0,
   }

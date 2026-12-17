@@ -3,7 +3,7 @@
 // meta without a tier gives the same run as before (same stateHash).
 
 import { describe, expect, it } from 'vitest'
-import { branchMaxOf, ruleSlotsOf, prestigeOf, rankUp, rentPercentOf, scaledRent, tierDef } from './prestige.ts'
+import { branchMaxOf, patienceDeltaOf, ruleSlotsOf, prestigeOf, rankUp, rentPercentOf, scaledRent, tierDef } from './prestige.ts'
 import { chainReady, DEFS as BASE, must } from './chainKit.ts'
 import { applyCommand } from './commands.ts'
 import { BRANCH_MAX, RULE_SLOTS } from './constants.ts'
@@ -23,7 +23,7 @@ const DEFS: Defs = {
   prestige: [
     { tier: 1, name: 'Bronze', cost: 40, rentPercent: 125, pointsPercent: 125, ruleSlots: 3, branchMax: 3 },
     { tier: 2, name: 'Silver', cost: 60, rentPercent: 150, pointsPercent: 150, ruleSlots: 3, branchMax: 4 },
-    { tier: 3, name: 'Gold', cost: 80, rentPercent: 175, pointsPercent: 175, ruleSlots: 3, branchMax: 4 },
+    { tier: 3, name: 'Gold', cost: 80, rentPercent: 175, pointsPercent: 175, ruleSlots: 3, branchMax: 4, patienceDelta: -20 },
   ],
 }
 
@@ -42,6 +42,10 @@ function meta(over: Partial<MetaState> = {}): MetaState {
 }
 
 describe('tier helpers', () => {
+  it('patience changes only at Gold (absent delta = 0)', () => {
+    expect([0, 1, 2, 3].map((t) => patienceDeltaOf({ prestige: t }, DEFS))).toEqual([0, 0, 0, -20])
+    expect(patienceDeltaOf({}, DEFS)).toBe(0)
+  })
   it('tier 0 is the base game', () => {
     expect(prestigeOf({})).toBe(0)
     expect(tierDef(DEFS, 0)).toBeUndefined()
