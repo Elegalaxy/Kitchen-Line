@@ -9,7 +9,7 @@ export const START_LAYOUTS: readonly string[] = ['friesLine', 'friesSaladLine']
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--no-starterkit | --starterkit-only] [--rule <id>] [--no-prestige]] [--rule-compare] [--spend-compare]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--start-tier <1-8>] [--no-starterkit | --starterkit-only] [--rule <id>] [--no-prestige]] [--rule-compare] [--spend-compare]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -41,6 +41,7 @@ export const USAGE = [
   '  --runs       --meta: runs to play per seed, 2 to 5 (default 2)',
   '  --no-prestige  --meta: do not rank up (the default is to rank up to the next prestige tier after each franchise when the points allow it, before the perk spend, and to print each run\'s tier; with a first run worth about 38 points that is from run 3 or 4 on; runs 1 and 2 are the same either way)',
   '  --prestige   --meta: the default, accepted for clarity',
+  '  --start-tier <1-8>  --meta: every run of every seed is played at prestige tier N from run 1 (the meta starts with that tier and a history entry at it, so ranking up stays valid); measurement only (GAME_DESIGN 8.2)',
   '  --no-starterkit  --meta: do not buy the starter kitchen perk (default: buy it first once a run has saved a kitchen, then seed money, good name, bigger stall)',
   '  --starterkit-only  --meta: buy only the starter kitchen perk (measures it on its own; the other points stay unspent)',
   '  --rule       --meta: from run 2 give this house rule free at its top level and switch it on, on top of the default spend (measurement only)',
@@ -55,7 +56,7 @@ export type FryerMode = 'auto' | 'always' | 'never'
 
 export type CliOptions =
   | { mode: 'list' }
-  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; pizzaForSoup: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; prestige: boolean; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
+  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; pizzaForSoup: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; prestige: boolean; startTier: number; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
   | { mode: 'run'; layout: string; seed: string; days: number; menu: MenuEntry[] | undefined; speedtest: boolean; pause: boolean }
 
 export type ParseResult = { ok: true; options: CliOptions } | { ok: false; error: string }
@@ -108,6 +109,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let meta = false
   let runs = 2
   let prestigeFlag: boolean | null = null
+  let startTier = 0
   let starterKit = true
   let kitOnly = false
   let rule: string | null = null
@@ -180,6 +182,12 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
       else if (arg === '--max-days') maxDays = Number(value)
       else if (arg === '--runs') runs = Number(value)
       else example = Number(value)
+    } else if (arg === '--start-tier') {
+      const value = argv[i + 1]
+      if (value === undefined || value.startsWith('--')) return bad(`${arg} requires a value`)
+      i += 1
+      if (!/^[1-9]$/.test(value) || Number(value) > 8) return bad(`${arg} must be an integer from 1 to 8, received ${JSON.stringify(value)}`)
+      startTier = Number(value)
     } else if (arg === '--layout' || arg === '--seed' || arg === '--days' || arg === '--menu') {
       const value = argv[i + 1]
       if (value === undefined || value.startsWith('--')) return bad(`${arg} requires a value`)
@@ -206,6 +214,9 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   }
   if (list) return { ok: true, options: { mode: 'list' } }
   if (rule !== null && !meta) return bad('--rule needs --meta')
+  if (startTier > 0 && !meta) return bad('--start-tier needs --meta')
+  const topTier = Math.max(0, ...(defs.prestige ?? []).map((t) => t.tier))
+  if (startTier > topTier) return bad(`--start-tier ${startTier} is beyond the top prestige tier ${topTier}`)
   if (prestigeFlag !== null && !meta) return bad('--prestige and --no-prestige need --meta')
   // Measured on 2026-12-16 (plan 2026-12-16-prestige-tiers.md): every target holds, so ranking up is the --meta default.
   const prestige = meta && prestigeFlag !== false
@@ -218,7 +229,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     if (spendCompare && !chain) return bad('--spend-compare needs the chain (remove --no-chain)')
     if (spendCompare && (meta || ruleCompare)) return bad('--spend-compare runs on its own (remove --meta and --rule-compare)')
     if (example > seeds) return bad(`--example ${example} is beyond --seeds ${seeds}`)
-    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, pizzaForSoup, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, prestige, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
+    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, pizzaForSoup, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, prestige, startTier, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
   }
   if (layout === undefined) return bad('--layout is required')
   if (seed === undefined) return bad('--seed is required')

@@ -91,16 +91,25 @@ export type MetaSeed = {
   problem: string | null
 }
 
-export type MetaOptions = PlayerOptions & { seeds: number; runs: number; seedPrefix?: string; starterKit?: boolean; kitOnly?: boolean; rule?: string; prestige?: boolean }
+export type MetaOptions = PlayerOptions & { seeds: number; runs: number; seedPrefix?: string; starterKit?: boolean; kitOnly?: boolean; rule?: string; prestige?: boolean; startTier?: number }
 
 /** One seed: play run 1 (chain on), franchise, spend, play run 2 (and 3). */
-export function runMetaSeed(defs: Defs, base: string, opts: PlayerOptions, runs: number, order: string[] = SPEND_ORDER, rules: readonly string[] = [], prestige = false): MetaSeed {
-  let meta = emptyMeta()
+/**
+ * `--start-tier N`: a meta that already stands at prestige tier N (no points, no perks) with one synthetic history run played at
+ * N, so `rankUp` from N stays valid. Run 1 then uses it too and is played at tier N (measurement only).
+ */
+export function startTierMeta(tier: number): MetaState {
+  const meta = emptyMeta()
+  return { ...meta, prestige: tier, history: [{ run: 0, seed: 'start-tier', days: 0, profit: 0, chainProfit: 0, points: 0, prestige: tier }] }
+}
+
+export function runMetaSeed(defs: Defs, base: string, opts: PlayerOptions, runs: number, order: string[] = SPEND_ORDER, rules: readonly string[] = [], prestige = false, startTier = 0): MetaSeed {
+  let meta = startTier > 0 ? startTierMeta(startTier) : emptyMeta()
   const out: MetaSeed = { base, runs: [], earned: [], bought: [], left: [], library: [], startedWith: [], tiers: [], runFp: [], problem: null }
   for (let run = 1; run <= runs; run += 1) {
-    const r = runJourney(defs, base, { ...opts, chain: true, meta: run === 1 ? undefined : meta })
+    const r = runJourney(defs, base, { ...opts, chain: true, meta: run === 1 && startTier === 0 ? undefined : meta })
     out.runs.push(r)
-    out.tiers.push(run === 1 ? 0 : prestigeOf(meta))
+    out.tiers.push(run === 1 && startTier === 0 ? 0 : prestigeOf(meta))
     out.runFp.push(franchisePoints(r.state, defs).total)
     if (run === runs) break
     // Library policy: the run's kitchen goes into the first free slot (a full library stays as it is); the next run
@@ -134,7 +143,7 @@ export function runMetaSet(defs: Defs, opts: MetaOptions): MetaSeed[] {
   const result: MetaSeed[] = []
   const order = spendOrderOf(opts)
   const rules = opts.rule === undefined ? [] : [opts.rule]
-  for (let i = 1; i <= opts.seeds; i += 1) result.push(runMetaSeed(defs, `${prefix}-${i}`, opts, opts.runs, order, rules, opts.prestige === true))
+  for (let i = 1; i <= opts.seeds; i += 1) result.push(runMetaSeed(defs, `${prefix}-${i}`, opts, opts.runs, order, rules, opts.prestige === true, opts.startTier ?? 0))
   return result
 }
 

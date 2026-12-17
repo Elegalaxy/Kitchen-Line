@@ -5,8 +5,9 @@ import { DEFS } from '../content/index.ts'
 import { activeRulesOf, emptyMeta } from '../sim/franchise.ts'
 import { blueprintOf } from '../sim/blueprint.ts'
 import { createGame } from '../sim/game.ts'
+import { prestigeOf, rankUp } from '../sim/prestige.ts'
 import type { DayLog } from './player.ts'
-import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, formatMetaPrestige, bestPair, cheapestPair, compareFinish, countRules, formatRuleCompare, needRules, ruleNeeds, spendByNeed, formatSpendCompare, grantRules, KIT_SPEND_ORDER, runMetaSeed, runRuleCompare, runSpendCompare, SPEND_ORDER, spendPoints, spendPolicies, spendWithRules } from './franchise.ts'
+import { formatMetaLibrary, formatMetaMedians, formatMetaPoints, formatMetaPrestige, bestPair, cheapestPair, compareFinish, countRules, formatRuleCompare, needRules, ruleNeeds, spendByNeed, formatSpendCompare, grantRules, KIT_SPEND_ORDER, runMetaSeed, startTierMeta, runRuleCompare, runSpendCompare, SPEND_ORDER, spendPoints, spendPolicies, spendWithRules } from './franchise.ts'
 
 describe('spendPoints', () => {
   it('buys by priority order (seed money, good name, bigger stall), skips what it cannot afford, and leaves the rest', () => {
@@ -99,6 +100,24 @@ describe('--meta journey with prestige tiers', () => {
     expect(s.earned[0].total).toBeLessThan(40)
     expect(s.tiers).toEqual([0, 0])
   }, 120_000)
+})
+
+describe('--start-tier', () => {
+  it('startTierMeta stands at the tier with a history run at it, so ranking up from it stays valid', () => {
+    const m = startTierMeta(1)
+    expect(prestigeOf(m)).toBe(1)
+    expect(m.runsCompleted).toBe(0)
+    expect(rankUp({ ...m, points: 60 }, DEFS)).toEqual({ ok: true, meta: { ...m, points: 0, prestige: 2 } })
+    expect(rankUp({ ...startTierMeta(3), points: 99 }, DEFS)).toEqual({ ok: false, reason: 'top tier reached' })
+  })
+
+  it('run 1 is played at the start tier and reported as such', () => {
+    const s = runMetaSeed(DEFS, 'journey-1', { maxDays: 60 }, 2, KIT_SPEND_ORDER, [], false, 3)
+    expect(s.problem).toBeNull()
+    expect(s.tiers).toEqual([3, 3])
+    expect(s.runs[0].state.prestige).toBe(3)
+    expect(s.runs[1].state.prestige).toBe(3)
+  }, 180_000)
 })
 
 describe('--meta journey with the starter kitchen', () => {

@@ -74,13 +74,13 @@ describe('parseArgs', () => {
   it('parses journey mode with defaults and flags', () => {
     expect(parse('--journey')).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, pizzaForSoup: false, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, prestige: false, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
+      options: { mode: 'journey', seeds: 20, cautious: false, throttle: true, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, pizzaForSoup: false, fryer: 'auto', chain: true, maxDays: 60, example: 1, pause: true, meta: false, runs: 2, prestige: false, startTier: 0, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
     })
     expect(
       parse('--journey', '--seeds', '5', '--cautious', '--no-throttle', '--fryer', 'never', '--max-days', '15', '--example', '3'),
     ).toEqual({
       ok: true,
-      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, pizzaForSoup: false, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, prestige: false, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
+      options: { mode: 'journey', seeds: 5, cautious: true, throttle: false, upgrades: true, pass2: true, pro: true, trend: true, seasonal: true, drinks: true, catering: false, pizza: false, pizzaForSoup: false, fryer: 'never', chain: true, maxDays: 15, example: 3, pause: true, meta: false, runs: 2, prestige: false, startTier: 0, starterKit: true, kitOnly: false, rule: null, ruleCompare: false, spendCompare: false, startLayout: null, starveCritics: false },
     })
   })
 
@@ -129,6 +129,18 @@ describe('parseArgs', () => {
     expect(errorOf('--journey', '--prestige')).toContain('--prestige')
     expect(errorOf('--journey', '--no-prestige')).toContain('--meta')
   })
+  it('--start-tier needs --meta, takes 1 to 8 and at most the top tier', () => {
+    const ok = parse('--meta', '--start-tier', '3')
+    expect(ok.ok && ok.options.mode === 'journey' && ok.options.startTier).toBe(3)
+    const none = parse('--meta')
+    expect(none.ok && none.options.mode === 'journey' && none.options.startTier).toBe(0)
+    expect(errorOf('--journey', '--start-tier', '3')).toContain('--start-tier needs --meta')
+    expect(errorOf('--meta', '--start-tier', '0')).toContain('--start-tier')
+    expect(errorOf('--meta', '--start-tier', '9')).toContain('--start-tier')
+    expect(errorOf('--meta', '--start-tier')).toContain('requires a value')
+    expect(errorOf('--meta', '--start-tier', '4')).toContain('beyond the top prestige tier')
+  })
+
   it('--meta implies the journey, --runs takes 2 to 5', () => {
     const r = parse('--meta', '--seeds', '3', '--runs', '3')
     expect(r.ok && r.options.mode === 'journey' && r.options.meta && r.options.runs).toBe(3)
