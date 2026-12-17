@@ -117,6 +117,30 @@ describe('session franchiseOut', () => {
     expect(storage.data.get(SAVE_KEY)).toContain('"prestige":1')
   })
 
+  it('playTier starts the next run below the tier reached, remembers the choice and refuses a tier not reached', () => {
+    const storage = fakeStorage()
+    writeMeta(storage, { ...emptyMeta(), prestige: 3 }, NOW)
+    const session = wonSession(storage)
+    const before = stateHash(session.store.getState())
+    expect(session.franchiseOut([], { playTier: 4 })).toEqual({ ok: false, reason: 'tier not reached' })
+    expect(stateHash(session.store.getState())).toBe(before)
+    expect(session.meta.runsCompleted).toBe(0)
+    expect(session.franchiseOut([], { playTier: 1 }).ok).toBe(true)
+    expect(session.meta.prestige).toBe(3)
+    expect(session.meta.playTier).toBe(1)
+    expect(session.store.getState().prestige).toBe(1)
+    expect(readMeta(storage, DEFS).meta.playTier).toBe(1)
+  })
+
+  it('without a playTier option the run is played at the tier reached', () => {
+    const storage = fakeStorage()
+    writeMeta(storage, { ...emptyMeta(), prestige: 2 }, NOW)
+    const session = wonSession(storage)
+    expect(session.franchiseOut([]).ok).toBe(true)
+    expect(session.store.getState().prestige).toBe(2)
+    expect('playTier' in session.meta).toBe(false)
+  })
+
   it('refuses a rank-up without enough points and writes nothing', () => {
     const storage = fakeStorage()
     const session = wonSession(storage)

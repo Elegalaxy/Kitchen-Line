@@ -7,7 +7,7 @@
 
 import { BRANCH_OPEN_FEES } from '../sim/constants.ts'
 import { activeRulesOf, buyPerk, canFranchise, franchisePoints, kitFits, latestSlot, libraryOf, perkCost, recordFranchise, starterKitSummary } from '../sim/franchise.ts'
-import { branchMaxOf, prestigeOf, rankUp, ruleSlotsOf, tierDef } from '../sim/prestige.ts'
+import { branchMaxOf, choosePlayTier, playTierOf, prestigeOf, rankUp, ruleSlotsOf, tierDef } from '../sim/prestige.ts'
 import { isRulePerk } from '../sim/rules.ts'
 import type { Blueprint, Defs, GameState, LibraryEntry, MetaState, PerkDef } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
@@ -57,6 +57,8 @@ export type KitChoices = {
   activeRules?: string[]
   /** Rank up to the next prestige tier at this franchise out (ignored while it is not possible). Default: no. */
   rankUp?: boolean
+  /** The tier the next run is played at, 0 to the tier reached after the rank-up. Default: the stored choice, else the tier reached. */
+  playTier?: number
 }
 
 /** One library slot as the modal shows it. */
@@ -103,9 +105,12 @@ export function patienceText(delta: number): string | null {
 const ordinal = (n: number): string => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`)
 
 /** The read-only top bar badge of a run at prestige tier 1 or more ("★ Bronze"), with its tooltip; null at tier 0. */
-export function prestigeBadge(state: GameState, defs: Defs): { text: string; tooltip: string } | null {
+export function prestigeBadge(state: GameState, defs: Defs, reachedTier = 0): { text: string; tooltip: string; note: string | null } | null {
   const tier = tierDef(defs, prestigeOf(state))
-  if (tier === undefined) return null
+  // Playing below the tier reached (GAME_DESIGN 8.2, Play tier): a muted note names the tier reached.
+  const reached = reachedTier > prestigeOf(state) ? tierDef(defs, reachedTier) : undefined
+  const note = reached === undefined ? null : `(${reached.name} reached)`
+  if (tier === undefined) return note === null ? null : { text: 'Tier 0', tooltip: `Played at tier 0 (${reached?.name} reached). Base game: no rent, points or patience change`, note }
   const tooltip = [
     `Prestige ${tier.name} (tier ${tier.tier})`,
     `Branch rent +${tier.rentPercent - 100}%`,
@@ -113,8 +118,10 @@ export function prestigeBadge(state: GameState, defs: Defs): { text: string; too
     ...((tier.patienceDelta ?? 0) === 0 ? [] : [`Customer patience ${tier.patienceDelta}%`]),
     `${tier.ruleSlots} house-rule slots`,
     `Up to ${tier.branchMax} branches`,
-  ].join('. ')
-  return { text: `★ ${tier.name}`, tooltip }
+  ]
+    .concat(note === null ? [] : [`${reached?.name} reached`])
+    .join('. ')
+  return { text: `★ ${tier.name}`, tooltip, note }
 }
 
 /** The Prestige section for `meta` (the meta after this run is booked and the picks bought). Pure. */
@@ -153,6 +160,26 @@ export function prestigeView(meta: MetaState, defs: Defs): PrestigeView {
   }
 }
 
+/** One option of the "Play next run at" radio group (GAME_DESIGN 8.2, Play tier): the effects of that tier at a glance. */
+export type PlayTierOption = {
+  tier: number
+  /** "Tier 0 · no prestige", "Tier 2 · Silver". */
+  name: string
+  /** "100%", "125%". */
+  rent: string
+  /** Franchise points earned: "+0%", "+25%". */
+  points: string
+  /** House-rule slots, "2". */
+  slots: string
+  /** Branch limit, "3". */
+  branches: string
+  /** "▼ -20%" at Gold, else null. */
+  patience: string | null
+  /** The tier reached (marked "reached" in the list). */
+  reached: boolean
+  selected: boolean
+}
+
 export type FranchiseView = {
   /** The number of the run that starts next. */
   nextRun: number
@@ -169,6 +196,10 @@ export type FranchiseView = {
   prestige: PrestigeView
   /** The rank-up is chosen in this modal (and possible). */
   rankChosen: boolean
+  /** The tier the next run is played at (0 to the tier reached after a chosen rank-up). */
+  playTier: number
+  /** One option per tier from 0 to the tier reached; only shown (by the modal) when more than the tier 0 option exists. */
+  playTiers: PlayTierOption[]
   cards: PerkCardView[]
   /** The house rules (rule perks), with their toggle for the next run. */
   ruleCards: RuleCardView[]
@@ -326,14 +357,43 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
   const cards = allCards.filter((c) => !ruleIds.has(c.id))
   // The choice is checked against what is owned after the picks, so a rule bought now can be switched on at once.
   const wantedRules = choices.activeRules ?? after.meta.activeRules
-  const active = activeRulesOf({ ...after.meta, activeRules: wantedRules }, defs)
+  // The tier the next run is played at: the choice (clamped to the tier reached after a rank-up), else the stored one.
+  const reached = prestigeOf(after.meta)
+  const chosenTier = choices.playTier === undefined ? playTierOf(after.meta) : Math.max(0, Math.min(Math.floor(choices.playTier), reached))
+  const playedOut = choosePlayTier(after.meta, chosenTier)
+  const playedMeta = playedOut.ok ? playedOut.meta : after.meta
+  const playTier = playTierOf(playedMeta)
+  const playTiers: PlayTierOption[] = Array.from({ length: reached + 1 }, (_, t) => {
+    const def = tierDef(defs, t)
+    return {
+      tier: t,
+      name: def === undefined ? 'Tier 0 · no prestige' : `Tier ${t} · ${def.name}`,
+      rent: `${def?.rentPercent ?? 100}%`,
+      points: `+${(def?.pointsPercent ?? 100) - 100}%`,
+      slots: String(ruleSlotsOf({ prestige: t }, defs)),
+      branches: String(branchMaxOf({ prestige: t }, defs)),
+      patience: patienceText(def?.patienceDelta ?? 0),
+      reached: t === reached,
+      selected: t === playTier,
+    }
+  })
+  const active = activeRulesOf({ ...playedMeta, activeRules: wantedRules }, defs)
   const ownsRule = allCards.some((c) => ruleIds.has(c.id) && c.level > 0)
-  const slots = ruleSlotsOf(after.meta, defs)
+  const slots = ruleSlotsOf({ prestige: playTier }, defs)
+  // Playing below the tier reached: the slots the tier reached would give name the tier they start at.
+  const moreSlots = playTier < reached && ruleSlotsOf(after.meta, defs) > slots ? (defs.prestige ?? []).find((t) => t.tier > playTier && t.ruleSlots > slots) : undefined
   const ruleCards: RuleCardView[] = allCards
     .filter((c) => ruleIds.has(c.id))
     .map((c) => {
       const on = active.includes(c.id)
-      const toggleReason = c.level === 0 ? 'Buy it first' : !on && active.length >= slots ? `${slots === 2 ? 'Both' : 'All'} slots in use: turn one off` : null
+      const toggleReason =
+        c.level === 0
+          ? 'Buy it first'
+          : !on && active.length >= slots
+            ? moreSlots !== undefined
+              ? `${moreSlots.ruleSlots} slots from ${moreSlots.name}`
+              : `${slots === 2 ? 'Both' : 'All'} slots in use: turn one off`
+            : null
       return { ...c, on, canToggle: toggleReason === null, toggleReason }
     })
   const ruleNames = ruleCards.filter((c) => c.on).map((c) => c.name)
@@ -353,6 +413,8 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
     left: after.meta.points,
     prestige,
     rankChosen,
+    playTier,
+    playTiers,
     cards,
     ruleCards,
     slotsText: `${active.length} / ${slots}`,
@@ -374,6 +436,7 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
         value: saveSelected === null ? 'Not saved' : `Slot ${saveSelected + 1}${before[saveSelected] === null ? '' : ' (replaces its kitchen)'}`,
       },
       { label: 'Next run starts with', value: kitOwned && useSelected !== null ? `Kitchen in slot ${useSelected + 1}` : 'No saved kitchen' },
+      ...(reached > 0 ? [{ label: 'Next run played at', value: playTiers[playTier].name }] : []),
       ...(rankChosen ? [{ label: 'Prestige', value: `Rank up to ${prestige.nextText} (${prestige.costText})` }] : []),
       ...(ownsRule ? [{ label: 'House rules on', value: ruleNames.length === 0 ? 'None' : ruleNames.join(', ') }] : []),
     ],

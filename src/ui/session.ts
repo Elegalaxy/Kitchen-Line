@@ -8,7 +8,7 @@
 
 import { DEFS } from '../content/index.ts'
 import { buyPerk, canFranchise, chooseKit, chooseRules, createRun, emptyMeta, recordFranchise } from '../sim/franchise.ts'
-import { rankUp, tierDef } from '../sim/prestige.ts'
+import { choosePlayTier, rankUp, tierDef } from '../sim/prestige.ts'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
 import { applyCheat, createStore, newGameState } from './store.ts'
 import type { GameStore } from './store.ts'
@@ -82,10 +82,11 @@ export type GameSession = {
    * `kit` is the blueprint library choice: `saveSlot` takes this run's kitchen (null or absent: not saved),
    * `useSlot` starts the next run (null: none; absent: the most recently saved). `activeRules` are the house
    * rules on in the next run (absent: the first owned ones). `rankUp` buys the next prestige tier first (GAME_DESIGN 8.2).
+   * `playTier` is the tier the next run is played at, 0 to the tier reached (absent: the stored choice, else the tier reached).
    */
   franchiseOut(
     perkIds: string[],
-    kit?: { saveSlot?: number | null; useSlot?: number | null; activeRules?: string[]; rankUp?: boolean },
+    kit?: { saveSlot?: number | null; useSlot?: number | null; activeRules?: string[]; rankUp?: boolean; playTier?: number },
   ): { ok: true } | { ok: false; reason: string }
 }
 
@@ -198,6 +199,12 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
       const chosen = chooseKit(next, kit.useSlot)
       if (!chosen.ok) return { ok: false, reason: chosen.reason }
       next = chosen.meta
+      // The tier the run is played at (GAME_DESIGN 8.2, Play tier), before the rules: their slots follow it.
+      if (kit.playTier !== undefined) {
+        const played = choosePlayTier(next, kit.playTier)
+        if (!played.ok) return { ok: false, reason: played.reason }
+        next = played.meta
+      }
       const rules = chooseRules(next, defs, kit.activeRules)
       if (!rules.ok) return { ok: false, reason: rules.reason }
       next = rules.meta

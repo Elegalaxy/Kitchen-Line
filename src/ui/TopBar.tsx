@@ -37,7 +37,7 @@ const RUSH_BANDS = DAY_PHASE_STARTS.flatMap((p, i) => {
   return []
 })
 
-export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx; store: GameStore; snap: Snapshot; run: number; onNewGame: () => void }) {
+export default function TopBar({ ctx, store, snap, run, reachedTier = 0, onNewGame }: { ctx: Ctx; store: GameStore; snap: Snapshot; run: number; reachedTier?: number; onNewGame: () => void }) {
   const s = snap.state
   const phase = PHASE_TEXT[phaseKey(s)]
   const pct = (Math.min(s.dayTick, DAY_TICKS) / DAY_TICKS) * 100
@@ -47,7 +47,7 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
   const season = seasonView(s, ctx.store.defs)
   const critic = criticNotice(s, ctx.store.defs)
   const rules = runRuleLines(s, ctx.store.defs)
-  const prestige = prestigeBadge(s, ctx.store.defs)
+  const prestige = prestigeBadge(s, ctx.store.defs, reachedTier)
   // Phones only (CSS): the cue covers content, so the critic notice can be closed and both cues shrink.
   const [hiddenCue, setHiddenCue] = useState<string | null>(null)
   const criticKey = critic === null ? null : criticCueKey(s.day, critic)
@@ -84,6 +84,7 @@ export default function TopBar({ ctx, store, snap, run, onNewGame }: { ctx: Ctx;
           // Read-only: a plain label with a tooltip, not a control.
           <span className="prestige-badge" title={prestige.tooltip} role="img" aria-label={prestige.tooltip}>
             {prestige.text}
+            {prestige.note !== null && <span className="prestige-note"> {prestige.note}</span>}
           </span>
         )}
         <dl className="stat">

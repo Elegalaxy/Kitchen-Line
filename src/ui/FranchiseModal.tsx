@@ -152,6 +152,8 @@ export default function FranchiseModal({
   const [useSlot, setUseSlot] = useState<number | null | undefined>(undefined)
   const [activeRules, setActiveRules] = useState<string[] | undefined>(undefined)
   const [rankUp, setRankUp] = useState(false)
+  // undefined = the stored choice, else the tier reached (a rank-up resets it: the new tier is the default)
+  const [playTier, setPlayTier] = useState<number | undefined>(undefined)
   const [rankConfirming, setRankConfirming] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -161,13 +163,13 @@ export default function FranchiseModal({
     // Open at the top: points and perks come before the button at the end.
     startRef.current?.focus({ preventScroll: true })
   }, [])
-  const view = franchiseView(state, meta, defs, picks, { saveSlot, useSlot, activeRules, rankUp })
+  const view = franchiseView(state, meta, defs, picks, { saveSlot, useSlot, activeRules, rankUp, playTier })
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     handleModalKeys(e, dialogRef.current)
     if (e.key === 'Escape') onClose()
   }
   const confirm = (): void => {
-    const out = onFranchise(picks, { saveSlot: view.saveSelected, useSlot: view.useSelected, activeRules: view.rulesSelected, rankUp: view.rankChosen })
+    const out = onFranchise(picks, { saveSlot: view.saveSelected, useSlot: view.useSelected, activeRules: view.rulesSelected, rankUp: view.rankChosen, playTier: view.playTier })
     if (!out.ok) setError(out.reason)
   }
   const undoPick = (id: string): void => {
@@ -275,7 +277,10 @@ export default function FranchiseModal({
                       <span aria-hidden="true">✓ </span>
                       Rank up chosen
                     </span>
-                    <button type="button" className="btn-quiet" onClick={() => setRankUp(false)}>
+                    <button type="button" className="btn-quiet" onClick={() => {
+                        setRankUp(false)
+                        setPlayTier(undefined)
+                      }}>
                       Undo
                     </button>
                   </>
@@ -294,6 +299,54 @@ export default function FranchiseModal({
               <p id="prestige-reason" className="pal-reason">
                 {view.rankChosen || view.prestige.reason === null ? '' : `⚠ ${view.prestige.reason}`}
               </p>
+            </section>
+          )}
+
+          {view.playTiers.length > 1 && (
+            <section aria-label="Play next run at" className="play-tier-section">
+              <fieldset className="kit-choice">
+                <legend className="franchise-h">Play next run at</legend>
+                <p className="franchise-book">The tier you reached stays. Every effect follows the tier you play: rent, points, rule slots, branch limit and customers.</p>
+                {view.playTiers.map((o) => (
+                  <label key={o.tier} className="kit-option tier-option">
+                    <input
+                      type="radio"
+                      name="play-tier"
+                      checked={o.selected}
+                      aria-checked={o.selected}
+                      onChange={() => setPlayTier(o.tier)}
+                    />
+                    <span className="tier-name">
+                      {o.name}
+                      {o.reached && <span className="branch-badge"> reached</span>}
+                    </span>
+                    <dl className="tier-stats">
+                      <div>
+                        <dt>Rent</dt>
+                        <dd className="num">{o.rent}</dd>
+                      </div>
+                      <div>
+                        <dt>Points</dt>
+                        <dd className="num">{o.points}</dd>
+                      </div>
+                      <div>
+                        <dt>Rule slots</dt>
+                        <dd className="num">{o.slots}</dd>
+                      </div>
+                      <div>
+                        <dt>Branches</dt>
+                        <dd className="num">{o.branches}</dd>
+                      </div>
+                      {o.patience !== null && (
+                        <div>
+                          <dt>Patience</dt>
+                          <dd className="num stat-bad">{o.patience}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </label>
+                ))}
+              </fieldset>
             </section>
           )}
 
@@ -386,6 +439,7 @@ export default function FranchiseModal({
           onCancel={() => setRankConfirming(false)}
           onConfirm={() => {
             setRankUp(true)
+            setPlayTier(undefined)
             setRankConfirming(false)
           }}
         />

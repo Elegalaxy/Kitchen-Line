@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { canFranchise } from '../sim/franchise.ts'
+import { prestigeOf } from '../sim/prestige.ts'
 import type { Defs } from '../sim/types.ts'
 import { handleHotkey, togglePantriesAction } from './actions.ts'
 import type { Ctx } from './actions.ts'
@@ -118,7 +119,7 @@ export default function App() {
 
   return (
     <main className="app">
-      <TopBar ctx={ctx} store={store} snap={snap} run={session.meta.runsCompleted + 1} onNewGame={newGame} />
+      <TopBar ctx={ctx} store={store} snap={snap} run={session.meta.runsCompleted + 1} reachedTier={prestigeOf(session.meta)} onNewGame={newGame} />
       {metaNotice !== null && <MetaNotice reason={metaNotice} onDismiss={() => setMetaNotice(null)} />}
       {snap.state.phase === 'summary' && (
         <DaySummary state={snap.state} defs={store.defs} onDismiss={() => store.dispatch({ type: 'dismissSummary' })}

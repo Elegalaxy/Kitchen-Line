@@ -28,6 +28,18 @@ describe('franchise markup', () => {
     expect(html).toContain('Saved kitchen')
   })
 
+  it('the Play next run at radio group lists tiers 0 to the tier reached, marks the reached one and is hidden at tier 0', () => {
+    const props = { state: won, defs: DEFS, onClose: noop, onFranchise: () => ({ ok: true as const }) }
+    const html = renderToStaticMarkup(createElement(FranchiseModal, { ...props, meta: { ...emptyMeta(), prestige: 3 } }))
+    expect(html).toContain('Play next run at')
+    expect((html.match(/name="play-tier"/g) ?? []).length).toBe(4)
+    expect((html.match(/aria-checked="true"[^>]*name="play-tier"/g) ?? []).length).toBe(1)
+    expect(html).toContain('Tier 3 · Gold')
+    expect(html).toContain('<span class="branch-badge"> reached</span>')
+    expect(html).toContain('▼ -20%')
+    expect(renderToStaticMarkup(createElement(FranchiseModal, { ...props, meta: emptyMeta() }))).not.toContain('Play next run at')
+  })
+
   it('the blueprint library: save choice with slots, and the start choice once the perk is owned', () => {
     const entry = { run: 1, kit: won.stallKit! }
     const props = { state: won, defs: DEFS, onClose: noop, onFranchise: () => ({ ok: true as const }) }

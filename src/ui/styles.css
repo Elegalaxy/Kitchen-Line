@@ -3299,3 +3299,36 @@ kbd {
 .rent-hint {
   margin: 0 0 4px;
 }
+
+/* Play next run at (GAME_DESIGN 8.2, Play tier): a radio per tier; the effects of the tier sit in a grid under its name. */
+.tier-option {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.tier-name {
+  flex: 1 1 120px;
+  font-weight: 600;
+}
+
+.tier-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 2px 12px;
+  flex: 1 1 100%;
+  margin: 0 0 0 26px;
+}
+
+.tier-stats dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.tier-stats dd {
+  margin: 0;
+}
+
+.prestige-note {
+  color: var(--text-muted);
+  font-weight: 400;
+}

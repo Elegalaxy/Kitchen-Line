@@ -162,6 +162,68 @@ describe('franchiseView blueprint library', () => {
   })
 })
 
+describe('franchiseView play tier', () => {
+  const owned = { coldRoom: 1, nightShelf: 1, supplier: 1 }
+  const reachedSilver = { ...emptyMeta(), prestige: 2, perks: owned }
+
+  it('lists the tiers 0 to the tier reached with their effects; the tier reached is the default', () => {
+    const v = franchiseView(won, reachedSilver, DEFS, [])
+    expect(v.playTier).toBe(2)
+    expect(v.playTiers.map((o) => [o.tier, o.rent, o.points, o.slots, o.branches, o.reached, o.selected])).toEqual([
+      [0, '100%', '+0%', '2', '3', false, false],
+      [1, '125%', '+25%', '3', '3', false, false],
+      [2, '150%', '+50%', '3', '4', true, true],
+    ])
+    expect(v.playTiers[0].name).toBe('Tier 0 · no prestige')
+    expect(v.playTiers[2].name).toBe('Tier 2 · Silver')
+    expect(v.confirmRows.find((r) => r.label === 'Next run played at')?.value).toBe('Tier 2 · Silver')
+  })
+
+  it('Gold shows its patience change; lower tiers none', () => {
+    const v = franchiseView(won, { ...emptyMeta(), prestige: 3 }, DEFS, [])
+    expect(v.playTiers.map((o) => o.patience)).toEqual([null, null, null, '▼ -20%'])
+  })
+
+  it('has one option and no row at tier 0 (nothing to choose)', () => {
+    const v = franchiseView(won, emptyMeta(), DEFS, [])
+    expect(v.playTiers).toHaveLength(1)
+    expect(v.confirmRows.some((r) => r.label === 'Next run played at')).toBe(false)
+  })
+
+  it('a lower choice takes the played tier\'s rule slots and disables the picks above them with the tier that gives more', () => {
+    const v = franchiseView(won, reachedSilver, DEFS, [], { playTier: 0 })
+    expect(v.playTier).toBe(0)
+    expect(v.slotsText).toBe('2 / 2')
+    expect(v.rulesSelected).toHaveLength(2)
+    const off = v.ruleCards.find((c) => !c.on)
+    expect(off?.canToggle).toBe(false)
+    expect(off?.toggleReason).toBe('3 slots from Bronze')
+    expect(franchiseView(won, reachedSilver, DEFS, [], { playTier: 1 }).slotsText).toBe('3 / 3')
+  })
+
+  it('a stored choice is the default; a choice above the tier reached is clamped; a rank-up resets the stored one', () => {
+    const stored = { ...reachedSilver, playTier: 1 }
+    expect(franchiseView(won, stored, DEFS, []).playTier).toBe(1)
+    expect(franchiseView(won, stored, DEFS, [], { playTier: 7 }).playTier).toBe(2)
+    const rich = { ...stored, points: 99, history: [{ run: 1, seed: 'x', days: 1, profit: 0, chainProfit: 0, points: 1, prestige: 2 }] }
+    const ranked = franchiseView(won, rich, DEFS, [], { rankUp: true })
+    expect(ranked.rankChosen).toBe(true)
+    expect(ranked.playTier).toBe(3)
+  })
+
+  it('the top bar badge names the tier played and, when lower, the tier reached', () => {
+    const b = prestigeBadge({ ...won, prestige: 1 }, DEFS, 2)
+    expect(b?.text).toBe('★ Bronze')
+    expect(b?.note).toBe('(Silver reached)')
+    expect(b?.tooltip).toContain('Silver reached')
+    expect(prestigeBadge({ ...won, prestige: 2 }, DEFS, 2)?.note).toBeNull()
+    const zero = prestigeBadge(won, DEFS, 2)
+    expect(zero?.text).toBe('Tier 0')
+    expect(zero?.note).toBe('(Silver reached)')
+    expect(prestigeBadge(won, DEFS, 0)).toBeNull()
+  })
+})
+
 describe('franchiseView prestige', () => {
   const base = { ...emptyMeta(), runsCompleted: 1, points: 100, history: [{ run: 1, seed: 'kitchen-line', days: 20, profit: 0, chainProfit: 0, points: 30 }] }
 
