@@ -1,6 +1,6 @@
 # Gold challenge: impatient regulars
 
-Status: in progress (see each step). User approved the recommended defaults on 2026-12-17 and explicitly reversed the 2026-12-16 decision "the challenge is branch rent only": Gold (prestige tier 3, 175% rent) also gets Option A, impatient regulars: customer patience -20%. GAME_DESIGN 8.2 (Prestige tiers) and the changelog are the source of the rules and numbers.
+Status: built and measured (Steps 0 to 4 `done`, 2026-12-17). The -20% was kept (user-approved number); the measured effect is smaller than the target, see Results. User approved the recommended defaults on 2026-12-17 and explicitly reversed the 2026-12-16 decision "the challenge is branch rent only": Gold (prestige tier 3, 175% rent) also gets Option A, impatient regulars: customer patience -20%. GAME_DESIGN 8.2 (Prestige tiers) and the changelog are the source of the rules and numbers.
 
 Goal: Gold had a challenge only through rent; this adds a play-time challenge. Runs at tiers 0 to 2 are byte-identical.
 
@@ -24,13 +24,23 @@ Status: `done`. types, content, `patienceDeltaOf`, customers, tests (prestige.te
 - 2026-12-17: sim and content tests pass; 15 layouts, `--journey --seeds 8`, `--meta --seeds 8` and `--meta --runs 5 --seeds 8` byte-identical to the base (cmp; no 8-seed run reaches Gold).
 
 ### Step 2: Harness `--start-tier N`
-Status: `todo`. Needs `--meta`: the meta starts with prestige N and a synthetic history entry at tier N so `rankUp` stays valid.
+Status: `done`. `startTierMeta`, flag, header and prestige block; tests (args, franchise). Needs `--meta`: the meta starts with prestige N and a synthetic history entry at tier N so `rankUp` stays valid.
 
 ### Step 3: UI
-Status: `todo`. Franchise modal Prestige section and `PrestigeConfirm`: key-value row "Customer patience -20%" at Gold; end screen Prestige row; top bar badge tooltip.
+Status: `done`. Browser check not done (the built-in pane timed out); render tests cover the markup. Franchise modal Prestige section and `PrestigeConfirm`: key-value row "Customer patience -20%" at Gold; end screen Prestige row; top bar badge tooltip.
 
 ### Step 4: Measure
-Status: `todo`. `npm run sim -- --journey --meta --runs 3 --start-tier 3 --seeds 20` with `patienceDelta` 0 (local, uncommitted) against -20. Targets: 20/20 reach the chain end screen; chain end screen median +1 to +3 days against Gold rent-only; max <= 35; 0 loss days. One tuning round allowed (-20 to -15).
+Status: `done` (targets partly missed, see Results). `npm run sim -- --journey --meta --runs 3 --start-tier 3 --seeds 20` with `patienceDelta` 0 (local, uncommitted) against -20. Targets: 20/20 reach the chain end screen; chain end screen median +1 to +3 days against Gold rent-only; max <= 35; 0 loss days. One tuning round allowed (-20 to -15).
 
 ## Results
-(Step 4.)
+Command: `npm run sim -- --journey --meta --runs 3 --start-tier 3 --seeds 20` (every run at Gold, 20 seeds, snapshots of the tree so the sims did not disturb edits). A = `patienceDelta` 0 (rent only, local edit, not committed), B = -20, C = -15 (the one allowed tuning round).
+
+| Run | A (rent only): chain end screen day median (max) | B (-20): median (max) | C (-15): median (max) | Loss days A / B / C | FP median A / B / C |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 31 (34) | 30 (40) | 31 (40) | 0 / 0 / 0 | 66 / 66 / 66 |
+| 2 | 24 (31) | 25 (34) | 24 (30) | 0 / 0 / 0 | 66 / 68 / 68 |
+| 3 | 24 (28) | 24 (27) | 24 (27) | 0 / 0 / 0 | 66 / 66 / 66 |
+
+Restaurant end screen day is 17 / 13 / 13 in all three. 20/20 seeds reach the chain end screen in every run and variant, and there are no loss days.
+
+Verdict: the targets "median +1 to +3 days over Gold rent-only" and "max <= 35" are NOT met. The effect of -20% is within noise (median -1, +1, 0 days; the run 1 maximum 40 comes from one seed, journey-9, where the scripted player opens a 4th branch (br4 day 39) in B and C but not in A, an artefact of the player's branch policy, not of patience), and -15 is no different. The scripted player's pantry-throttled lines rarely lose customers to patience, so patience is a weak lever for it; a human who runs a flooded line would feel it more. Left at -20 as the user decided; a stronger number (-30 or more) is an open tuning question and was not tried (one round allowed). Lost-patience customers per restaurant day is not printed by the harness and was not measured.
