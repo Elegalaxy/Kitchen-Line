@@ -72,3 +72,16 @@ Same command at -20, after the 6.2 rule change (doc/plans/2026-12-18-queue-study
 | Loss days | 0 / 0 / 0 | 0 / 0 / 0 |
 
 Gold got a little easier (median 1 to 2 days sooner).
+
+## What-if: capacity levers (2026-12-18, measurement only)
+
+`--meta --runs 2 --start-tier 3 --seeds 20`, restaurant tier changed by a temporary probe. Runs 1 / 2.
+
+| Variant | Chain end screen, median day | Lost a restaurant day, all reasons | Loss days |
+| --- | --- | --- | --- |
+| Today | 29 / 23 | 10.8 / 9.3 | 0 |
+| Queue 4 places shorter | 30 / 23 | 12.4 / 11.1 | 0 |
+| Queue 7 places shorter | 30 / 24 | 17.3 / 15.3 | 0 |
+| Arrivals +25% | 26 / 20 | 21.1 / 19.7 | 0 |
+
+No capacity lever makes the run noticeably longer; more arrivals makes it shorter. A shorter queue would only be felt as more turned-away customers.
