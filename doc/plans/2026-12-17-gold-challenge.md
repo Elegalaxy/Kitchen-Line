@@ -59,3 +59,16 @@ Same command, -30 and a fresh -20 control run side by side. Runs 1 / 2 / 3, 20 s
 
 Result: -30 moves losses from "queue full" to "patience" and leaves the total and the days unchanged, so the targets are still not met. User decision 2026-12-18: keep -20. A patience cut alone cannot make Gold harder for this player, because customers who leave sooner free queue places for others.
 
+## Re-measure after ready dishes pass a full queue (2026-12-18)
+
+Same command at -20, after the 6.2 rule change (doc/plans/2026-12-18-queue-study.md). Runs 1 / 2 / 3.
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Chain end screen day, median | 30 / 25 / 24 | 29 / 23 / 23 |
+| Chain end screen day, max | 40 / 34 / 27 | 34 / 26 / 25 |
+| Lost to patience a restaurant day | 6.8 / 6.8 / 7.2 | 6.9 / 6.7 / 7.2 |
+| Lost to a full queue a restaurant day | 4.6 / 4.8 / 5.1 | 2.6 / 2.6 / 3.1 |
+| Loss days | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Gold got a little easier (median 1 to 2 days sooner).

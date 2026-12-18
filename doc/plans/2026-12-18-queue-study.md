@@ -34,3 +34,9 @@ Not measured: waste and profit per day for the 40-tick throttle, and `--meta` / 
 ## Decision (2026-12-18)
 
 User chose option 1, now in GAME_DESIGN 6.2 and `sim/customers.ts`. 20 seeds after the change: queue full 3.5 (was 6.3), patience 5.2, no match 1.5, end screen median day 16 (was 17), chain end 27 (was 28), no loss days.
+
+## Faster shared lines, with waste and profit (2026-12-18)
+
+After the rule change, 20 seeds, rice bowl and sandwich pantries at 40 ticks instead of 80, per restaurant day: profit $497.5 against $493.1, spoiled in service 85.3 against 66.6, left at close 18.5 against 15.2, patience losses 3.5 against 5.2, queue full 2.7 against 3.5.
+
+Not adopted: about 1% more profit for 28% more spoilage, and at 40 ticks the scripted player's trend and catering speed-ups (which only act on lines slower than 40) would stop doing anything.
