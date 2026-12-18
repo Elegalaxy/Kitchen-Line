@@ -9,9 +9,9 @@
 - **Active Decisions / Constraints:**
   - Catering pairs and desserts stay opt-in for the scripted player (`--catering`, `--dessert`).
   - Gold patience -20% did not measurably slow the scripted player (targets missed, plan `doc/plans/2026-12-17-gold-challenge.md`).
-  - Trial of Gold -30% (2026-12-18): no change in days or total customers lost (losses move from queue full to patience). Code stays -20.
+  - Trial of Gold -30% (2026-12-18): no change in days or total customers lost (losses move from queue full to patience). User decision 2026-12-18: keep -20; rent is the real Gold challenge.
   - `--fourth-branch` stays off: payback about 22 nights.
   - On 4 journey seeds a restaurant day loses 6.8 customers to a full queue, 5.0 to patience, 1.1 to no match.
   - Perf tests can fail under load; run them alone.
   - Work in a worktree; commit and push each finished piece. Implementers in parallel only under the machine-wide "Parallel agents" rule.
-- **Exact Next Step:** The user decides: (1) Gold: leave -20% (rent is the real challenge), use -30% anyway, or a different challenge; (2) catering pairs / desserts default on or opt-in; (3) overnight cleanup cost (player pauses pantries before close, cheaper refills, or leave it).
+- **Exact Next Step:** The user decides: (1) catering pairs / desserts default on or opt-in; (2) overnight cleanup cost (player pauses pantries before close, cheaper refills, or leave it).

@@ -57,5 +57,5 @@ Same command, -30 and a fresh -20 control run side by side. Runs 1 / 2 / 3, 20 s
 | Lost, all reasons | 12.7 / 11.6 / 12.3 | 12.9 / 11.6 / 12.5 |
 | Loss days | 0 / 0 / 0 | 0 / 0 / 0 |
 
-Result: -30 moves losses from "queue full" to "patience" and leaves the total and the days unchanged, so the targets are still not met. Code stays at -20 until the user decides. A patience cut alone cannot make Gold harder for this player, because customers who leave sooner free queue places for others.
+Result: -30 moves losses from "queue full" to "patience" and leaves the total and the days unchanged, so the targets are still not met. User decision 2026-12-18: keep -20. A patience cut alone cannot make Gold harder for this player, because customers who leave sooner free queue places for others.
 
