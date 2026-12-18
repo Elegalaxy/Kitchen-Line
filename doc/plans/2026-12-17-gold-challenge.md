@@ -44,3 +44,18 @@ Command: `npm run sim -- --journey --meta --runs 3 --start-tier 3 --seeds 20` (e
 Restaurant end screen day is 17 / 13 / 13 in all three. 20/20 seeds reach the chain end screen in every run and variant, and there are no loss days.
 
 Verdict: the targets "median +1 to +3 days over Gold rent-only" and "max <= 35" are NOT met. The effect of -20% is within noise (median -1, +1, 0 days; the run 1 maximum 40 comes from one seed, journey-9, where the scripted player opens a 4th branch (br4 day 39) in B and C but not in A, an artefact of the player's branch policy, not of patience), and -15 is no different. The scripted player's pantry-throttled lines rarely lose customers to patience, so patience is a weak lever for it; a human who runs a flooded line would feel it more. Left at -20 as the user decided; a stronger number (-30 or more) is an open tuning question and was not tried (one round allowed). Lost-patience customers per restaurant day is not printed by the harness and was not measured.
+
+## Trial of -30 (2026-12-18, user request)
+Same command, -30 and a fresh -20 control run side by side. Runs 1 / 2 / 3, 20 seeds each.
+
+| Measure | -20 | -30 |
+| --- | --- | --- |
+| Chain end screen day, median | 30 / 25 / 24 | 30 / 24 / 24 |
+| Chain end screen day, max | 40 / 34 / 27 | 40 / 34 / 27 |
+| Lost to patience a restaurant day | 6.8 / 6.8 / 7.2 | 7.8 / 7.7 / 8.2 |
+| Lost to a full queue a restaurant day | 4.6 / 4.8 / 5.1 | 3.8 / 3.9 / 4.3 |
+| Lost, all reasons | 12.7 / 11.6 / 12.3 | 12.9 / 11.6 / 12.5 |
+| Loss days | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Result: -30 moves losses from "queue full" to "patience" and leaves the total and the days unchanged, so the targets are still not met. Code stays at -20 until the user decides. A patience cut alone cannot make Gold harder for this player, because customers who leave sooner free queue places for others.
+
