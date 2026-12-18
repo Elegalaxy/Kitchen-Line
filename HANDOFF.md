@@ -14,4 +14,4 @@
   - A full queue still admits a customer whose dish is ready (user decision 2026-12-18). 20 seeds, lost a restaurant day: 3.5 queue full, 5.2 patience, 1.5 no match (study `doc/plans/2026-12-18-queue-study.md`).
   - Perf tests can fail under load; run them alone.
   - Work in a worktree; commit and push each finished piece. Implementers in parallel only under the machine-wide "Parallel agents" rule.
-- **Exact Next Step:** The user decides: (1) catering pairs / desserts default on or opt-in; (2) overnight cleanup cost (player pauses pantries before close, cheaper refills, or leave it).
+- **Exact Next Step:** No decision is open. The scripted player already pauses pantries before close (since 2026-11-22), and catering pairs and desserts stay opt-in. Next work is a new idea from the user, or a Gold challenge based on serving capacity (needs a plan).
