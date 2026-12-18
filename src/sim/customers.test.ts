@@ -237,6 +237,29 @@ describe('choice and losses', () => {
     expect(s.waiting).toEqual(crowd)
   })
 
+  it('a full queue still takes a customer whose dish is ready, unless someone waiting will get that copy', () => {
+    const crowd = Array.from({ length: WAITING_CAP.stall }, (_, i) => customer(1000 + i, 'salad', 450, 1_000_000))
+    const arriveWith = (waiting: Customer[], shelf: string[]): GameState => {
+      const s = bare(300)
+      s.menu = [{ dish: 'fries', price: 300 }]
+      s.waiting = structuredClone(waiting)
+      pass(s).shelf = shelf.map((type, i) => item(i + 1, type))
+      for (let i = 0; i < 3000 && s.today.customers === 0; i += 1) {
+        s.tick = i
+        stepArrivals(s, DEFS)
+      }
+      expect(s.today.customers).toBe(1)
+      return s
+    }
+    const ready = arriveWith(crowd, ['fries'])
+    expect(ready.today.lostFull).toBe(0)
+    expect(ready.waiting).toHaveLength(crowd.length + 1)
+    expect(arriveWith(crowd, []).today.lostFull).toBe(1)
+    const spokenFor = [...crowd.slice(1), customer(2000, 'fries', 300, 1_000_000)]
+    expect(arriveWith(spokenFor, ['fries']).today.lostFull).toBe(1)
+    expect(arriveWith(spokenFor, ['fries', 'fries']).today.lostFull).toBe(0)
+  })
+
   it('the restaurant tier waits for up to 10 orders', () => {
     const s = bare(300)
     s.tier = 'restaurant'

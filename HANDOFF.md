@@ -11,7 +11,7 @@
   - Gold patience -20% did not measurably slow the scripted player (targets missed, plan `doc/plans/2026-12-17-gold-challenge.md`).
   - Trial of Gold -30% (2026-12-18): no change in days or total customers lost (losses move from queue full to patience). User decision 2026-12-18: keep -20; rent is the real Gold challenge.
   - `--fourth-branch` stays off: payback about 22 nights.
-  - On 4 journey seeds a restaurant day loses 6.8 customers to a full queue, 5.0 to patience, 1.1 to no match.
+  - A full queue still admits a customer whose dish is ready (user decision 2026-12-18). 20 seeds, lost a restaurant day: 3.5 queue full, 5.2 patience, 1.5 no match (study `doc/plans/2026-12-18-queue-study.md`).
   - Perf tests can fail under load; run them alone.
   - Work in a worktree; commit and push each finished piece. Implementers in parallel only under the machine-wide "Parallel agents" rule.
 - **Exact Next Step:** The user decides: (1) catering pairs / desserts default on or opt-in; (2) overnight cleanup cost (player pauses pantries before close, cheaper refills, or leave it).

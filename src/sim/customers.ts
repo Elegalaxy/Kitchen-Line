@@ -9,7 +9,8 @@
 //      weighted pick per liked dish without repeats (weights = dish popularity, dishes in
 //      defs order), then budget percent (90..140), then patience (300..600). After the draws
 //      the customer chooses the first liked dish that is on the menu at price <= budget;
-//      none -> lostNoMatch; waiting full -> lostFull; otherwise they join `waiting`.
+//      none -> lostNoMatch; waiting full and no copy of the dish free on a shelf -> lostFull;
+//      otherwise they join `waiting` (with a free copy, part 3 serves them in the same tick).
 //   3. Matching: each dish on the pass shelf (oldest first) goes to the oldest waiting
 //      customer who ordered exactly that dish (a sale, economy.ts). Unmatched dishes stay.
 //      Drinks pack: a served customer (not a critic) may then take the first menu drink waiting on the shelf of any pass
@@ -128,6 +129,15 @@ function drawCustomer(state: GameState, defs: Defs): Customer | null {
   }
 }
 
+/** True when the pass shelves hold more copies of `dish` than customers already waiting for it. */
+function hasReadyCopy(state: GameState, dish: DishId): boolean {
+  let spare = 0
+  for (const b of Object.values(state.buildings)) {
+    if (b.kind === 'pass') spare += b.shelf.filter((item) => item.type === dish).length
+  }
+  return spare > state.waiting.filter((c) => c.dish === dish).length
+}
+
 /** Mutates `state`: maybe one customer arrives this tick and chooses (or is lost). */
 export function stepArrivals(state: GameState, defs: Defs): void {
   const chance = arrivalChance(state, defs)
@@ -151,7 +161,7 @@ export function stepArrivals(state: GameState, defs: Defs): void {
     state.events.push({ type: 'customerLeft', tick: state.tick, id: c.id, reason: 'noMatch', dish: null })
     return
   }
-  if (state.waiting.length >= waitingCap(state, defs)) {
+  if (state.waiting.length >= waitingCap(state, defs) && !hasReadyCopy(state, choice.dish)) {
     recordLoss(state, 'full', first)
     submitRating(state, defs, c, rateLost('full'))
     state.events.push({ type: 'customerLeft', tick: state.tick, id: c.id, reason: 'full', dish: choice.dish })

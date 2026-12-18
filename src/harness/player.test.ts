@@ -105,7 +105,7 @@ describe('runJourney', () => {
   }, 120_000)
 
   it('buys the second pass, the second fryer line into it and all four restaurant upgrades', () => {
-    const r = runJourney(DEFS, 'journey-1', { maxDays: 30 })
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 30, secondFryer: 'always' })
     const passes = Object.values(r.state.buildings).filter((b) => b.kind === 'pass')
     expect(passes.map((p) => [p.x, p.y])).toEqual([[7, 2], [9, 2]])
     const feed = r.state.buildings[r.state.tiles[3 * r.state.width + 9] as number]
@@ -117,7 +117,7 @@ describe('runJourney', () => {
   }, 120_000)
 
   it('--no-pass2 and --no-upgrades keep the old east join and buy no upgrade', () => {
-    const r = runJourney(DEFS, 'journey-1', { maxDays: 30, pass2: false, upgrades: false })
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 30, secondFryer: 'always', pass2: false, upgrades: false })
     expect(Object.values(r.state.buildings).filter((b) => b.kind === 'pass')).toHaveLength(1)
     const feed = r.state.buildings[r.state.tiles[3 * r.state.width + 9] as number]
     expect(feed).toMatchObject({ kind: 'belt', dir: 3 })
