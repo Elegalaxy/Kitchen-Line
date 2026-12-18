@@ -1,14 +1,16 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, catering pairs + dessert pack, 2026-12-17)
-- **Current Goal:** Two packs built and measured: two-dish catering orders (plan `doc/plans/2026-12-17-catering-pairs.md`) and the Dessert pack (`2026-12-17-dessert.md`). Both are opt-in for the scripted player (`--catering`, `--dessert`); default outputs are byte-identical to before. Prestige work from the tiercheat/goldtier chats is unchanged (see its plans).
+- **Last Updated By:** Claude (main chat, browser re-check and harness lines, 2026-12-18)
+- **Current Goal:** Prestige tiers, Gold challenge, play tier, two-dish catering and the Dessert pack are built, pushed and checked. Nothing is in progress from this chat; what remains is user decisions.
 - **Recent Changes & Files Touched:**
-  - Catering pairs: `CateringOrder.second` and `nextCateringDay` in `src/sim/catering.ts`, constants `CATERING_PAIR_*`, save validation only when present, `cateringView.ts` / `MenuPanel.tsx` / `OrdersStrip.tsx` (two dish rows, chip tooltip, "Next catering day" line), player/journey support.
-  - Dessert pack: Freezer (`freezer` BuildingKind through sim, save, UI, canvas), milk / ice cream / sundae, melt `MELT_SPOIL_TICKS` 300, third add-on group (`DishDef.dessert`, `DESSERT_MENU_CAP` 1, `addOnGroup` in `src/sim/menu.ts`), Desserts block in the Menu tab, dev layout `dessertLine`, player project `dessert` (`--dessert`).
-  - No save version bump; new fields optional.
+  - `src/content/drinkPool.test.ts`: 30 s timeout on the 4000-tick test (load flake).
+  - `src/harness/journey.ts`: add-ons line is labelled "drinks, sides, desserts"; new "customers lost a restaurant day" line (patience / no match / queue full). Both change the journey text, not hashes, so old saved outputs no longer match byte for byte.
+  - Browser-checked: two-dish catering card (375 and 1280 px), "Next catering day" line, PRO marker on all four pro stations, Freezer and Desserts menu, play-tier selector. No console errors.
 - **Active Decisions / Constraints:**
-  - Catering pairs, measured (20 seeds): completion 84%, catering 2.7% of restaurant sales, 0 loss days, chain end screen 28 / 30 (none 28 / 31). Quantities tuned 4 to 7 -> 4 to 8. Stays opt-in only because the scripted player opts in; one line in `args.ts` turns it on.
-  - Dessert, measured: 1.0 to 1.1% of restaurant sales after prices $1.50 / $2.50 -> $2.00 / $3.50 (only the price moves the share; about 4 sold a day, 17 to 18 melt). Chain end screen median 29 vs 28 in meta run 1, so opt-in. The player sells ice cream only (no sundae).
-  - Perf tests and `drinkPool.test.ts` can time out under load; run alone.
-  - Work in a worktree; commit and push each finished piece.
-- **Exact Next Step:** The user decides whether catering pairs go on by default for the scripted player, and whether desserts need more demand (offer to more customers) to be worth the line. Not browser-checked: the "Next catering day" line (unit-tested only) and the freezer on the canvas (DOM checks only).
+  - Catering pairs and desserts stay opt-in for the scripted player (`--catering`, `--dessert`).
+  - Gold patience -20% did not measurably slow the scripted player (targets missed, plan `doc/plans/2026-12-17-gold-challenge.md`).
+  - `--fourth-branch` stays off: payback about 22 nights.
+  - On 4 journey seeds a restaurant day loses 6.8 customers to a full queue, 5.0 to patience, 1.1 to no match.
+  - Perf tests can fail under load; run them alone.
+  - Work in a worktree; commit and push each finished piece. Implementers in parallel only under the machine-wide "Parallel agents" rule.
+- **Exact Next Step:** The user decides: (1) Gold: try -30%, another challenge, or leave it; (2) catering pairs / desserts default on or opt-in; (3) overnight cleanup cost (player pauses pantries before close, cheaper refills, or leave it).
