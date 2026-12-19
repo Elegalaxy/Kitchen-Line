@@ -215,7 +215,7 @@ export default function Inspector({
         )}
         <Row k="Holding">{heldText(defs, heldItems(b))}</Row>
         {b.kind === 'pass' && (
-          <Row k="Delivered">
+          <Row k="Arrived">
             <span className="num">{b.delivered}</span>
           </Row>
         )}

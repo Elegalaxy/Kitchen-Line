@@ -427,9 +427,10 @@ function drawStation(ctx: CanvasRenderingContext2D, state: GameState, defs: Defs
   if (b.kind !== 'pass' && b.kind !== 'bin') drawStatusBadge(ctx, shownStatus(state.phase, b), b.x, b.y, tile, p)
   drawProgress(ctx, b, defs, tile, p)
   drawAssemblerPips(ctx, b, defs, tile, p)
-  // Items inside stations are a count, not moving shapes.
+  // Items inside stations are a count, not moving shapes. The pass badge is how
+  // many dishes are on the shelf right now. `delivered` is the lifetime total.
   let count = 0
-  if (b.kind === 'pass') count = b.delivered
+  if (b.kind === 'pass') count = b.shelf.length
   else if (b.kind === 'chopper' || b.kind === 'blender' || b.kind === 'oven' || b.kind === 'freezer' || b.kind === 'fryer' || b.kind === 'stove') count = b.input.length + (b.output === null ? 0 : 1)
   else if (b.kind === 'splitter' || b.kind === 'merger' || b.kind === 'filter') count = b.buf === null ? 0 : 1
   else if (b.kind === 'assembler') count = Object.values(b.inputs).reduce((n, l) => n + l.length, 0) + (b.output === null ? 0 : 1)
