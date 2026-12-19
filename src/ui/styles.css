@@ -417,6 +417,43 @@ body {
   font-size: 0.875rem;
 }
 
+/* Desktop keeps R and Esc. Phones and coarse pointers get Rotate / Cancel by the grid. */
+.build-controls-slot,
+.hint-touch {
+  display: none;
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .hint-keys {
+    display: none;
+  }
+
+  .hint-touch {
+    display: inline;
+  }
+
+  /* Reserved so picking a tool does not shove the palette. The buttons sit directly
+     under the grid, so they stay with it without covering the tile line. */
+  .build-controls-slot {
+    display: block;
+    min-height: 52px;
+    padding: 4px 0;
+  }
+
+  .build-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .build-controls .btn {
+    flex: 1 1 0;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    text-align: center;
+  }
+}
+
 /* Touch pans the grid and the page natively; only the belt tool takes every touch, to draw. */
 .grid-canvas {
   touch-action: manipulation;
@@ -2967,7 +3004,7 @@ kbd {
   }
 
   .hint {
-    min-height: 4.4em;
+    min-height: 5.6em;
   }
 
   .tile-info {
