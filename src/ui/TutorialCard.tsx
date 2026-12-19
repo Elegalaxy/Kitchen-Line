@@ -35,7 +35,9 @@ function Step({ step, isCurrent }: { step: TutorialStep; isCurrent: boolean }) {
   )
 }
 
-export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapshot; ui: UiState }) {
+export default function TutorialCard({ ctx, snap, ui, onOpenService }: {
+  ctx: Ctx; snap: Snapshot; ui: UiState; onOpenService: () => void
+}) {
   const { store } = ctx
   const view = tutorialView(snap.state)
   const [showDone, setShowDone] = useState(false)
@@ -115,7 +117,7 @@ export default function TutorialCard({ ctx, snap, ui }: { ctx: Ctx; snap: Snapsh
           type="button"
           className="btn-primary tut-btn"
           disabled={openReason !== null}
-          onClick={() => store.dispatch({ type: 'openService' })}
+          onClick={onOpenService}
         >
           <span aria-hidden="true">▶</span> Open for service
         </button>

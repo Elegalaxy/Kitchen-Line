@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { canFranchise } from '../sim/franchise.ts'
 import { prestigeOf } from '../sim/prestige.ts'
 import type { Defs } from '../sim/types.ts'
-import { handleHotkey, togglePantriesAction } from './actions.ts'
+import { handleHotkey, report, togglePantriesAction } from './actions.ts'
 import type { Ctx } from './actions.ts'
 import GridCanvas from './canvas/GridCanvas.tsx'
 import DaySummary from './DaySummary.tsx'
@@ -20,6 +20,9 @@ import SidePanel from './SidePanel.tsx'
 import { getBrowserStorage } from './persistence.ts'
 import MetaNotice from './MetaNotice.tsx'
 import SaveNotice from './SaveNotice.tsx'
+import ServiceWarning from './ServiceWarning.tsx'
+import { serviceIssues } from './serviceReadiness.ts'
+import type { ServiceIssue } from './serviceReadiness.ts'
 import { getGameSession } from './session.ts'
 import { clearTutorialDone, clearTutorialHelp, guideHiddenForRun, newGameRearmsGuide, readTutorialDone } from './tutorialLatch.ts'
 import { useSnapshot } from './store.ts'
@@ -84,6 +87,19 @@ export default function App() {
   const snap = useSnapshot(store)
   const ui = useUi(uiStore)
   const ctx: Ctx = { store, ui: uiStore }
+  const [serviceWarning, setServiceWarning] = useState<ServiceIssue[]>([])
+  const openService = (): void => {
+    setServiceWarning([])
+    report(ctx, store.dispatch({ type: 'openService' }))
+  }
+  const requestOpenService = (): void => {
+    const state = store.getState()
+    if (state.phase !== 'build') return
+    const issues = serviceIssues(state, store.defs)
+    debugLog('[ui]', 'pre-service route check', issues.map(({ dish }) => dish))
+    if (issues.length === 0) openService()
+    else setServiceWarning(issues)
+  }
 
   useEffect(() => {
     debugLog('[ui]', 'app mounted')
@@ -116,7 +132,11 @@ export default function App() {
 
   return (
     <main className="app">
-      <TopBar ctx={ctx} store={store} snap={snap} run={session.meta.runsCompleted + 1} reachedTier={prestigeOf(session.meta)} onNewGame={newGame} />
+      <TopBar ctx={ctx} store={store} snap={snap} run={session.meta.runsCompleted + 1} reachedTier={prestigeOf(session.meta)}
+        onNewGame={newGame} onOpenService={requestOpenService} />
+      {serviceWarning.length > 0 && (
+        <ServiceWarning issues={serviceWarning} onCancel={() => setServiceWarning([])} onOpen={openService} />
+      )}
       {metaNotice !== null && <MetaNotice reason={metaNotice} onDismiss={() => setMetaNotice(null)} />}
       {snap.state.phase === 'summary' && (
         <DaySummary state={snap.state} defs={store.defs} onDismiss={() => store.dispatch({ type: 'dismissSummary' })}
@@ -146,7 +166,7 @@ export default function App() {
           <GoalTracker snap={snap} defs={store.defs} />
           <OrdersStrip state={snap.state} defs={store.defs} />
           <div className="play">
-            <TutorialCard ctx={ctx} snap={snap} ui={ui} />
+            <TutorialCard ctx={ctx} snap={snap} ui={ui} onOpenService={requestOpenService} />
             <div className="play-main">
               <GridCanvas store={store} ui={uiStore} />
               <TileInfo state={snap.state} defs={store.defs} ui={ui} />

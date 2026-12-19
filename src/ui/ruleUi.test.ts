@@ -86,7 +86,9 @@ describe('top bar Run stat', () => {
   const html = (rules?: Record<string, number>): string => {
     const store = createStore(DEFS, restaurant(rules))
     const ctx = { store, ui: createUiStore() }
-    return renderToStaticMarkup(createElement(TopBar, { ctx, store, snap: store.getSnapshot(), run: 2, onNewGame: () => undefined }))
+    return renderToStaticMarkup(createElement(TopBar, {
+      ctx, store, snap: store.getSnapshot(), run: 2, onNewGame: () => undefined, onOpenService: () => undefined,
+    }))
   }
   it('is a plain stat without rules and a disclosure with them', () => {
     expect(html()).toContain('<dl class="stat stat-run" title="Franchise run 2">')

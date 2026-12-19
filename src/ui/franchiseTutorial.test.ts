@@ -22,7 +22,9 @@ function cardMarkup(runsCompleted: number): string {
   const ui = createUiStore()
   ui.set({ guideDone: guideHiddenForRun(runsCompleted) })
   const ctx: Ctx = { store, ui }
-  return renderToStaticMarkup(createElement(TutorialCard, { ctx, snap: store.getSnapshot(), ui: ui.get() }))
+  return renderToStaticMarkup(createElement(TutorialCard, {
+    ctx, snap: store.getSnapshot(), ui: ui.get(), onOpenService: () => undefined,
+  }))
 }
 
 describe('tutorial in franchised runs', () => {

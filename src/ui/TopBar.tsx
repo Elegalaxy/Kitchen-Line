@@ -37,7 +37,9 @@ const RUSH_BANDS = DAY_PHASE_STARTS.flatMap((p, i) => {
   return []
 })
 
-export default function TopBar({ ctx, store, snap, run, reachedTier = 0, onNewGame }: { ctx: Ctx; store: GameStore; snap: Snapshot; run: number; reachedTier?: number; onNewGame: () => void }) {
+export default function TopBar({ ctx, store, snap, run, reachedTier = 0, onNewGame, onOpenService }: {
+  ctx: Ctx; store: GameStore; snap: Snapshot; run: number; reachedTier?: number; onNewGame: () => void; onOpenService: () => void
+}) {
   const s = snap.state
   const phase = PHASE_TEXT[phaseKey(s)]
   const pct = (Math.min(s.dayTick, DAY_TICKS) / DAY_TICKS) * 100
@@ -135,7 +137,7 @@ export default function TopBar({ ctx, store, snap, run, reachedTier = 0, onNewGa
       </div>
       <div className="topbar-group topbar-actions">
         {s.phase === 'build' && (
-          <button type="button" className="btn-primary open-btn" onClick={() => store.dispatch({ type: 'openService' })}>
+          <button type="button" className="btn-primary open-btn" onClick={onOpenService}>
             <span aria-hidden="true">▶</span> Open<span className="tight-hide"> for service</span>
           </button>
         )}
