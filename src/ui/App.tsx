@@ -90,11 +90,13 @@ export default function App() {
     const stop = startLoop(store)
     const stopSound = attachSound(store)
     const actions: Ctx = { store, ui: uiStore }
-    // Space toggles pause. Default is prevented on keydown and keyup so a focused
-    // button does not also "click". Other hotkeys come from hotkeys.ts.
+    // Keep Space's native activation on focused controls. The grid and page
+    // background have no activation of their own, so Space can pause there.
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (isTextField(e.target)) return
+      if (e.defaultPrevented || isTextField(e.target)) return
       if (e.code === 'Space') {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (e.target !== document.body && e.target !== document.documentElement && !isGrid(e.target)) return
         e.preventDefault()
         if (!e.repeat) store.togglePause()
         return
@@ -104,16 +106,11 @@ export default function App() {
       if (e.repeat && action.type !== 'move') return
       if (handleHotkey(actions, action, isGrid(e.target))) e.preventDefault()
     }
-    const onKeyUp = (e: KeyboardEvent): void => {
-      if (e.code === 'Space' && !isTextField(e.target)) e.preventDefault()
-    }
     window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
     return () => {
       stop()
       stopSound()
       window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
     }
   }, [store, uiStore])
 
