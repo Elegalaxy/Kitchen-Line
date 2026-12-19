@@ -1,15 +1,18 @@
 // Summary modal helpers (Step 15): deltas carry an arrow and a sign, "lower is better" flips
-// the tone, zero shows no change; the hint sentence matches the plan; stars clamp; reviews
-// are picked lowest first.
+// the tone, zero shows no change; the takeaway uses recorded evidence and follows the KPIs.
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { Defs, Review } from '../sim/types.ts'
-import { addOnsView, countDelta, hintText, idleDishesLabel, moneyDelta, pickReviews, secondsDelta, splitDishRows, starsDelta, starsText } from './daySummaryView.ts'
-
-const DEFS = {
-  dishes: { fries: { name: 'Fries' } },
-  items: { tomato: { name: 'Tomato' } },
-} as unknown as Defs
+import { DEFS } from '../content/index.ts'
+import { DAY_TICKS } from '../sim/constants.ts'
+import { emptyDayStats } from '../sim/game.ts'
+import { bottleneckHintOf } from '../sim/summary.ts'
+import { runTicks } from '../sim/tick.ts'
+import type { DayStats, Defs, GameState, Review } from '../sim/types.ts'
+import DaySummary from './DaySummary.tsx'
+import { addOnsView, countDelta, dayTakeaway, idleDishesLabel, moneyDelta, pickReviews, secondsDelta, splitDishRows, starsDelta, starsText } from './daySummaryView.ts'
+import { newGameState } from './store.ts'
 
 describe('dish rows', () => {
   const none = { served: 0, lost: 0, sales: 0 }
@@ -53,12 +56,84 @@ describe('deltas', () => {
   })
 })
 
-describe('hintText', () => {
-  it('words each reason', () => {
-    expect(hintText({ kind: 'patience', dish: 'fries', count: 2 }, DEFS)).toBe('Customers gave up waiting for Fries')
-    expect(hintText({ kind: 'noMatch', count: 2 }, DEFS)).toBe("Menu or prices don't fit customers")
-    expect(hintText({ kind: 'waste', item: 'tomato', count: 2 }, DEFS)).toBe('Tomato spoiled on the line')
-    expect(hintText(null, DEFS)).toBeNull()
+describe('day takeaway', () => {
+  const menu = [{ dish: 'fries', price: 600 }]
+  const lost = (count: number) => ({ served: 0, sales: 0, lost: count })
+  const takeaway = (patch: Partial<DayStats>, state: Partial<GameState> = {}) => {
+    const day = { ...emptyDayStats(1), customers: 6, ...patch }
+    return dayTakeaway(day, bottleneckHintOf(day), { tier: 'stall', menu, unlocked: ['fries', 'salad'], ...state }, DEFS)
+  }
+
+  it('uses an unoffered first choice as a suggestion, not a count of lost orders', () => {
+    expect(takeaway({ lostNoMatch: 5, lostFull: 1, byDish: { salad: lost(2), soup: lost(4) } })).toEqual({
+      kind: 'menu-gap', dish: 'salad',
+      text: '5 customers found no match. Salad was a first choice but wasn’t on the menu. Try adding it in Menu and make sure it can reach the pass.',
+    })
+  })
+
+  it('suggests a price change for a no-match first choice that was on the menu', () => {
+    expect(takeaway({ lostNoMatch: 5, lostPatience: 1, byDish: { fries: lost(6) } })).toEqual({
+      kind: 'price', dish: 'fries',
+      text: '5 customers found no match. At least one customer couldn’t afford their first choice: Fries. Try a lower price.',
+    })
+  })
+
+  it('does not pin a mixed loss to a dish without evidence, but can use a retained no-match review', () => {
+    const day = { lostNoMatch: 3, lostPatience: 1, lostFull: 2, byDish: { fries: lost(3), salad: lost(2), burger: lost(1) } }
+    expect(takeaway(day).kind).toBe('no-match')
+    const review: Review = { stars: 2, text: 'Nothing fit', reason: 'noMatch', dish: 'fries' }
+    expect(takeaway({ ...day, reviews: [review] })).toMatchObject({ kind: 'price', dish: 'fries' })
+  })
+
+  it('recommends adding a main if the only listings are add-ons or out of season', () => {
+    const state = { tier: 'restaurant' as const, menu: [{ dish: 'lemonade', price: 250 }, { dish: 'fishTaco', price: 1000 }] }
+    expect(takeaway({ lostNoMatch: 6 }, state).text).toBe('6 customers found no match. Put a main dish you can serve on the menu.')
+  })
+
+  it('does not suggest an unoffered seasonal dish after its season ends', () => {
+    const state = { tier: 'restaurant' as const, unlocked: ['fries', 'salad', 'springRoll'] }
+    expect(takeaway({ day: 7, lostNoMatch: 6, byDish: { springRoll: lost(6) } }, state).kind).toBe('no-match')
+  })
+
+  it('gives a production or queue action without mislabeling the lost orders', () => {
+    expect(takeaway({ lostPatience: 4, lostNoMatch: 2, byDish: { salad: lost(2), fries: lost(4) } }).text)
+      .toBe('Customers gave up waiting for Fries. Try getting orders to the pass faster.')
+    expect(takeaway({ lostFull: 5, lostPatience: 1 }).text)
+      .toBe('Customers were turned away by a full queue. Try stocking the pass before the rush.')
+  })
+
+  it('distinguishes in-service waste, close, no arrivals, and a clean service', () => {
+    expect(takeaway({ served: 6, wasteSpoiled: 2, spoiledByItem: { tomato: 2 } }).text)
+      .toBe('Tomato went to waste during service. Try slowing the pantry supply.')
+    expect(takeaway({ served: 6, wasteSpoiled: 2, wasteOvernight: 2 }).text).toContain('pausing pantries before closing')
+    expect(takeaway({ served: 5 }).kind).toBe('closing')
+    expect(takeaway({ customers: 0 }).text).toContain('No customers arrived. Run another service')
+    expect(takeaway({ served: 6 }).kind).toBe('none')
+  })
+})
+
+describe('DaySummary placement', () => {
+  const render = (state: GameState) => renderToStaticMarkup(createElement(DaySummary, {
+    state, defs: DEFS, onDismiss: () => {}, onTogglePantries: () => {},
+  }))
+
+  it('shows one takeaway after the cards and before comparisons on the audited fries-line day', () => {
+    const state = runTicks(newGameState(DEFS, 'friesLine'), DEFS, DAY_TICKS)
+    expect(state.lastDay).toMatchObject({ served: 31, lostPatience: 0, lostNoMatch: 13 })
+    const html = render(state)
+    expect(html).toMatch(/<\/dl><p class="sum-hint"><strong>Takeaway:<\/strong> 13 customers found no match\. Salad was a first choice.*?<\/p><p class="sum-note num">First day/)
+    expect(html.match(/Takeaway:/g)).toHaveLength(1)
+    expect(html).toContain('Lost: no match')
+    expect(html).toContain('Back to kitchen')
+  })
+
+  it('keeps the first-day Salad tutorial when the takeaway is about a different problem', () => {
+    const state = newGameState(DEFS, 'friesLine')
+    state.phase = 'summary'
+    state.lastDay = { ...emptyDayStats(1), customers: 4, lostPatience: 4, byDish: { fries: { served: 0, lost: 4, sales: 0 } } }
+    const html = render(state)
+    expect(html).toContain('Customers gave up waiting for Fries.')
+    expect(html).toContain('Tutorial: Add Salad in the Menu tab')
   })
 })
 

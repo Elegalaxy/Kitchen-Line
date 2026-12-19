@@ -1,5 +1,5 @@
 // End-of-day summary modal (plan Step 15), shown when the phase is `summary`. KPI cards,
-// a key-value block, a per-dish table, up to 3 reviews (lowest first), the bottleneck hint
+// one takeaway, a key-value block, a per-dish table, up to 3 reviews (lowest first)
 // and one primary button. Esc does not dismiss; focus starts on the button and is trapped.
 // The dish table lists dishes with any activity; the all-zero ones are folded behind a button.
 // There are always 3 review slots and the delta lines are always reserved. On narrow screens the
@@ -15,7 +15,7 @@ import type { Defs, GameState, Tier } from '../sim/types.ts'
 import {
   addOnsView,
   countDelta,
-  hintText,
+  dayTakeaway,
   idleDishesLabel,
   MAX_REVIEWS,
   moneyDelta,
@@ -29,6 +29,7 @@ import {
 import type { DeltaView } from './daySummaryView.ts'
 import Money from './Money.tsx'
 import { branchSummary, signedMoney } from './branchesView.ts'
+import { debugLog } from './debug.ts'
 import { clipText } from './format.ts'
 import { handleModalKeys } from './modalKeys.ts'
 import { pantryPauseView } from './pantryPause.ts'
@@ -82,11 +83,15 @@ export default function DaySummary({
   onDismiss: () => void
   onTogglePantries: () => void
 }) {
-  const last = state.lastDay
+  const { lastDay: last, menu, tier, unlocked } = state
   const rep = reputationOf(state)
   const sum = useMemo(
     () => (last === null ? null : summarizeDay(last, state.prevDay, { now: rep, atDayStart: state.repAtDayStart })),
     [last, state.prevDay, rep, state.repAtDayStart],
+  )
+  const takeaway = useMemo(
+    () => (last === null || sum === null ? null : dayTakeaway(last, sum.bottleneckHint, { menu, tier, unlocked }, defs)),
+    [last, sum, menu, tier, unlocked, defs],
   )
   const dialogRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -97,7 +102,17 @@ export default function DaySummary({
     buttonRef.current?.focus({ preventScroll: true })
   }, [])
 
-  if (last === null || sum === null) return null
+  useEffect(() => {
+    if (last === null || takeaway === null) return
+    debugLog('[ui]', 'day summary takeaway', {
+      day: last.day, menu, served: last.served, customers: last.customers,
+      patience: last.lostPatience, noMatch: last.lostNoMatch, queueFull: last.lostFull,
+      spoiled: last.wasteSpoiled - last.wasteOvernight, leftAtClose: last.wasteOvernight,
+      byDish: last.byDish, takeaway,
+    })
+  }, [last, menu, takeaway])
+
+  if (last === null || sum === null || takeaway === null) return null
 
   const pantries = pantryPauseView(state)
   const trend = trendSummary(state, defs)
@@ -105,9 +120,9 @@ export default function DaySummary({
   const critic = criticSummary(state)
   const writeUp = writeUpSummary(state, defs)
   const chain = branchSummary(state, defs)
-  const hint = hintText(sum.bottleneckHint, defs)
   const guide = tutorialView(state)
-  const teachingSummary = guide.steps[guide.current]?.id === 'summary'
+  const teachSalad = guide.steps[guide.current]?.id === 'summary' && !menu.some((entry) => entry.dish === 'salad') &&
+    !(takeaway.kind === 'menu-gap' && takeaway.dish === 'salad')
   const reviews = pickReviews(last.reviews)
   const d = sum.deltas
   const dishName = (id: string): string => defs.dishes[id]?.name ?? id
@@ -158,6 +173,9 @@ export default function DaySummary({
             delta={secondsDelta(d === null ? null : d.avgWaitSec)}
           />
         </dl>
+        <p className={`sum-hint${takeaway.kind === 'none' || takeaway.kind === 'no-customers' ? ' none' : ''}`}>
+          <strong>Takeaway:</strong> {takeaway.text}
+        </p>
         <p className="sum-note num">
           {d === null ? (
             'First day: nothing to compare with yet.'
@@ -345,19 +363,7 @@ export default function DaySummary({
           </ul>
         </section>
 
-        {teachingSummary && (
-          <p className="sum-hint">
-            This is the day's result: sales, customers who left, and waste. The line below names the biggest problem. When you go back, add Salad to the menu.
-          </p>
-        )}
-
-        <p className={`sum-hint${hint === null ? ' none' : ''}`}>
-          <span aria-hidden="true">{hint === null ? 'ℹ' : '💡'}</span>{' '}
-          {hint ??
-            (sum.customers === 0
-              ? 'No customers came today. Check your menu, prices and reputation.'
-              : 'No bottleneck: nobody was lost and nothing spoiled.')}
-        </p>
+        {teachSalad && <p className="sum-note">Tutorial: Add Salad in the Menu tab when you return to the kitchen.</p>}
 
         <div className="sum-pantries">
           <button

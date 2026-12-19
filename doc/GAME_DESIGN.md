@@ -323,6 +323,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-19: The day summary shows one next step beneath the headline stats, using available evidence to distinguish menu gaps from pricing.
 - 2026-12-19: Before opening, the kitchen lists menu items without a production route to a pass. You can keep building or open anyway.
 
 - 2026-12-17: Play tier (8.2; user decision, provisional, no **[confirmed]** rule). A run can be played below the tier reached (radio group in the Franchise modal, `MetaState.playTier`); reverses "no step down". Plan: doc/plans/2026-12-17-play-tier.md.

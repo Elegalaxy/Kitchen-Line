@@ -1,6 +1,8 @@
 // Formatting helpers for the end-of-day summary modal (Step 15): signed deltas with an arrow
-// (never colour alone), the bottleneck hint sentence, and stars. Pure, so they are tested.
+// (never colour alone), the actionable takeaway, and stars. Pure, so they are tested.
 
+import { TIER_RANK } from '../sim/constants.ts'
+import { inSeason } from '../sim/season.ts'
 import type { BottleneckHint } from '../sim/summary.ts'
 import type { DayStats, Defs, GameState, Review } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
@@ -33,21 +35,88 @@ export const pointsDelta = (n: number | null): DeltaView | null => deltaView(n, 
 export const secondsDelta = (n: number | null): DeltaView | null => deltaView(n, (a) => `${a.toFixed(1)} s`, 'lower', 1)
 export const starsDelta = (n: number): DeltaView | null => deltaView(n, (a) => `${a.toFixed(1)}★`, 'higher', 1)
 
-/** The one-line bottleneck sentence, or null when there is no hint. */
-export function hintText(hint: BottleneckHint | null, defs: Defs): string | null {
-  if (hint === null) return null
-  switch (hint.kind) {
-    case 'patience': {
-      const dish = hint.dish === null ? null : (defs.dishes[hint.dish]?.name ?? hint.dish)
-      return dish === null ? 'Customers gave up waiting' : `Customers gave up waiting for ${dish}`
-    }
-    case 'noMatch':
-      return "Menu or prices don't fit customers"
-    case 'waste': {
-      const item = hint.item === null ? null : (defs.items[hint.item]?.name ?? hint.item)
-      return item === null ? 'Ingredients spoiled on the line' : `${item} spoiled on the line`
-    }
+type ServedMenu = Pick<GameState, 'menu' | 'tier' | 'unlocked'>
+type Takeaway = {
+  kind: 'patience' | 'menu-gap' | 'price' | 'no-match' | 'queue' | 'waste' | 'closing' | 'no-customers' | 'none'
+  text: string
+  dish?: string
+}
+
+function noMatchTakeaway(day: DayStats, state: ServedMenu, defs: Defs): Takeaway {
+  const season = { day: day.day, tier: state.tier }
+  const onMenu = new Set(state.menu.map((entry) => entry.dish))
+  const hasMain = state.menu.some(({ dish }) => {
+    const def = defs.dishes[dish]
+    return def !== undefined && def.addOn !== true && inSeason(season, defs, def)
+  })
+  const lead = `${day.lostNoMatch} ${day.lostNoMatch === 1 ? 'customer' : 'customers'} found no match.`
+  if (!hasMain) {
+    return { kind: 'menu-gap', text: `${lead} Put a main dish you can serve on the menu.` }
   }
+
+  // No-match and queue-full losses are booked to first choice; patience is booked to the order.
+  // A review can identify a no-match directly. Otherwise only use losses that the other reasons
+  // can't explain. An unoffered first choice is a lead, not proof that adding it would fix the loss.
+  const reviewed = new Set(day.reviews.filter((r) => r.reason === 'noMatch').map((r) => r.dish))
+  const ranked = Object.entries(day.byDish).sort(([, a], [, b]) => b.lost - a.lost)
+  const gaps = ranked.filter(([dish, { lost }]) => {
+    const def = defs.dishes[dish]
+    return !onMenu.has(dish) && def !== undefined && def.addOn !== true &&
+      (def.requiresTier === undefined || TIER_RANK[def.requiresTier] <= TIER_RANK[state.tier]) &&
+      inSeason(season, defs, def, day.day + 1) && (reviewed.has(dish) || lost > day.lostFull)
+  })
+  const gap = gaps.find(([dish]) => state.unlocked.includes(dish)) ?? gaps[0]
+  if (gap !== undefined) {
+    const [dish] = gap
+    const name = defs.dishes[dish].name
+    const action = state.unlocked.includes(dish) ? 'Try adding it in Menu and make sure it can reach the pass.' : 'Consider unlocking it for a new line.'
+    return { kind: 'menu-gap', dish, text: `${lead} ${name} was a first choice but wasn’t on the menu. ${action}` }
+  }
+
+  const onMenuLosses = ranked.filter(([dish]) => onMenu.has(dish))
+  const otherLosses = day.lostPatience + day.lostFull
+  const pricey = onMenuLosses.find(([dish, { lost }]) => reviewed.has(dish) || lost > otherLosses)
+  if (pricey !== undefined) {
+    const [dish] = pricey
+    const def = defs.dishes[dish]
+    const action = def !== undefined && !inSeason(season, defs, def, day.day + 1)
+      ? 'Review prices for the mains you’ll serve next.'
+      : 'Try a lower price.'
+    return { kind: 'price', dish, text: `${lead} At least one customer couldn’t afford their first choice: ${def?.name ?? dish}. ${action}` }
+  }
+  if (onMenuLosses.reduce((total, [, { lost }]) => total + lost, 0) > otherLosses) {
+    return { kind: 'price', text: `${lead} At least one first choice on the menu was over budget. Try a lower price on one main.` }
+  }
+  return { kind: 'no-match', text: `${lead} Check which mains you offer and what they cost in the Menu tab.` }
+}
+
+/** One next step, using the menu locked during the completed service and the recorded loss evidence. */
+export function dayTakeaway(day: DayStats, hint: BottleneckHint | null, state: ServedMenu, defs: Defs): Takeaway {
+  if (day.lostFull > (hint?.count ?? 0)) {
+    return { kind: 'queue', text: 'Customers were turned away by a full queue. Try stocking the pass before the rush.' }
+  }
+  if (hint?.kind === 'noMatch') return noMatchTakeaway(day, state, defs)
+  if (hint?.kind === 'patience') {
+    const dish = hint.dish
+    const waitsForDish = dish !== null && ((day.byDish[dish]?.lost ?? 0) > day.lostNoMatch + day.lostFull ||
+      day.reviews.some((r) => r.reason === 'gaveUp' && r.dish === dish))
+    const order = waitsForDish ? ` for ${defs.dishes[dish]?.name ?? dish}` : ''
+    return { kind: 'patience', text: `Customers gave up waiting${order}. Try getting orders to the pass faster.` }
+  }
+  if (hint?.kind === 'waste') {
+    const item = hint.item === null ? null : (defs.items[hint.item]?.name ?? hint.item)
+    return { kind: 'waste', text: `${item ?? 'Food'} went to waste during service. Try slowing the pantry supply.` }
+  }
+  if (day.customers === 0) {
+    return { kind: 'no-customers', text: 'No customers arrived. Run another service to see how the kitchen performs.' }
+  }
+  if (day.served < day.customers) {
+    return { kind: 'closing', text: 'Some orders were still waiting at close. Try getting dishes to the pass sooner.' }
+  }
+  if (day.wasteOvernight > 0) {
+    return { kind: 'waste', text: 'Food was left on the line at close. Try pausing pantries before closing.' }
+  }
+  return { kind: 'none', text: 'Everyone was served with no spoilage. Keep the setup for another service.' }
 }
 
 /** "★★★☆☆" for 3 stars (clamped to 0 to 5). */
