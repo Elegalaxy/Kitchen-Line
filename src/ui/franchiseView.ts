@@ -82,7 +82,7 @@ export type PrestigeView = {
   nextText: string
   /** "60 points", or "–" at the top tier. */
   costText: string
-  /** What the next tier unlocks, one line each ("4th branch (opening fee $4,000)"); empty at the top tier. */
+  /** What the next tier unlocks, one line each ("4th branch (opening fee $2,000)"); empty at the top tier. */
   unlocks: string[]
   /** "Branch rent +50%" or "–". */
   challengeText: string

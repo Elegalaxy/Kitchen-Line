@@ -93,3 +93,7 @@ Measured: `npm run sim -- --journey --meta --runs 5 --seeds 20` (default flags) 
 Gold (tier 3): not measurable. `--runs` stops at 5 and Silver is bought after run 4 at the earliest (the first run earns about 38 FP, Gold needs 80 more after Silver), so no seed reaches tier 3 within 5 runs.
 
 Verdict: every 4th-branch night is positive after the 150% rent (min $92), but it pays back only after about 22 nights, longer than the 12-day window the policy plays, and the extra days cost 2 FP (the speed part loses a point a day, the earnings part gains less). So within a run the 4th branch is not worth opening for the scripted player; the policy stays OFF by default and the option only exists to measure it. GAME_DESIGN 8.2 notes this. Hash check: every `--layout X --seed demo --days 5` (15 layouts), `--journey --seeds 8` and `--meta --seeds 8 --no-prestige` are byte-identical to the base (cmp, 17 of 17).
+
+## 4th branch fee lowered to $2,000 (2026-12-19, user decision)
+
+Same command (`--meta --runs 5 --seeds 20 --fourth-branch`): opened by 18 of 18 tier 2 seeds, median day 24, nightly net after rent median $267.18 (min $88.05), opening cost median $3,713, payback 13.9 nights (was 22.4). `--fourth-branch` stays opt-in for the scripted player.

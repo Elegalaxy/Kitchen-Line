@@ -186,7 +186,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 | Old town | 120% | $140 |
 | Station square | 140% | $190 |
 
-- **Cost.** Opening costs the blueprint's value (about $1,550 for the first-playable kitchens) plus a fee: $1,000, $2,000, $3,000 for branch 1, 2, 3 (`BRANCH_OPEN_FEES`; the number counts the branches open now). A **refit** (copy the current flagship kitchen to the branch again) costs $250 (`BRANCH_REFIT_FEE`) plus any increase in blueprint value. A refit with an unchanged kitchen is refused. An open that would not make money is refused.
+- **Cost.** Opening costs the blueprint's value (about $1,550 for the first-playable kitchens) plus a fee: $1,000, $2,000, $3,000 for branch 1, 2, 3 and $2,000 for the 4th (tier 2 up, 8.2) (`BRANCH_OPEN_FEES`; the number counts the branches open now). A **refit** (copy the current flagship kitchen to the branch again) costs $250 (`BRANCH_REFIT_FEE`) plus any increase in blueprint value. A refit with an unchanged kitchen is refused. An open that would not make money is refused.
 - **Closing a branch** (user decision 2026-11-25). Between days (build phase) the player can close any branch after a confirm dialog. It refunds `BRANCH_CLOSE_REFUND_PERCENT` = 50% of the value of the blueprint the branch runs now (integer cents, rounded down). The opening fee and any refit fees are lost, and the slot and the site are free again. The refund only raises the money, like selling a building: it is not part of any day's profit, and the branches' total net (`chainProfit`) is unchanged. Chain goals already done stay done and the "Chain built" screen does not show again. Closing cannot be undone.
 - **Test day.** Opening or refitting runs one full headless day of the blueprint (pantries paused for the last `CLOSING_SOON_TICKS`, like the harness player), at the site's demand, with the flagship's current reputation and day. The result (profit, sales, served, customers) is stored as the branch's `expected`. The open is refused ("branch would lose money") when expected profit minus the night's rent is zero or less. The test day uses its own random stream (seed + branch id), so the flagship's draws never change, and it has no critic.
 - **Season factor (2026-11-24, provisional).** The night also scales with the season (section 9): `round(expected profit x noise x P(season of the night) / (100 x P(season of the branch's test day)))`, where P is the season's `branchPercent`. The test day already sees its own season (it runs at the flagship's day), so the factor is relative. When the two percents are equal the result is exactly the old formula.
@@ -225,7 +225,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | none | 0 | 100% | 100% | 100% | 2 (`RULE_SLOTS`) | 3 (`BRANCH_MAX`) |
 | 1 | Bronze | 40 | 125% | 125% | 100% | 3 | 3 |
-| 2 | Silver | 60 | 150% | 150% | 100% | 3 | 4 (4th opening fee $4,000) |
+| 2 | Silver | 60 | 150% | 150% | 100% | 3 | 4 (4th opening fee $2,000) |
 | 3 | Gold | 80 | 175% | 175% | 80% (-20%) | 3 | 4 |
 
 - **Rank up.** In the Franchise modal between runs (after a confirm step) the player can buy the next tier with FP. It is refused when the top tier is reached, when the points are short, or when the current tier has no franchised run yet (a chain must be finished at your current tier first; tier 0 counts any franchised run). Tiers include the lower ones' effects. Stored as `MetaState.prestige` (absent = 0); a run copies it into `GameState.prestige` (only above 0).
@@ -327,6 +327,7 @@ No open questions remain for the first playable.
 
 - 2026-12-17: Gold challenge (8.2; user decision, provisional number, no **[confirmed]** rule). Gold regulars have 20% less patience (`patienceDelta` -20), on top of 175% rent. Reverses the 2026-12-16 "challenge is branch rent only". Plan: doc/plans/2026-12-17-gold-challenge.md.
 
+- 2026-12-19: User decision (8.1, 8.2, provisional number, no **[confirmed]** rule): the 4th branch opening fee drops from $4,000 to $2,000 so it pays back faster. Only runs that open a 4th branch change.
 - 2026-12-16: Prestige tiers (8.1, 8.2; user decision, provisional numbers, no **[confirmed]** rule). Three tiers bought with FP (40 / 60 / 80): branch rent +25% / +50% / +75%, FP earned +25% / +50% / +75% (a 5th part, max 49 to 85), a 3rd house-rule slot from tier 1 and a 4th branch from tier 2 (the chain goal stays 3 branches). Tier 0 runs are byte-identical. Plan: doc/plans/2026-12-16-prestige-tiers.md.
 
 - 2026-12-16: Garlic bread side price $3.00 to $1.50 (5.4, 6.1; user-approved tuning, provisional, no **[confirmed]** rule). A $3.00 side on $3.00 fries is only affordable to customers whose budget came from a dearer dish. Measured on `garlicBreadLine` (seed demo, 5 days): $3.00 sold 58 sides (11.6 a day, $174, waste 55); $2.00 sold 69 (13.8 a day, $138, waste 44); $1.50 sold 80 (16 a day, $120, waste 33). $1.50 chosen (most sides, margin still $1.20 over the $0.30 ingredients). `pizzaLine` unchanged; runs that never unlock garlic bread are byte-identical.

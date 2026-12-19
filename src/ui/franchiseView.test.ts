@@ -240,7 +240,7 @@ describe('franchiseView prestige', () => {
       reason: null,
     })
     expect(v.unlocks).toEqual(['3rd house-rule slot'])
-    expect(prestigeView({ ...base, prestige: 1 }, DEFS).unlocks).toEqual(['4th branch (opening fee $4,000.00)'])
+    expect(prestigeView({ ...base, prestige: 1 }, DEFS).unlocks).toEqual(['4th branch (opening fee $2,000.00)'])
   })
 
   it('the Gold row shows the patience change with an arrow and a sign; other tiers show none', () => {
