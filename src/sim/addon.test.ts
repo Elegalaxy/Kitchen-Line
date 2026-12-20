@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from './commands.ts'
-import { ADDON_PERCENT, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP } from './constants.ts'
+import { ADDON_PERCENT, DESSERT_MENU_CAP, DESSERT_PERCENT, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP } from './constants.ts'
 import { stepCustomers, takesAddOn } from './customers.ts'
 import { createGame } from './game.ts'
 import { runTicks } from './tick.ts'
@@ -307,9 +307,8 @@ describe('dessert add-on', () => {
       expect(sold(s).includes('lemonade')).toBe(d)
       expect(sold(s).includes('bread')).toBe(sd)
     }
-    const refused = scene(customer(idFor(true, true, false), { budget: 5000 }), ALL, SHELF)
-    stepCustomers(refused, DEFS)
-    expect(sold(refused)).toEqual(['lemonade', 'bread'])
+    // A dessert is never refused by the hash (DESSERT_PERCENT), whoever the customer is.
+    for (let id = 1; id < 500; id += 1) expect(takesAddOn(SEED, 'iceCream', 3, id, DESSERT_PERCENT)).toBe(true)
   })
 
   it('must fit the budget left after the dish, the drink and the side', () => {

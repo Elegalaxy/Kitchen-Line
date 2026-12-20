@@ -143,6 +143,8 @@ export const SIDE_MENU_CAP = 1
 export const DESSERT_MENU_CAP = 1
 /** GAME_DESIGN 6.2 (drinks pack): percent of served customers who take an offered drink or side (when the budget allows). */
 export const ADDON_PERCENT = 80
+/** GAME_DESIGN 6.2 (user decision 2026-12-20): the same for a dessert. Everyone who can afford it takes it. */
+export const DESSERT_PERCENT = 100
 /** Plan 2.5: a price may be 50% to 300% of the dish's reference price, in 10-cent steps. */
 export const PRICE_MIN_PERCENT = 50
 export const PRICE_MAX_PERCENT = 300

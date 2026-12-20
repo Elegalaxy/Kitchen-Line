@@ -39,6 +39,7 @@ import {
   BUDGET_PERCENT_MAX,
   BUDGET_PERCENT_MIN,
   ADDON_PERCENT,
+  DESSERT_PERCENT,
   DEFAULT_REPUTATION,
   PATIENCE_MAX,
   PATIENCE_MIN,
@@ -209,8 +210,8 @@ function expirePatience(state: GameState, defs: Defs): void {
 }
 
 /** True when the add-on `dish` is taken by customer `id` on `day`: a pure FNV hash, no random draw (GAME_DESIGN 6.2). */
-export function takesAddOn(seed: string, dish: DishId, day: number, id: number): boolean {
-  return hashText(`${seed}|addon|${dish}|${day}|${id}`) % 100 < ADDON_PERCENT
+export function takesAddOn(seed: string, dish: DishId, day: number, id: number, percent = ADDON_PERCENT): boolean {
+  return hashText(`${seed}|addon|${dish}|${day}|${id}`) % 100 < percent
 }
 
 /**
@@ -225,7 +226,7 @@ function offerOne(state: GameState, defs: Defs, passes: Extract<Building, { kind
     const pass = passes.find((p) => p.shelf.some((item) => item.type === entry.dish))
     if (pass === undefined) continue
     // The first one on the menu that is on a shelf is the one offered.
-    if (!takesAddOn(state.seed, entry.dish, state.day, customer.id) || left < entry.price) return 0
+    if (!takesAddOn(state.seed, entry.dish, state.day, customer.id, group === 'dessert' ? DESSERT_PERCENT : ADDON_PERCENT) || left < entry.price) return 0
     pass.shelf.splice(pass.shelf.findIndex((item) => item.type === entry.dish), 1)
     recordAddOn(state, entry.dish, entry.price)
     return entry.price
