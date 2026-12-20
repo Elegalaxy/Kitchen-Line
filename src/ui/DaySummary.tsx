@@ -1,6 +1,7 @@
 // End-of-day summary modal (plan Step 15), shown when the phase is `summary`. KPI cards,
 // one takeaway, a key-value block, a per-dish table, up to 3 reviews (lowest first)
-// and one primary button. Esc does not dismiss; focus starts on the button and is trapped.
+// and one primary button. Esc does not dismiss; focus starts on the heading so the day's
+// takeaway is read first, then Tab / Shift+Tab stay trapped in the dialog.
 // The dish table lists dishes with any activity; the all-zero ones are folded behind a button.
 // There are always 3 review slots and the delta lines are always reserved. On narrow screens the
 // primary button sits in a footer that stays at the bottom of the dialog while it scrolls.
@@ -94,12 +95,14 @@ export default function DaySummary({
     [last, sum, menu, tier, unlocked, defs],
   )
   const dialogRef = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const [showIdle, setShowIdle] = useState(false)
 
   useEffect(() => {
-    // Open at the top: the results come first, the button is at the end.
-    buttonRef.current?.focus({ preventScroll: true })
+    // Open at the top: the heading and takeaway come first, the button is at the end.
+    if (dialogRef.current !== null) dialogRef.current.scrollTop = 0
+    headingRef.current?.focus({ preventScroll: true })
+    debugLog('[ui]', 'day summary focus heading')
   }, [])
 
   useEffect(() => {
@@ -144,7 +147,7 @@ export default function DaySummary({
         aria-labelledby="sum-title"
         onKeyDown={(e) => handleModalKeys(e, dialogRef.current)}
       >
-        <h2 id="sum-title" className="sum-title">
+        <h2 id="sum-title" ref={headingRef} className="sum-title" tabIndex={-1}>
           Day {sum.day} summary
         </h2>
 
@@ -382,7 +385,7 @@ export default function DaySummary({
         </div>
 
         <div className="sum-footer">
-          <button ref={buttonRef} type="button" className="btn-primary sum-button" onClick={onDismiss}>
+          <button type="button" className="btn-primary sum-button" onClick={onDismiss}>
             Back to kitchen
           </button>
         </div>

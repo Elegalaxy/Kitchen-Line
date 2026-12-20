@@ -9,6 +9,7 @@ import GridCanvas from './canvas/GridCanvas.tsx'
 import DaySummary from './DaySummary.tsx'
 import { debugLog } from './debug.ts'
 import EndScreen from './EndScreen.tsx'
+import { focusKitchenAfterPaint } from './focusKitchen.ts'
 import FranchiseModal from './FranchiseModal.tsx'
 import GoalTracker from './GoalTracker.tsx'
 import { interpretKey } from './hotkeys.ts'
@@ -75,8 +76,13 @@ export default function App() {
   const ctx: Ctx = { store, ui: uiStore }
   const [serviceWarning, setServiceWarning] = useState<ServiceIssue[]>([])
   const openService = (): void => {
+    const phaseBefore = store.getState().phase
     setServiceWarning([])
-    report(ctx, store.dispatch({ type: 'openService' }))
+    const result = store.dispatch({ type: 'openService' })
+    report(ctx, result)
+    const phaseAfter = store.getState().phase
+    debugLog('[ui]', 'open service', { ok: result.ok, phaseBefore, phaseAfter })
+    if (phaseBefore === 'build' && phaseAfter === 'service') focusKitchenAfterPaint('service')
   }
   const requestOpenService = (): void => {
     const state = store.getState()
@@ -84,7 +90,21 @@ export default function App() {
     const issues = serviceIssues(state, store.defs)
     debugLog('[ui]', 'pre-service route check', issues.map(({ dish }) => dish))
     if (issues.length === 0) openService()
-    else setServiceWarning(issues)
+    else {
+      debugLog('[ui]', 'service warning shown', issues.map(({ dish }) => dish))
+      setServiceWarning(issues)
+    }
+  }
+  const cancelServiceWarning = (): void => {
+    debugLog('[ui]', 'service warning canceled')
+    setServiceWarning([])
+  }
+  const dismissSummary = (): void => {
+    const phaseBefore = store.getState().phase
+    const result = store.dispatch({ type: 'dismissSummary' })
+    const phaseAfter = store.getState().phase
+    debugLog('[ui]', 'dismiss summary', { ok: result.ok, phaseBefore, phaseAfter })
+    if (phaseBefore === 'summary' && phaseAfter === 'build') focusKitchenAfterPaint('build')
   }
 
   useEffect(() => {
@@ -96,6 +116,8 @@ export default function App() {
     // background have no activation of their own, so Space can pause there.
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.defaultPrevented || isTextField(e.target)) return
+      // Summary, end screen and the service warning keep keys inside the dialog.
+      if (document.querySelector('[aria-modal="true"], dialog[open]') !== null) return
       if (e.code === 'Space') {
         if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
         if (e.target !== document.body && e.target !== document.documentElement && !isGrid(e.target)) return
@@ -123,11 +145,11 @@ export default function App() {
       <TopBar ctx={ctx} store={store} snap={snap} run={session.meta.runsCompleted + 1} reachedTier={prestigeOf(session.meta)}
         onNewGame={newGame} onOpenService={requestOpenService} />
       {serviceWarning.length > 0 && (
-        <ServiceWarning issues={serviceWarning} onCancel={() => setServiceWarning([])} onOpen={openService} />
+        <ServiceWarning issues={serviceWarning} onCancel={cancelServiceWarning} onOpen={openService} />
       )}
       {metaNotice !== null && <MetaNotice reason={metaNotice} onDismiss={() => setMetaNotice(null)} />}
       {snap.state.phase === 'summary' && (
-        <DaySummary state={snap.state} defs={store.defs} onDismiss={() => store.dispatch({ type: 'dismissSummary' })}
+        <DaySummary state={snap.state} defs={store.defs} onDismiss={dismissSummary}
           onTogglePantries={() => togglePantriesAction(ctx)}
         />
       )}

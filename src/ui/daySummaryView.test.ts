@@ -125,6 +125,7 @@ describe('DaySummary placement', () => {
     expect(html.match(/Takeaway:/g)).toHaveLength(1)
     expect(html).toContain('Lost: no match')
     expect(html).toContain('Back to kitchen')
+    expect(html).toContain('<h2 id="sum-title" class="sum-title" tabindex="-1">')
   })
 
   it('keeps the first-day Salad tutorial when the takeaway is about a different problem', () => {
