@@ -326,7 +326,7 @@ describe('dessert project (dessert pack)', () => {
   const tilesOf = (cmds: ReturnType<typeof projectList>[number]['cmds']): string[] =>
     cmds.flatMap((c) => (c.type === 'place' ? footprint(c.kind, c.x, c.y, c.dir).map((t) => `${t.x},${t.y}`) : []))
 
-  it('uses tiles no other project uses and fits the 12x9 grid', () => {
+  it('uses tiles no other project uses (but the salad corner it turns into a merger) and fits the 12x9 grid', () => {
     const projects = projectList()
     const dessert = projects.find((p) => p.id === 'dessert')
     expect(dessert).toBeDefined()
@@ -334,7 +334,7 @@ describe('dessert project (dessert pack)', () => {
     expect(new Set(mine).size).toBe(mine.length)
     for (const p of projects) {
       if (p.id === 'dessert') continue
-      for (const t of tilesOf(p.cmds)) expect(mine.includes(t), `${p.id} also uses ${t}`).toBe(false)
+      for (const t of tilesOf(p.cmds)) expect(mine.includes(t) && !(p.id === 'salad' && t === '7,0'), `${p.id} also uses ${t}`).toBe(false)
     }
     for (const t of mine) {
       const [x, y] = t.split(',').map(Number)
@@ -354,6 +354,7 @@ describe('dessert project (dessert pack)', () => {
     const r = runJourney(DEFS, 'journey-1', { maxDays: 30, dessert: true, drinks: true })
     expect(r.failures).toEqual([])
     expect(Object.values(r.state.buildings).filter((b) => b.kind === 'freezer').length).toBe(1)
+    expect(r.state.buildings[r.state.tiles[7] as number]).toMatchObject({ kind: 'merger', dir: 2 }) // (7,0)
     const first = r.days.findIndex((d) => d.bought.includes('dessert'))
     expect(first).toBeGreaterThan(0)
     const everythingElse = ['fries', 'salad', 'soup', 'riceBowl', 'sandwich', 'upgrade:plates', 'pass2', 'lemonade']

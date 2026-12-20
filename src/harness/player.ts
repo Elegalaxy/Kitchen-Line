@@ -449,8 +449,8 @@ const PIZZA: Project = {
 
 /**
  * Ice cream line (dessert pack) on the free top row east of the salad line (x >= 8, y = 0: nothing else uses it): milk pantry (11,0) facing
- * west, freezer (10,0) facing west, belts (9,0) and (8,0) west; the last belt side-loads the salad belt (7,0) into the first pass. Only the
- * salad line and the lemonade line (y = 1) are next to it. 12x9 grid.
+ * west, freezer (10,0) facing west, belts (9,0) and (8,0) west into the salad line's corner (7,0). The corner belt is swapped for a
+ * merger there, so both lines take turns: side-loading a belt, the ice cream waited behind the salad and melted on (8,0). 12x9 grid.
  */
 const DESSERT_INTERVAL = 80
 const DESSERT: Project = {
@@ -459,7 +459,7 @@ const DESSERT: Project = {
   minWidth: 12,
   minHeight: 9,
   needs: ['sandwich'],
-  cmds: [place('pantry', 11, 0, 3, 'milk'), place('freezer', 10, 0, 3), place('belt', 9, 0, 3), place('belt', 8, 0, 3), ...throttle(DESSERT_INTERVAL, [[11, 0]])],
+  cmds: [place('pantry', 11, 0, 3, 'milk'), place('freezer', 10, 0, 3), place('belt', 9, 0, 3), place('belt', 8, 0, 3), { type: 'remove', x: 7, y: 0 }, place('merger', 7, 0, 2), ...throttle(DESSERT_INTERVAL, [[11, 0]])],
 }
 
 /** Every build project of the script with its default arguments, for the tile-collision test. */
