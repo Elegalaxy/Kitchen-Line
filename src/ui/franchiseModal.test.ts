@@ -26,6 +26,13 @@ describe('franchise markup', () => {
     expect(html).toContain('Recipe book')
     expect(html).toContain('Starter kitchen')
     expect(html).toContain('Saved kitchen')
+    expect(html).toContain('<h2 id="franchise-title" class="sum-title" tabindex="-1">')
+    expect(html).toContain('What resets')
+    expect(html).toContain('What carries over')
+    expect(html).toContain('Kitchen, money, goals and days of this run')
+    expect(html).toContain('class="franchise-footer"')
+    expect(html).toContain('Points left')
+    expect(html).toContain('Tier 0 · no prestige')
   })
 
   it('the Play next run at radio group lists tiers 0 to the tier reached, marks the reached one and is hidden at tier 0', () => {
@@ -35,6 +42,7 @@ describe('franchise markup', () => {
     expect((html.match(/name="play-tier"/g) ?? []).length).toBe(4)
     expect((html.match(/aria-checked="true"[^>]*name="play-tier"/g) ?? []).length).toBe(1)
     expect(html).toContain('Tier 3 · Gold')
+    expect(html).toContain('class="franchise-footer-tier">Tier 3 · Gold</span>')
     expect(html).toContain('<span class="branch-badge"> reached</span>')
     expect(html).toContain('▼ -20%')
     expect(renderToStaticMarkup(createElement(FranchiseModal, { ...props, meta: emptyMeta() }))).not.toContain('Play next run at')

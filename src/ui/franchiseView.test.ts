@@ -20,6 +20,8 @@ describe('franchiseView', () => {
     expect(v.nextRun).toBe(2)
     expect(v.startLabel).toBe('Sell chain and start run 2')
     expect(v.blocked).toBeNull()
+    expect(v.resetItems).toEqual(['Kitchen, money, goals and days of this run', 'New stall on day 1 of run 2'])
+    expect(v.carryItems).toEqual([v.bookText, v.kept[1], `Points left: ${v.left}`])
   })
 
   it('builds a card per perk with level, next cost and next effect', () => {
@@ -39,6 +41,8 @@ describe('franchiseView', () => {
     expect(seed).toMatchObject({ level: 1, pending: 1, nextCost: 9 })
     expect(v.kept).toContain(`Points left: ${fp - 6}`)
     expect(v.kept.some((k) => k.includes('Seed money level 1'))).toBe(true)
+    expect(v.carryItems).toContain(`Points left: ${fp - 6}`)
+    expect(v.carryItems.some((k) => k.includes('Seed money level 1'))).toBe(true)
   })
 
   it('disables Buy with a reason when points run out or the perk is maxed', () => {
@@ -177,6 +181,7 @@ describe('franchiseView play tier', () => {
     expect(v.playTiers[0].name).toBe('Tier 0 · no prestige')
     expect(v.playTiers[2].name).toBe('Tier 2 · Silver')
     expect(v.confirmRows.find((r) => r.label === 'Next run played at')?.value).toBe('Tier 2 · Silver')
+    expect(v.carryItems).toContain('Prestige: Tier 2 · Silver')
   })
 
   it('Gold shows its patience change; lower tiers none', () => {

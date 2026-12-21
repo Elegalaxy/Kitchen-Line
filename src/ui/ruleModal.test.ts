@@ -77,6 +77,9 @@ describe('Franchise modal markup', () => {
   it('shows the section, the slots row and a pressed toggle for an owned rule', () => {
     const out = html(meta({ perks: { supplier: 1 } }))
     expect(out).toContain('House rules')
+    expect(out).toContain('What resets')
+    expect(out).toContain('What carries over')
+    expect(out).toContain('class="franchise-footer"')
     expect(out).toContain('<dt>Rule slots</dt><dd class="num">1 / 2</dd>')
     expect(out).toMatch(/aria-pressed="true" aria-label="Use Fixed-price supplier in run 2"/)
     expect(out).toMatch(/aria-pressed="false" aria-label="Use Cold room in run 2" aria-describedby="rule-reason-coldRoom" disabled=""/)

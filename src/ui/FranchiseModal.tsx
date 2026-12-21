@@ -4,11 +4,13 @@
 // used), what is kept, the blueprint library (which slot saves this run's kitchen, and
 // once the Starter kitchen perk is owned which saved kitchen starts the next run), and one primary button
 // that opens the confirm dialog. Picks are local until the player confirms; "Back" (or Esc) leaves without
-// changing anything.
+// changing anything. Focus starts on the heading (like the day summary); a sticky footer keeps the
+// points left, the play tier and the actions visible while the rest of the dialog scrolls.
 
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
+import { debugLog } from './debug.ts'
 import FranchiseConfirm from './FranchiseConfirm.tsx'
 import PrestigeConfirm from './PrestigeConfirm.tsx'
 import { franchiseView } from './franchiseView.ts'
@@ -158,20 +160,56 @@ export default function FranchiseModal({
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const startRef = useRef<HTMLButtonElement>(null)
+  const rankRef = useRef<HTMLButtonElement>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
-    // Open at the top: points and perks come before the button at the end.
-    startRef.current?.focus({ preventScroll: true })
+    // Open at the top: the heading and the reset / carry-over summary come first.
+    if (dialogRef.current !== null) dialogRef.current.scrollTop = 0
+    headingRef.current?.focus({ preventScroll: true })
+    debugLog('[ui]', 'franchise dialog open')
   }, [])
+  useEffect(() => {
+    if (confirming || rankConfirming) return
+    const el = returnFocusRef.current
+    if (el === null) return
+    returnFocusRef.current = null
+    if (el.isConnected) el.focus({ preventScroll: true })
+    else headingRef.current?.focus({ preventScroll: true })
+  }, [confirming, rankConfirming])
   const view = franchiseView(state, meta, defs, picks, { saveSlot, useSlot, activeRules, rankUp, playTier })
+  const nestedOpen = confirming || rankConfirming
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     handleModalKeys(e, dialogRef.current)
-    if (e.key === 'Escape') onClose()
+    // Nested confirm owns Escape while it is open; the run resets only after the explicit confirm.
+    if (e.key === 'Escape' && !nestedOpen) onClose()
   }
   const confirm = (): void => {
+    debugLog('[ui]', 'franchise final confirm', { run: view.nextRun, left: view.left, playTier: view.playTier })
     const out = onFranchise(picks, { saveSlot: view.saveSelected, useSlot: view.useSelected, activeRules: view.rulesSelected, rankUp: view.rankChosen, playTier: view.playTier })
     if (!out.ok) setError(out.reason)
   }
+  const openSell = (): void => {
+    returnFocusRef.current = startRef.current
+    debugLog('[ui]', 'franchise confirm opened')
+    setConfirming(true)
+  }
+  const cancelSell = (): void => {
+    debugLog('[ui]', 'franchise confirm cancelled')
+    setConfirming(false)
+    setError(null)
+  }
+  const openRank = (): void => {
+    returnFocusRef.current = rankRef.current
+    debugLog('[ui]', 'prestige confirm opened')
+    setRankConfirming(true)
+  }
+  const cancelRank = (): void => {
+    debugLog('[ui]', 'prestige confirm cancelled')
+    setRankConfirming(false)
+  }
+  const playTierName = view.playTiers[view.playTier]?.name ?? `Tier ${view.playTier}`
   const undoPick = (id: string): void => {
     const at = picks.lastIndexOf(id)
     if (at >= 0) setPicks(picks.filter((_, i) => i !== at))
@@ -193,10 +231,33 @@ export default function FranchiseModal({
           onKeyDown={onKeyDown}
           onKeyUp={(e) => e.stopPropagation()}
         >
-          <h2 id="franchise-title" className="sum-title">
+          <h2 id="franchise-title" ref={headingRef} className="sum-title" tabIndex={-1}>
             <span aria-hidden="true">🏬</span> Franchise out
           </h2>
           <p className="end-lead">Sell the chain and start run {view.nextRun} with a new stall. Spend your points on perks first.</p>
+
+          <div className="franchise-carry">
+            <section aria-labelledby="franchise-reset">
+              <h3 id="franchise-reset" className="franchise-h">
+                What resets
+              </h3>
+              <ul className="franchise-kept">
+                {view.resetItems.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+            <section aria-labelledby="franchise-carry">
+              <h3 id="franchise-carry" className="franchise-h">
+                What carries over
+              </h3>
+              <ul className="franchise-kept">
+                {view.carryItems.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          </div>
 
           <div className="franchise-top">
             <section aria-label="Points earned this run">
@@ -286,11 +347,12 @@ export default function FranchiseModal({
                   </>
                 ) : (
                   <button
+                    ref={rankRef}
                     type="button"
                     className="btn goal-btn perk-buy"
                     disabled={!view.prestige.canRank}
                     aria-describedby="prestige-reason"
-                    onClick={() => setRankConfirming(true)}
+                    onClick={openRank}
                   >
                     Rank up{view.prestige.nextName === null ? '' : ` to ${view.prestige.nextName}`}
                   </button>
@@ -314,7 +376,10 @@ export default function FranchiseModal({
                       name="play-tier"
                       checked={o.selected}
                       aria-checked={o.selected}
-                      onChange={() => setPlayTier(o.tier)}
+                      onChange={() => {
+                        debugLog('[ui]', 'franchise play tier', o.tier)
+                        setPlayTier(o.tier)
+                      }}
                     />
                     <span className="tier-name">
                       {o.name}
@@ -418,13 +483,21 @@ export default function FranchiseModal({
               <span aria-hidden="true">⚠</span> {view.blocked}
             </p>
           )}
-          <div className="confirm-actions">
-            <button type="button" className="btn-quiet" onClick={onClose}>
-              Back
-            </button>
-            <button ref={startRef} type="button" className="btn-primary" disabled={view.blocked !== null} onClick={() => setConfirming(true)}>
-              {view.startLabel}
-            </button>
+          <div className="franchise-footer">
+            <div className="franchise-footer-meta">
+              <span>
+                Points left <span className="franchise-left num">{view.left}</span>
+              </span>
+              <span className="franchise-footer-tier">{playTierName}</span>
+            </div>
+            <div className="confirm-actions">
+              <button type="button" className="btn-quiet" onClick={onClose}>
+                Back
+              </button>
+              <button ref={startRef} type="button" className="btn-primary" disabled={view.blocked !== null} onClick={openSell}>
+                {view.startLabel}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -436,10 +509,11 @@ export default function FranchiseModal({
           challengeText={view.prestige.challengeText}
           bonusText={view.prestige.bonusText}
           patienceText={view.prestige.patienceText}
-          onCancel={() => setRankConfirming(false)}
+          onCancel={cancelRank}
           onConfirm={() => {
             setRankUp(true)
             setPlayTier(undefined)
+            returnFocusRef.current = headingRef.current
             setRankConfirming(false)
           }}
         />
@@ -449,10 +523,7 @@ export default function FranchiseModal({
           run={view.nextRun}
           rows={view.confirmRows}
           error={error}
-          onCancel={() => {
-            setConfirming(false)
-            setError(null)
-          }}
+          onCancel={cancelSell}
           onConfirm={confirm}
         />
       )}

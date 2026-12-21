@@ -323,6 +323,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-21: The Franchise out dialog focuses its heading, shows what resets and what carries over, and keeps points left, play tier and the sell actions in a sticky footer. Nested confirms restore focus to the control that opened them.
 - 2026-12-19: The day summary shows one next step beneath the headline stats, using available evidence to distinguish menu gaps from pricing.
 - 2026-12-19: Before opening, the kitchen lists menu items without a production route to a pass. You can keep building or open anyway.
 

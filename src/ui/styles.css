@@ -2770,6 +2770,60 @@ kbd {
    Existing tokens only. */
 .franchise-modal {
   max-width: 720px;
+  min-width: 0;
+  scroll-padding-bottom: 120px;
+}
+
+.franchise-modal section,
+.franchise-modal fieldset,
+.franchise-carry,
+.franchise-top,
+.perk-card {
+  min-width: 0;
+}
+
+.franchise-carry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding: 8px;
+  border: 1px solid var(--text-faint);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.franchise-footer {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  margin: 0 -16px -16px;
+  padding: 10px 16px 16px;
+  border-top: 1px solid var(--text-faint);
+  background: var(--surface-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.franchise-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.franchise-footer-tier {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.franchise-footer .btn-primary {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .franchise-confirm-backdrop {
@@ -2986,13 +3040,37 @@ kbd {
 }
 
 @media (max-width: 560px) {
-  .franchise-top {
+  .franchise-top,
+  .franchise-carry {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .confirm-actions .btn-quiet,
   .confirm-actions .btn-primary {
     flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .franchise-modal {
+    padding: 12px;
+  }
+
+  .franchise-footer {
+    bottom: -12px;
+    margin: 0 -12px -12px;
+    padding: 10px 12px 12px;
+  }
+
+  .kit-option {
+    flex-wrap: wrap;
+  }
+}
+
+@media (pointer: coarse) {
+  .franchise-footer .btn-quiet,
+  .franchise-footer .btn-primary {
+    min-height: 44px;
   }
 }
 

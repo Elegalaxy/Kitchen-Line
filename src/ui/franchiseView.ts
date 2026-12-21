@@ -213,6 +213,10 @@ export type FranchiseView = {
   bookText: string
   /** One line per kept thing, for the confirm summary and the end-screen preview. */
   kept: string[]
+  /** Compact "What resets" lines, from the franchise-out rules already shown in this modal. */
+  resetItems: string[]
+  /** Compact "What carries over" lines, from `kept` and the prestige already shown in this modal. */
+  carryItems: string[]
   /** This run's kitchen ("21 buildings, value $607.00"), or null when the run never upgraded (no save choice). */
   runKitText: string | null
   /** The slots this run's kitchen could go into (what is there now), and the selected one (null = don't save). */
@@ -422,6 +426,16 @@ export function franchiseView(state: GameState, meta: MetaState, defs: Defs, pic
     bookNames,
     bookText,
     kept: [bookText, perkLines.length === 0 ? 'Perks: none yet' : `Perks: ${perkLines.join(', ')}`, `Points left: ${after.meta.points}`],
+    // Same facts as the confirm text and the Kept section; no extra rules or numbers.
+    resetItems: ['Kitchen, money, goals and days of this run', `New stall on day 1 of run ${nextRun}`],
+    carryItems: [
+      bookText,
+      perkLines.length === 0 ? 'Perks: none yet' : `Perks: ${perkLines.join(', ')}`,
+      `Points left: ${after.meta.points}`,
+      ...(prestigeOf(after.meta) > 0
+        ? [`Prestige: ${rankChosen ? prestige.nextText : prestige.currentText}`]
+        : []),
+    ],
     runKitText: state.stallKit === undefined ? null : kitText(state.stallKit),
     saveSlots: slotViews(before, defs),
     saveSelected,
