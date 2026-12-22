@@ -6,7 +6,7 @@ import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
 import { runTicks } from '../sim/tick.ts'
 import type { Building, Command, GameState } from '../sim/types.ts'
-import { blockReason, PANTRY_BACKUP_HINT } from './blockReason.ts'
+import { blockReason, JUNCTION_HINT, PANTRY_BACKUP_HINT } from './blockReason.ts'
 
 function build(cmds: Command[]): GameState {
   let s = createGame(DEFS, 'why')
@@ -27,6 +27,17 @@ function run(s: GameState): GameState {
 }
 
 describe('blockReason', () => {
+  it('a line backed up into a joined belt suggests a merger', () => {
+    const s = build([
+      { type: 'place', kind: 'pantry', x: 1, y: 2, dir: 1 },
+      { type: 'place', kind: 'belt', x: 2, y: 2, dir: 1 },
+      { type: 'place', kind: 'pantry', x: 2, y: 3, dir: 0 },
+      { type: 'place', kind: 'fryer', x: 3, y: 2, dir: 1 },
+    ])
+    const jammed = run(s)
+    expect(blockReason(jammed, DEFS, at(jammed, 1, 2))).toContain(JUNCTION_HINT)
+  })
+
   it('a pantry facing an empty tile says nothing is there', () => {
     const s = run(build([{ type: 'place', kind: 'pantry', x: 1, y: 2, dir: 1 }]))
     const p = at(s, 1, 2)

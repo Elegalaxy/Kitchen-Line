@@ -6,6 +6,7 @@ import { inSeason } from '../sim/season.ts'
 import type { BottleneckHint } from '../sim/summary.ts'
 import type { DayStats, Defs, GameState, Review } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
+import { junctionText, type SpoilJunction } from './sideLoad.ts'
 
 export type DeltaView = { arrow: '▲' | '▼' | '＝'; text: string; tone: 'good' | 'bad' | 'flat' }
 
@@ -91,7 +92,13 @@ function noMatchTakeaway(day: DayStats, state: ServedMenu, defs: Defs): Takeaway
 }
 
 /** One next step, using the menu locked during the completed service and the recorded loss evidence. */
-export function dayTakeaway(day: DayStats, hint: BottleneckHint | null, state: ServedMenu, defs: Defs): Takeaway {
+export function dayTakeaway(
+  day: DayStats,
+  hint: BottleneckHint | null,
+  state: ServedMenu,
+  defs: Defs,
+  junction: SpoilJunction | null = null,
+): Takeaway {
   if (day.lostFull > (hint?.count ?? 0)) {
     return { kind: 'queue', text: 'Customers were turned away by a full queue. Try stocking the pass before the rush.' }
   }
@@ -104,6 +111,7 @@ export function dayTakeaway(day: DayStats, hint: BottleneckHint | null, state: S
     return { kind: 'patience', text: `Customers gave up waiting${order}. Try getting orders to the pass faster.` }
   }
   if (hint?.kind === 'waste') {
+    if (junction !== null) return { kind: 'waste', text: junctionText(defs, junction) }
     const item = hint.item === null ? null : (defs.items[hint.item]?.name ?? hint.item)
     return { kind: 'waste', text: `${item ?? 'Food'} went to waste during service. Try slowing the pantry supply.` }
   }

@@ -10,6 +10,7 @@ import { findStationRecipe, opposite, tryInsert } from '../sim/transfer.ts'
 import type { Building, Defs, Dir, GameState, Item } from '../sim/types.ts'
 import { dirName } from './format.ts'
 import { shownStatus } from './shownStatus.ts'
+import { isJunction } from './sideLoad.ts'
 
 type Stuck = { item: Item; dir: Dir; what: string }
 
@@ -117,6 +118,7 @@ function splitterReason(state: GameState, defs: Defs, b: Extract<Building, { kin
 
 /** Hint added to a blocked pantry whose output is refused only because the line ahead is full (not a layout mistake). */
 export const PANTRY_BACKUP_HINT = 'Output is backing up: pause this pantry to stop buying ingredients.'
+export const JUNCTION_HINT = 'Another line joins on that belt: a Merger there lets them take turns.'
 /** Refusal texts above that mean "full", as opposed to "wrong direction / nothing there / no recipe". */
 const BACKED_UP = /is full|already has enough|already holds|holding another item|input is full/
 
@@ -144,6 +146,8 @@ export function blockReason(state: GameState, defs: Defs, b: Building): string |
     b.kind === 'filter' && b.filterItem !== null && s.item.type === b.filterItem ? (((b.dir + 3) % 4) as Dir) : s.dir
   const problem = exitProblem(state, defs, b, s.item, dir)
   if (problem === null) return null
-  const text = `${s.what}: ${problem}`
+  const ahead = neighbor(b.x, b.y, dir)
+  const joined = BACKED_UP.test(problem) && isJunction(state, ahead.x, ahead.y)
+  const text = `${s.what}: ${problem}${joined ? ` ${JUNCTION_HINT}` : ''}`
   return b.kind === 'pantry' && BACKED_UP.test(problem) ? `${text} ${PANTRY_BACKUP_HINT}` : text
 }

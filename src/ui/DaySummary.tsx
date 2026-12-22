@@ -27,6 +27,7 @@ import {
   starsDelta,
   starsText,
 } from './daySummaryView.ts'
+import { findSpoilJunction, junctionText } from './sideLoad.ts'
 import type { DeltaView } from './daySummaryView.ts'
 import Money from './Money.tsx'
 import { branchSummary, signedMoney } from './branchesView.ts'
@@ -90,9 +91,14 @@ export default function DaySummary({
     () => (last === null ? null : summarizeDay(last, state.prevDay, { now: rep, atDayStart: state.repAtDayStart })),
     [last, state.prevDay, rep, state.repAtDayStart],
   )
+  const { buildings } = state
+  const junction = useMemo(
+    () => (last === null ? null : findSpoilJunction({ buildings }, defs, last)),
+    [last, buildings, defs],
+  )
   const takeaway = useMemo(
-    () => (last === null || sum === null ? null : dayTakeaway(last, sum.bottleneckHint, { menu, tier, unlocked }, defs)),
-    [last, sum, menu, tier, unlocked, defs],
+    () => (last === null || sum === null ? null : dayTakeaway(last, sum.bottleneckHint, { menu, tier, unlocked }, defs, junction)),
+    [last, sum, menu, tier, unlocked, defs, junction],
   )
   const dialogRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -179,6 +185,11 @@ export default function DaySummary({
         <p className={`sum-hint${takeaway.kind === 'none' || takeaway.kind === 'no-customers' ? ' none' : ''}`}>
           <strong>Takeaway:</strong> {takeaway.text}
         </p>
+        {junction !== null && takeaway.kind !== 'waste' && (
+          <p className="sum-trend">
+            <span aria-hidden="true">⚠️</span> {junctionText(defs, junction)}
+          </p>
+        )}
         <p className="sum-note num">
           {d === null ? (
             'First day: nothing to compare with yet.'
