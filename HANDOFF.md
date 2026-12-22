@@ -1,6 +1,6 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (main chat, desserts and handoff, 2026-12-20)
+- **Last Updated By:** Claude (main chat, check of Cursor's UI work, 2026-12-22)
 - **Current Goal:** Prestige tiers, Gold challenge, play tier, two-dish catering and the Dessert pack are built, pushed and checked. Nothing is in progress from this chat and no decision is waiting.
 - **Recent Changes & Files Touched:**
   - Desserts: `DESSERT_PERCENT` 100 (`src/sim/constants.ts`, GAME_DESIGN changelog 2026-12-20).
@@ -15,4 +15,4 @@
   - A full queue still admits a customer whose dish is ready (user decision 2026-12-18). 20 seeds, lost a restaurant day: 3.5 queue full, 5.2 patience, 1.5 no match (study `doc/plans/2026-12-18-queue-study.md`).
   - Perf tests can fail under load; run them alone.
   - Work in a worktree; commit and push each finished piece. Implementers in parallel only under the machine-wide "Parallel agents" rule.
-- **Exact Next Step:** No work is queued. Unmerged Cursor commits (2026-12-19, local branches, not on origin/main): `cursor/pass-shelf-count`, `cursor/day-summary-takeaway`, `cursor/mobile-build-controls`. Leave them to Cursor; avoid UI work in those files until they land. Idea after that: a hint when items melt or spoil because a side-loaded belt blocks them.
+- **Exact Next Step:** No work is queued. Cursor's UI work (shelf count, day-summary takeaway, touch build controls, focus handling) is on origin/main; checked at 1280 and 375 px: no console errors, no sideways scroll, buttons at least 44 px. Idea waiting for the user's OK: a hint when items melt or spoil because a side-loaded belt blocks them.
