@@ -9,13 +9,12 @@ import type { Defs, GameState } from '../sim/types.ts'
 import { tileSummary } from './tileInfo.ts'
 import type { UiState } from './uiState.ts'
 
+const IDLE_KEYS = 'Hover a tile, or move the cursor with the arrow keys, to see what is on it.'
+
 export default function TileInfo({ state, defs, ui }: { state: GameState; defs: Defs; ui: UiState }) {
   const c = ui.cursor
   const summary = c === null ? null : tileSummary(state, defs, c.x, c.y)
-  const text =
-    c === null
-      ? 'Hover a tile, or move the cursor with the arrow keys, to see what is on it.'
-      : (summary ?? `Tile ${c.x}, ${c.y}: empty.`)
+  const text = c === null ? IDLE_KEYS : (summary ?? `Tile ${c.x}, ${c.y}: empty.`)
   const [announced, setAnnounced] = useState('')
   const cx = c?.x ?? -1
   const cy = c?.y ?? -1
@@ -27,8 +26,15 @@ export default function TileInfo({ state, defs, ui }: { state: GameState; defs: 
   }, [cx, cy, fromKeys])
   return (
     <>
-      <p className="tile-info num" title={text}>
-        {text}
+      <p className="tile-info num" title={c === null ? undefined : text}>
+        {c === null ? (
+          <>
+            <span className="hint-keys">{IDLE_KEYS}</span>
+            <span className="hint-touch">Tap a tile to see what is on it.</span>
+          </>
+        ) : (
+          text
+        )}
       </p>
       <p className="sr-only" role="status">
         {announced}

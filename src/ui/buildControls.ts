@@ -48,8 +48,8 @@ export function gridHint(defs: Defs, ui: UiState, state: GameState): GridHint {
   }
   if (ui.tool === null) {
     return {
-      lead: 'Select mode: click a building to inspect it, or pick a building from the build palette. Keyboard: focus the grid, arrow keys move, Enter acts.',
-      keys: '',
+      lead: 'Select mode: pick a building on the grid to inspect it, or choose one from the build palette.',
+      keys: ' Keyboard: focus the grid, arrow keys move, Enter acts.',
       touch: '',
     }
   }
