@@ -36,7 +36,8 @@ describe('build controls', () => {
     const ctx = make()
     const idle = gridHint(DEFS, ctx.ui.get(), ctx.store.getState())
     expect(idle.lead).toContain('Select mode')
-    expect(idle.keys).toBe('')
+    expect(idle.keys).toContain('arrow keys')
+    expect(idle.lead).not.toContain('Keyboard')
     expect(idle.touch).toBe('')
 
     ctx.ui.set({ tool: 'remove' })
