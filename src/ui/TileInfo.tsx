@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import type { Defs, GameState } from '../sim/types.ts'
+import { MARK_TEXT, markedJunction } from './sideLoad.ts'
 import { tileSummary } from './tileInfo.ts'
 import type { UiState } from './uiState.ts'
 
@@ -14,7 +15,9 @@ const IDLE_KEYS = 'Hover a tile, or move the cursor with the arrow keys, to see 
 export default function TileInfo({ state, defs, ui }: { state: GameState; defs: Defs; ui: UiState }) {
   const c = ui.cursor
   const summary = c === null ? null : tileSummary(state, defs, c.x, c.y)
-  const text = c === null ? IDLE_KEYS : (summary ?? `Tile ${c.x}, ${c.y}: empty.`)
+  const mark = c === null ? null : markedJunction(state, defs)
+  const marked = mark !== null && mark.x === c?.x && mark.y === c.y ? ` ${MARK_TEXT}` : ''
+  const text = c === null ? IDLE_KEYS : (summary ?? `Tile ${c.x}, ${c.y}: empty.`) + marked
   const [announced, setAnnounced] = useState('')
   const cx = c?.x ?? -1
   const cy = c?.y ?? -1

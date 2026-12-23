@@ -6,7 +6,7 @@ import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
 import type { Command, GameState } from '../sim/types.ts'
 import { dayTakeaway } from './daySummaryView.ts'
-import { findSpoilJunction, junctionText } from './sideLoad.ts'
+import { findSpoilJunction, junctionText, markedJunction } from './sideLoad.ts'
 
 function build(cmds: Command[]): GameState {
   let s = createGame(DEFS, 'join')
@@ -70,6 +70,14 @@ describe('findSpoilJunction', () => {
   it('says nothing once a merger replaces the belt', () => {
     const s = build([...joined, { type: 'remove', x: 3, y: 2 }, { type: 'place', kind: 'merger', x: 3, y: 2, dir: 1 }])
     expect(findSpoilJunction(s, DEFS, spoiled({ choppedLettuce: 5 }))).toBeNull()
+  })
+
+  it('marks the belt between services only', () => {
+    const s = build(joined)
+    const lastDay = spoiled({ choppedLettuce: 5 }) as GameState['lastDay']
+    expect(markedJunction({ ...s, lastDay }, DEFS)).toMatchObject({ x: 3, y: 2 })
+    expect(markedJunction({ ...s, lastDay, phase: 'service' }, DEFS)).toBeNull()
+    expect(markedJunction({ ...s, lastDay: null }, DEFS)).toBeNull()
   })
 
   it('becomes the day takeaway when waste is the biggest problem', () => {

@@ -604,6 +604,21 @@ export function drawHints(ctx: CanvasRenderingContext2D, hints: HintTile[], defs
   }
 }
 
+/** A dashed warning outline and a "!" badge on a belt the player should look at. */
+export function drawMark(ctx: CanvasRenderingContext2D, at: { x: number; y: number }, tile: number, p: Palette): void {
+  ctx.save()
+  outlineTiles(ctx, [at], tile, p.warn, 3, [6, 3])
+  const cx = at.x * tile + tile * 0.8
+  const cy = at.y * tile + tile * 0.2
+  ctx.fillStyle = p.warn
+  ctx.beginPath()
+  ctx.arc(cx, cy, tile * 0.18, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = p.surface
+  glyph(ctx, '!', cx, cy, tile * 0.28)
+  ctx.restore()
+}
+
 /** Ghost, drag preview, selection, hover and keyboard cursor, drawn over the scene. */
 export function drawOverlay(
   ctx: CanvasRenderingContext2D,

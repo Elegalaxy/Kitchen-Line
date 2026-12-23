@@ -9,10 +9,11 @@
 import { useEffect, useRef } from 'react'
 import { beginDrag, cancelAction, endDrag, primaryAt } from '../actions.ts'
 import { debugLog } from '../debug.ts'
+import { markedJunction } from '../sideLoad.ts'
 import type { GameStore } from '../store.ts'
 import type { UiStore } from '../uiState.ts'
 import { tutorialHints } from '../tutorial.ts'
-import { drawHints, drawOverlay, drawScene, fitTile, PUFF_MS, readPalette } from './draw.ts'
+import { drawHints, drawMark, drawOverlay, drawScene, fitTile, PUFF_MS, readPalette } from './draw.ts'
 import type { Puff } from './draw.ts'
 import { drawEffects, drawWorkPulses } from './drawEffects.ts'
 import { createEffects } from './effects.ts'
@@ -54,6 +55,9 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
 
     let applied = { tile: 0, cols: 0, rows: 0, dpr: 0 }
     let raf = 0
+    // Recomputed only when the layout, phase or last day changes, not every frame.
+    let markKey: unknown[] = []
+    let mark: ReturnType<typeof markedJunction> = null
     let last: number | null = null
     const frame = (t: number): void => {
       const dt = last === null ? 0 : Math.min(t - last, 100)
@@ -85,6 +89,12 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
         effects.prune(now)
         drawEffects(ctx, effects.list(), tile, state.width, palette, now)
       }
+      const key = [state.buildings, state.phase, state.lastDay]
+      if (key.some((v, i) => v !== markKey[i])) {
+        markKey = key
+        mark = markedJunction(state, store.defs)
+      }
+      if (mark !== null) drawMark(ctx, mark, tile, palette)
       const uiState = ui.get()
       if (!uiState.hintsHidden && !uiState.guideDone) drawHints(ctx, tutorialHints(state), store.defs, tile, palette, t, motionQuery.matches)
       const overlay = computeOverlay(state, store.defs, uiState)

@@ -15,4 +15,4 @@
   - A full queue still admits a customer whose dish is ready (user decision 2026-12-18). 20 seeds, lost a restaurant day: 3.5 queue full, 5.2 patience, 1.5 no match (study `doc/plans/2026-12-18-queue-study.md`).
   - Perf tests can fail under load; run them alone.
   - Work in a worktree; commit and push each finished piece. Implementers in parallel only under the machine-wide "Parallel agents" rule.
-- **Exact Next Step:** No work is queued. Added: a hint when food spoils and its line joins another on a belt without a merger (`src/ui/sideLoad.ts`; day summary and the Inspector "Why" row). It reads the layout only, so it is a likely cause, not proof. Cursor's UI work is on origin/main.
+- **Exact Next Step:** No work is queued. Added: a hint when food spoils and its line joins another on a belt without a merger (`src/ui/sideLoad.ts`; day summary and the Inspector "Why" row). It reads the layout only, so it is a likely cause, not proof. Between services the belt is also marked "!" on the grid, and the grid help text now has touch wording. Cursor's UI work is on origin/main.

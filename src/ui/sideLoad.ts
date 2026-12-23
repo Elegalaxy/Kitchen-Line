@@ -126,8 +126,20 @@ export function findSpoilJunction(
   return null
 }
 
+/** The belt to mark on the grid: yesterday's junction, until it is fixed. Null during service. */
+export function markedJunction(
+  state: Pick<GameState, 'buildings' | 'phase' | 'lastDay'>,
+  defs: Defs,
+): SpoilJunction | null {
+  if (state.phase === 'service' || state.lastDay === null) return null
+  return findSpoilJunction(state, defs, state.lastDay)
+}
+
+/** The tile-info addition for the marked belt. */
+export const MARK_TEXT = 'Marked: lines join here, a Merger would let them take turns.'
+
 /** The sentence shown on the day summary. */
 export function junctionText(defs: Defs, j: SpoilJunction): string {
   const item = defs.items[j.item]?.name ?? j.item
-  return `${item} spoiled during service. Its line joins another on the belt at ${j.x}, ${j.y} with no merger, so one line can be stuck waiting. Replace that belt with a Merger so they take turns.`
+  return `${item} spoiled during service. Its line joins another on the belt at ${j.x}, ${j.y} with no merger, so one line can be stuck waiting. Replace that belt with a Merger so they take turns. It is marked ! on the grid.`
 }
