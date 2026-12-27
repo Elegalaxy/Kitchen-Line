@@ -1,11 +1,13 @@
 // Goals tab: the stall checklist and the restaurant checklist, and the chain checklist once the restaurant end screen was seen. Buying the tier, a bigger
 // kitchen or a recipe happens on the Upgrades tab. A done goal shows a check mark and the
-// word "Done" (never colour alone). Restaurant goals stay greyed until the tier upgrade.
+// word "Done" (never colour alone). Restaurant goals stay greyed until the tier upgrade. The day
+// history chart (HistoryPanel.tsx) is at the bottom.
 
 import { UPGRADE_COST } from '../sim/constants.ts'
 import { goalsOfTier } from '../sim/goals.ts'
 import type { Ctx } from './actions.ts'
 import { formatMoney } from './format.ts'
+import HistoryPanel from './HistoryPanel.tsx'
 import { goalRows } from './goalsView.ts'
 import type { GoalRow } from './goalsView.ts'
 import type { Snapshot } from './store.ts'
@@ -98,6 +100,8 @@ export default function GoalsPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) 
           {state.chainWon === true && <p className="goal-tier">🏆 Chain built: all goals done.</p>}
         </section>
       )}
+
+      <HistoryPanel history={state.history ?? []} />
     </>
   )
 }

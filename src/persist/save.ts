@@ -31,6 +31,8 @@ const MAX_BRANCHES = 16
 /** House rules in a run (the sim uses at most two); level bound as for perks in the meta. */
 const MAX_RULES = 16
 const MAX_RULE_LEVEL = 99
+/** Same as HISTORY_DAYS in sim/constants.ts (persist imports no sim values). */
+const MAX_HISTORY = 30
 /** Prestige tier bound (GAME_DESIGN 8.2): persist cannot see the defs, so this only bounds a hostile file. */
 const MAX_PRESTIGE = 8
 
@@ -393,6 +395,18 @@ function validateState(v: unknown): GameState {
   dayStats(s.today, 'state.today')
   if (s.lastDay !== null) dayStats(s.lastDay, 'state.lastDay')
   if (s.prevDay !== null) dayStats(s.prevDay, 'state.prevDay')
+  // Absent in saves from before the day history.
+  if (s.history !== undefined) {
+    arr(s.history, 'state.history', MAX_HISTORY).forEach((h, i) => {
+      const path = `state.history[${i}]`
+      const e = obj(h, path)
+      int(e.day, `${path}.day`, 1)
+      int(e.profit, `${path}.profit`, Number.MIN_SAFE_INTEGER)
+      int(e.served, `${path}.served`)
+      int(e.customers, `${path}.customers`)
+      finite(e.reputation, `${path}.reputation`)
+    })
+  }
   const totals = obj(s.totals, 'state.totals')
   int(totals.served, 'state.totals.served')
   int(totals.profit, 'state.totals.profit', Number.MIN_SAFE_INTEGER)

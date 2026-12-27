@@ -14,12 +14,15 @@ function describeValue(value: unknown): string {
   return String(value)
 }
 
-/** 16 hex characters. The input is `JSON.stringify(state)` in the state's own key order. */
+/**
+ * 16 hex characters. The input is `JSON.stringify(state)` in the state's own key order, without
+ * `history`: it is a record for the chart that no rule reads.
+ */
 export function stateHash(state: GameState): string {
   if (typeof state !== 'object' || state === null) {
     throw new Error(`stateHash expected an object, received ${describeValue(state)}`)
   }
-  const json = JSON.stringify(state)
+  const json = JSON.stringify(state.history === undefined ? state : { ...state, history: undefined })
   if (typeof json !== 'string') {
     throw new Error('stateHash could not serialize state')
   }

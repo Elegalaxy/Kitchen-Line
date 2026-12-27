@@ -219,7 +219,12 @@ export type CateringOrder = {
   second?: { dish: DishId; qty: number; delivered: number; pay: number }
 }
 
+/** One finished day in the history (GAME_DESIGN section 10). `profit` is in cents. */
+export type DayRecord = { day: number; profit: number; served: number; customers: number; reputation: number }
+
 export type GameState = {
+  /** The last finished days, oldest first; absent until a day ends. A record only: no rule reads it, not hashed. */
+  history?: DayRecord[]
   version: 1
   seed: string
   rng: RngState

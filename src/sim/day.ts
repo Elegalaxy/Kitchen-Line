@@ -6,10 +6,12 @@
 // checked once more and, if every restaurant goal is done for the first time, the phase is
 // `won` (the end screen) instead of `summary`. Before the stats are archived, everything still
 // held on the line is thrown away (spoil.ts `clearOvernight`, GAME_DESIGN section 4). Branch nights (nights.ts)
-// are booked into the money and today's stats right before the archive.
+// are booked into the money and today's stats right before the archive. The day is also added to
+// `history` (the last HISTORY_DAYS days, for the chart).
 
-import { DAY_PHASE_STARTS, DAY_TICKS } from './constants.ts'
+import { DAY_PHASE_STARTS, DAY_TICKS, HISTORY_DAYS } from './constants.ts'
 import { closeCatering } from './catering.ts'
+import { reputationOf } from './customers.ts'
 import { dropLeftovers, profitOf } from './economy.ts'
 import { checkChainWin, checkWin, updateGoals } from './goals.ts'
 import { runBranchNights } from './nights.ts'
@@ -35,6 +37,9 @@ export function endDay(state: GameState, defs: Defs): void {
   state.lastDay = state.today
   state.totals.days += 1
   state.totals.profit += profitOf(state.today)
+  const { day, served, customers } = state.today
+  const record = { day, profit: profitOf(state.today), served, customers, reputation: reputationOf(state) }
+  state.history = [...(state.history ?? []), record].slice(-HISTORY_DAYS)
   state.phase = 'summary'
   updateGoals(state, defs)
   checkWin(state, defs)

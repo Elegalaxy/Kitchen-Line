@@ -3488,3 +3488,66 @@ kbd {
   font-size: 0.8125rem;
   color: var(--text-faint);
 }
+
+/* Goals tab: profit of the last days. The chart box keeps its height with and without data. */
+.history-chart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  margin: 8px 0 4px;
+}
+
+.history-chart svg {
+  width: 100%;
+  height: 100%;
+}
+
+.history-zero {
+  stroke: var(--text-faint);
+}
+
+.history-gain {
+  fill: var(--good);
+}
+
+.history-loss {
+  fill: var(--bad);
+}
+
+.history-key {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-faint);
+}
+
+.history-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.history-scroll {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-table th,
+.history-table td {
+  padding: 4px 2px;
+  text-align: right;
+}
+
+.history-table thead th {
+  color: var(--text-muted);
+  font-weight: 600;
+}

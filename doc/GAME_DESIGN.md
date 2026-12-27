@@ -285,6 +285,8 @@ Measured with the scripted player (20 seeds, run 2, one rule given free; table a
 
 - Station throughput (2026-12-28, user decision). **[provisional]** The Inspector shows, for a pantry, station, assembler or pass, how many items it put out (for a pass, how many dishes arrived) in the current or last service, and the share of service ticks it spent working, blocked (output stuck) or waiting (for a pass: stocked or empty). The figures are counted by the UI while the game runs, are not saved and change no rule; after a load they count from that moment and say so.
 
+- Day history (2026-12-28, user decision). **[provisional]** The game keeps the last 30 finished days (day, profit, customers served, customers, reputation at the end of the day) in the save and shows them on the Goals tab as a profit chart with a table. It is a record only: no rule reads it and it is left out of the state hash. Saves from before it start with an empty history.
+
 ## 11. Tech
 
 - TypeScript, React, and Vite, the same stack as trading-sim. React for menus and panels; a canvas renderer (PixiJS or plain Canvas 2D, planner's choice) for the grid. **[confirmed]**
@@ -325,6 +327,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-28: User decision: day history chart (10, provisional, 30 days). No rule, number or hash change.
 - 2026-12-28: User decision: per-station throughput in the Inspector (10, provisional). Counted in the UI, not saved; no rule or hash change.
 - 2026-12-28: User decision: copy/paste of a rectangle of buildings (13, provisional). Built from ordinary place commands, so no rule, number or hash changes. Plan: doc/plans/2026-12-28-tools.md.
 - 2026-12-21: The Franchise out dialog focuses its heading, shows what resets and what carries over, and keeps points left, play tier and the sell actions in a sticky footer. Nested confirms restore focus to the control that opened them.
