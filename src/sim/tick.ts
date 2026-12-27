@@ -156,15 +156,23 @@ export function stepTick(state: GameState, defs: Defs): void {
 /**
  * Run up to `n` ticks of service on a clone of `state` (none outside the service phase). The input is never mutated. `onTickEvents`, if
  * given, is called after every tick with that tick's events (`state.events` only keeps
- * the last tick's), so a caller running a batch can still see every event.
+ * the last tick's), so a caller running a batch can still see every event. `onTick` is called after every tick
+ * with the working clone (read only), for per-tick statistics.
  */
-export function runTicks(state: GameState, defs: Defs, n: number, onTickEvents?: (events: SimEvent[]) => void): GameState {
+export function runTicks(
+  state: GameState,
+  defs: Defs,
+  n: number,
+  onTickEvents?: (events: SimEvent[]) => void,
+  onTick?: (draft: Readonly<GameState>) => void,
+): GameState {
   const draft = structuredClone(state)
   if (!Number.isInteger(n) || n < 0) return draft
   // Time only passes during service; the loop stops when the day ends (phase -> summary).
   for (let i = 0; i < n && draft.phase === 'service'; i += 1) {
     stepTick(draft, defs)
     if (onTickEvents !== undefined && draft.events.length > 0) onTickEvents(draft.events)
+    onTick?.(draft)
   }
   return draft
 }

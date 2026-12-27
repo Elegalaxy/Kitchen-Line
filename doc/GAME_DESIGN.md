@@ -283,6 +283,8 @@ Measured with the scripted player (20 seeds, run 2, one rule given free; table a
 - Sound (user decision 2026-11-25): short synthesized blips, **off by default**, switched in the settings menu ("Sound: On / Off", remembered per browser, not part of the save). A volume choice in the same menu, Low / Medium / High (master gain 0.05 / 0.12 / 0.3, default Medium, also remembered per browser and not part of the save; disabled while sound is off or unavailable; changing it plays the purchase cue as a preview). Cues: sale, customer lost, spoiled or binned food (throttled), day end, goal or end screen, and the tier, kitchen size, upgrade and branch purchases. Repeats are spaced out and at most 3 cues sound at once, so 4x speed stays calm; silent while the page is hidden. No information is given by sound alone. **[provisional]**
 - Feedback animation (user decision 2026-11-25): a rising "+$X.XX" and a short flash at the pass that sells, a flash on the tile where food spoils, and a breathing outline around stations that are processing. All of it is extra: progress bars, status badges and the bin mark stay. With the system's reduced-motion setting none of these four is drawn (checked live). While paused no outline pulses and no new effect starts; a label or flash already showing finishes its short life. Belt movement is not changed. **[provisional]**
 
+- Station throughput (2026-12-28, user decision). **[provisional]** The Inspector shows, for a pantry, station, assembler or pass, how many items it put out (for a pass, how many dishes arrived) in the current or last service, and the share of service ticks it spent working, blocked (output stuck) or waiting (for a pass: stocked or empty). The figures are counted by the UI while the game runs, are not saved and change no rule; after a load they count from that moment and say so.
+
 ## 11. Tech
 
 - TypeScript, React, and Vite, the same stack as trading-sim. React for menus and panels; a canvas renderer (PixiJS or plain Canvas 2D, planner's choice) for the grid. **[confirmed]**
@@ -323,6 +325,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-28: User decision: per-station throughput in the Inspector (10, provisional). Counted in the UI, not saved; no rule or hash change.
 - 2026-12-28: User decision: copy/paste of a rectangle of buildings (13, provisional). Built from ordinary place commands, so no rule, number or hash changes. Plan: doc/plans/2026-12-28-tools.md.
 - 2026-12-21: The Franchise out dialog focuses its heading, shows what resets and what carries over, and keeps points left, play tier and the sell actions in a sticky footer. Nested confirms restore focus to the control that opened them.
 - 2026-12-19: The day summary shows one next step beneath the headline stats, using available evidence to distinguish menu gaps from pricing.

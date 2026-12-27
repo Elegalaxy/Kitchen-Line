@@ -23,6 +23,8 @@ import { applyLayout } from '../sim/layout.ts'
 import { runTicks } from '../sim/tick.ts'
 import type { Command, CommandResult, Defs, GameState, RejectReason, SimEvent } from '../sim/types.ts'
 import { debugLog } from './debug.ts'
+import { createStationStats } from './stationStats.ts'
+import type { StationEntry } from './stationStats.ts'
 import { applyGroup, isUndoable, labelFor, pushUndo, undoLast } from './undo.ts'
 import type { UndoEntry } from './undo.ts'
 
@@ -66,6 +68,8 @@ export type GameStore = {
    * holds the last tick's events, so `advance` collects these per tick while it runs.
    */
   takeSpoils(): { x: number; y: number }[]
+  /** What building `id` did in the current or last service since this state was loaded (not saved). */
+  stationStats(id: number): StationEntry | null
   /** Called at once (not throttled) for every Feedback; returns a remover. */
   onFeedback(listener: (feedback: Feedback) => void): () => void
 }
@@ -112,6 +116,7 @@ export function createStore(defs: Defs, initial: GameState, deps?: Partial<Throt
   })
   let snapshot: Snapshot = { state, speed, undo: undoInfo() }
   let spoils: { x: number; y: number }[] = []
+  const stats = createStationStats()
   const listeners = new Set<() => void>()
   const feedbackListeners = new Set<(feedback: Feedback) => void>()
   const tell = (feedback: Feedback): void => {
@@ -188,6 +193,7 @@ export function createStore(defs: Defs, initial: GameState, deps?: Partial<Throt
       state = next
       undoStack = []
       spoils = []
+      stats.reset()
       speed = nextSpeed
       if (nextSpeed !== 0) resumeSpeed = nextSpeed
       debugLog('[store]', `state replaced (day ${next.day}, tick ${next.tick}), speed ${nextSpeed}x`)
@@ -203,7 +209,7 @@ export function createStore(defs: Defs, initial: GameState, deps?: Partial<Throt
           if (e.type === 'spoiled' && spoils.length < MAX_PENDING_SPOILS) spoils.push({ x: e.x, y: e.y })
           happened.push(e)
         }
-      })
+      }, stats.observe)
       const dayEnded = before.phase === 'service' && state.phase !== 'service'
       if (happened.length > 0 || dayEnded) tell({ type: 'ticks', before, events: happened, dayEnded })
       throttle.fire()
@@ -213,6 +219,7 @@ export function createStore(defs: Defs, initial: GameState, deps?: Partial<Throt
       spoils = []
       return out
     },
+    stationStats: (id) => stats.get(id),
     onFeedback(listener) {
       feedbackListeners.add(listener)
       return () => feedbackListeners.delete(listener)

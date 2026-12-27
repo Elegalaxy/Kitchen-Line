@@ -17,6 +17,7 @@ import { BUILDING_INFO } from './buildingInfo.ts'
 import type { PaletteHover } from './BuildPalette.tsx'
 import { hasVariant, paletteKinds, speedText, variantName, variantOf } from './palette.ts'
 import { shownStatus } from './shownStatus.ts'
+import { isTracked, stationStatsRows } from './stationStats.ts'
 import type { Snapshot } from './store.ts'
 
 const FAST_WHAT = 'A faster belt: items move through it quicker. Same rules as the belt.'
@@ -121,6 +122,22 @@ function Row({ k, children }: { k: string; children: ReactNode }) {
   )
 }
 
+function Throughput({ rows }: { rows: ReturnType<typeof stationStatsRows> }) {
+  return (
+    <div className="throughput">
+      <h3 className="throughput-title">{rows.title}</h3>
+      <dl className="kv">
+        {rows.rows.map((r) => (
+          <Row key={r.label} k={r.label}>
+            <span className="num">{r.value}</span>
+          </Row>
+        ))}
+      </dl>
+      <p className="throughput-note">{rows.note}</p>
+    </div>
+  )
+}
+
 export default function Inspector({
   ctx,
   snap,
@@ -221,6 +238,8 @@ export default function Inspector({
         )}
         <Row k="Progress">{pct === null ? '—' : <span className="num">{pct}%</span>}</Row>
       </dl>
+
+      {isTracked(b.kind) && <Throughput rows={stationStatsRows(b.kind, ctx.store.stationStats(b.id), snap.state.day)} />}
 
       {b.kind === 'pantry' && (
         <div className="controls">
