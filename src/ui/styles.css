@@ -3532,6 +3532,8 @@ kbd {
 .history-scroll {
   max-height: 260px;
   overflow: auto;
+  /* Room for the scrollbar, which would otherwise cover the last column. */
+  padding-right: 12px;
 }
 
 .history-table {

@@ -1,7 +1,7 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (main chat, joined-lines hint, 2026-12-22)
-- **Current Goal:** Prestige tiers, Gold challenge, play tier, two-dish catering and the Dessert pack are built, pushed and checked. Nothing is in progress from this chat and no decision is waiting.
+- **Last Updated By:** Claude (main chat, player tools and systems plan, 2026-12-28)
+- **Current Goal:** Build the "later" backlog the user picked (2026-12-27): player tools (done), then offline progress, flagship rent, dining room and waiters, branch managers and local menus.
 - **Recent Changes & Files Touched:**
   - Desserts: `DESSERT_PERCENT` 100 (`src/sim/constants.ts`, GAME_DESIGN changelog 2026-12-20).
   - `src/harness/player.ts`: the ice cream line merges into the salad corner. 20 seeds with `--dessert`: sold a day 4 to 22, melted 17.5 to 1.0.
@@ -15,4 +15,4 @@
   - A full queue still admits a customer whose dish is ready (user decision 2026-12-18). 20 seeds, lost a restaurant day: 3.5 queue full, 5.2 patience, 1.5 no match (study `doc/plans/2026-12-18-queue-study.md`).
   - Perf tests can fail under load; run them alone.
   - Work in a worktree; commit and push each finished piece. Implementers in parallel only under the machine-wide "Parallel agents" rule.
-- **Exact Next Step:** No work is queued. Added: a hint when food spoils and its line joins another on a belt without a merger (`src/ui/sideLoad.ts`; day summary and the Inspector "Why" row). It reads the layout only, so it is a likely cause, not proof. Between services the belt is also marked "!" on the grid, and the grid help text now has touch wording. Cursor's UI work is on origin/main.
+- **Exact Next Step:** Tools are on origin/main (copy/paste C/V, Inspector throughput, 30-day profit chart; plan `doc/plans/2026-12-28-tools.md`; checked in browser, touch gestures not tried on a real device). The plan for the four new systems was shown to the user and WAITS FOR APPROVAL; no code for it yet. Proposed: offline pays 25% of last day profit per 2 h, max 8 h; rent $20 + $10 per expansion; 6x4 dining room, waiters only, tips; managers $20 a night with local tastes and menus. Order: offline, rent, dining, managers.
