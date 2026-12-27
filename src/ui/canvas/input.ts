@@ -7,6 +7,8 @@ import { refundOf } from '../../sim/commands.ts'
 import { buildingAt, canPlace, countKind, footprint, inBounds, neighbor, placeCost, tileIndex } from '../../sim/grid.ts'
 import type { PlaceCommand, Point } from '../../sim/grid.ts'
 import type { BuildingKind, Defs, Dir, GameState, RejectReason } from '../../sim/types.ts'
+import { captureRect, planPaste } from '../clipboard.ts'
+import type { Rect } from '../clipboard.ts'
 import { formatMoney, reasonText } from '../format.ts'
 import { hasVariant, variantConfig } from '../palette.ts'
 import { tileTooltip } from '../tileInfo.ts'
@@ -113,6 +115,8 @@ export type Overlay = {
   clickable: boolean
   /** Item lines (name and freshness) for the tile under the cursor in select mode, or null. */
   tip: string[] | null
+  /** The rectangle being copied. */
+  rect: Rect | null
 }
 
 function footprintOf(state: GameState, id: number): Point[] {
@@ -121,7 +125,7 @@ function footprintOf(state: GameState, id: number): Point[] {
 }
 
 export function computeOverlay(state: GameState, defs: Defs, ui: UiState): Overlay {
-  const o: Overlay = { ghosts: [], label: null, selection: [], hover: null, hoverBad: false, keyCursor: null, clickable: false, tip: null }
+  const o: Overlay = { ghosts: [], label: null, selection: [], hover: null, hoverBad: false, keyCursor: null, clickable: false, tip: null, rect: null }
   if (ui.selectedId !== null && state.buildings[ui.selectedId] !== undefined) o.selection = footprintOf(state, ui.selectedId)
   const c = ui.cursor
   if (c === null || !inBounds(state, c.x, c.y)) return o
@@ -165,6 +169,34 @@ export function computeOverlay(state: GameState, defs: Defs, ui: UiState): Overl
         o.label = { text: '✕ Click a pantry', ok: false }
       }
     }
+    return o
+  }
+
+  if (ui.tool === 'copy') {
+    o.rect = { from: ui.drag?.from ?? c, to: c }
+    if (ui.drag !== null) {
+      const clip = captureRect(state, o.rect)
+      const n = clip?.pieces.length ?? 0
+      const cost = clip === null ? 0 : planPaste(state, defs, clip, c).cost
+      o.label =
+        n === 0
+          ? { text: '✕ Nothing to copy', ok: false }
+          : { text: `✓ Copy ${n} ${n === 1 ? 'building' : 'buildings'} · ${formatMoney(cost)} to paste`, ok: true }
+    }
+    return o
+  }
+  if (ui.tool === 'paste') {
+    if (ui.clip === null) return o
+    const plan = planPaste(state, defs, ui.clip, c)
+    for (const p of plan.pieces) {
+      const bad = p.reason !== null || plan.reason === 'cannot afford'
+      o.ghosts.push({ kind: p.kind, tiles: p.tiles, dir: p.dir, status: bad ? 'bad' : 'ok' })
+    }
+    const size = `${plan.pieces.length} · ${formatMoney(plan.cost)}`
+    o.label =
+      plan.reason === null
+        ? { text: `✓ Paste ${size}`, ok: true }
+        : { text: `✕ ${reasonText(plan.reason)} · ${size}`, ok: false }
     return o
   }
 

@@ -1,5 +1,5 @@
 // Keyboard mapping (plan Step 5), kept pure so it can be unit-tested without a DOM.
-// 1-9 then 0 pick the palette entries 1..10. R rotates, X toggles remove mode, Delete or
+// 1-9 then 0 pick the palette entries 1..10. R rotates, X toggles remove mode, C copy mode, V paste mode, Delete or
 // Backspace removes, Esc cancels, Ctrl/Cmd+Z undoes, arrows move the tile cursor and
 // Enter places or selects (the last two only act while the grid has focus).
 
@@ -9,6 +9,8 @@ export type HotkeyAction =
   | { type: 'tool'; index: number }
   | { type: 'rotate' }
   | { type: 'removeMode' }
+  | { type: 'copy' }
+  | { type: 'paste' }
   | { type: 'remove' }
   | { type: 'cancel' }
   | { type: 'undo' }
@@ -42,6 +44,12 @@ export function interpretKey(e: KeyInfo): HotkeyAction | null {
     case 'x':
     case 'X':
       return { type: 'removeMode' }
+    case 'c':
+    case 'C':
+      return { type: 'copy' }
+    case 'v':
+    case 'V':
+      return { type: 'paste' }
     case 'Delete':
     case 'Backspace':
       return { type: 'remove' }

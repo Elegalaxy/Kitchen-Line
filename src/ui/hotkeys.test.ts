@@ -23,6 +23,13 @@ describe('hotkey mapping', () => {
     expect(labelForIndex(10)).toBe('')
   })
 
+  it('maps C and V to copy and paste, but leaves Ctrl+C and Ctrl+V to the browser', () => {
+    expect(key('c')).toEqual({ type: 'copy' })
+    expect(key('V')).toEqual({ type: 'paste' })
+    expect(key('c', { ctrlKey: true })).toBeNull()
+    expect(key('v', { metaKey: true })).toBeNull()
+  })
+
   it('maps the action keys', () => {
     expect(key('3')).toEqual({ type: 'tool', index: 2 })
     expect(key('0')).toEqual({ type: 'tool', index: 9 })

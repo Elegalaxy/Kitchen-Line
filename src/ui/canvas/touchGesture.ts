@@ -5,10 +5,11 @@
 // - Outside the belt tool one finger pans natively (CSS touch-action). A tap acts on release,
 //   only if the finger stayed within TAP_SLOP, no second finger joined, the tool did not
 //   change and the page was not still scrolling when the finger landed.
-// - With the belt tool one finger draws. A second finger drops the drawing (nothing is
+// - With the belt or copy tool one finger draws. A second finger drops the drawing (nothing is
 //   placed) and two fingers pan, handled in code because native panning is off.
 // - Once a gesture is spent, it does nothing until every finger is up.
 
+import { isDragTool } from '../buildControls.ts'
 import type { Tool } from '../uiState.ts'
 
 /** Movement (CSS px) a finger may make and still count as a tap. */
@@ -92,7 +93,7 @@ function down(state: TouchState, input: Extract<TouchInput, { type: 'down' }>): 
   if (fingers.size === 1) {
     const next: TouchState = { ...prev, fingers, held, start: input.at, mode: 'spent' }
     if (input.scrolling) return { state: next, effects }
-    if (input.tool === 'belt') {
+    if (isDragTool(input.tool)) {
       effects.push({ type: 'drawStart', at: input.at })
       return { state: { ...next, mode: 'draw' }, effects }
     }
@@ -100,7 +101,7 @@ function down(state: TouchState, input: Extract<TouchInput, { type: 'down' }>): 
     return { state: { ...next, mode: 'tap' }, effects }
   }
   if (prev.mode === 'draw') effects.push({ type: 'drawAbort' })
-  if (input.tool !== 'belt') return { state: { ...prev, fingers, held, mode: 'spent' }, effects }
+  if (!isDragTool(input.tool)) return { state: { ...prev, fingers, held, mode: 'spent' }, effects }
   effects.push({ type: 'panStart' })
   return { state: { ...prev, fingers, held, mode: 'pan', panFrom: centre(fingers) }, effects }
 }

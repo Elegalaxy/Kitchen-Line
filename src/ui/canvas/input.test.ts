@@ -19,6 +19,7 @@ const ui = (patch: Partial<UiState>): UiState => ({
   tab: 'build',
   guideDone: false,
   drag: null,
+  clip: null,
   selectedId: null,
   toast: null,
   ...patch,

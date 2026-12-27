@@ -5,9 +5,11 @@
 import { buildingAt, inBounds } from '../sim/grid.ts'
 import type { Point } from '../sim/grid.ts'
 import type { CommandResult, Dir, PlaceConfig } from '../sim/types.ts'
+import { isPlacementTool } from './buildControls.ts'
 import { planBeltDrag, stepTile } from './canvas/input.ts'
+import { captureRect, planPaste } from './clipboard.ts'
 import { debugLog } from './debug.ts'
-import { reasonText } from './format.ts'
+import { formatMoney, reasonText } from './format.ts'
 import type { HotkeyAction } from './hotkeys.ts'
 import { hasVariant, paletteKinds, paletteReason, variantConfig, variantName } from './palette.ts'
 import { pantryPauseView } from './pantryPause.ts'
@@ -31,12 +33,16 @@ export function report(ctx: Ctx, result: CommandResult): boolean {
  */
 export function selectTool(ctx: Ctx, tool: Tool, fast = false): void {
   const { ui, store } = ctx
-  const useFast = tool !== null && tool !== 'remove' && tool !== 'pause' && fast && hasVariant(store.defs, tool)
+  const useFast = isPlacementTool(tool) && fast && hasVariant(store.defs, tool)
   if (tool === ui.get().tool && useFast === ui.get().fast) {
     ui.set({ tool: null, drag: null })
     return
   }
-  if (tool !== null && tool !== 'remove' && tool !== 'pause') {
+  if (tool === 'paste' && ui.get().clip === null) {
+    ui.showToast('Nothing copied yet')
+    return
+  }
+  if (isPlacementTool(tool)) {
     const why = paletteReason(store.getState(), store.defs, tool, useFast)
     if (why !== null) {
       const name = useFast ? variantName(store.defs, tool) : store.defs.buildings[tool].name
@@ -50,7 +56,7 @@ export function selectTool(ctx: Ctx, tool: Tool, fast = false): void {
 export function placeAt(ctx: Ctx, at: Point): boolean {
   const { ui, store } = ctx
   const tool = ui.get().tool
-  if (tool === null || tool === 'remove' || tool === 'pause') return false
+  if (!isPlacementTool(tool)) return false
   const hint = tutorialHints(store.getState()).find((h) => h.kind === tool && h.x === at.x && h.y === at.y)
   const dir = hint?.dir ?? ui.get().dir
   const config: PlaceConfig = {}
@@ -101,16 +107,54 @@ export function primaryAt(ctx: Ctx, at: Point): void {
   if (tool === null) selectAt(ctx, at)
   else if (tool === 'remove') removeAt(ctx, at)
   else if (tool === 'pause') pauseAt(ctx, at)
-  else placeAt(ctx, at)
+  else if (tool === 'paste') pasteAt(ctx, at)
+  else if (tool === 'copy') {
+    // Keyboard: the first Enter marks a corner, the second copies the rectangle.
+    if (ctx.ui.get().drag === null) beginDrag(ctx, at)
+    else finishCopy(ctx)
+  } else placeAt(ctx, at)
 }
 
 export function beginDrag(ctx: Ctx, from: Point): void {
   ctx.ui.set({ drag: { from } })
 }
 
-/** Commit the belt drag as ONE action (one undo entry); all-or-nothing. */
+/** Copy the dragged rectangle and switch to paste mode. */
+export function finishCopy(ctx: Ctx): boolean {
+  const { ui, store } = ctx
+  const drag = ui.get().drag
+  const to = ui.get().cursor
+  ui.set({ drag: null })
+  if (drag === null || to === null) return false
+  const clip = captureRect(store.getState(), { from: drag.from, to })
+  if (clip === null) {
+    ui.showToast('Nothing to copy there (the pass is never copied)')
+    return false
+  }
+  debugLog('[ui]', 'copied', clip.pieces.length)
+  ui.set({ clip, tool: 'paste', fast: false, selectedId: null })
+  ui.showToast(`Copied ${clip.pieces.length} ${clip.pieces.length === 1 ? 'building' : 'buildings'}`, 'info')
+  return true
+}
+
+/** Paste the copied buildings with their top-left at `at`: all or nothing, ONE undo entry. */
+export function pasteAt(ctx: Ctx, at: Point): boolean {
+  const { ui, store } = ctx
+  const clip = ui.get().clip
+  if (clip === null) return false
+  const plan = planPaste(store.getState(), store.defs, clip, at)
+  if (plan.reason !== null) {
+    const need = plan.reason === 'cannot afford' ? ` (needs ${formatMoney(plan.cost)})` : ''
+    ui.showToast(`Cannot paste: ${reasonText(plan.reason)}${need}`)
+    return false
+  }
+  return report(ctx, store.dispatchGroup(plan.commands, `Paste ×${plan.commands.length}`))
+}
+
+/** Commit the drag: a belt line as ONE action (one undo entry, all-or-nothing), or a copy rectangle. */
 export function endDrag(ctx: Ctx): boolean {
   const { ui, store } = ctx
+  if (ui.get().tool === 'copy') return finishCopy(ctx)
   const drag = ui.get().drag
   const to = ui.get().cursor
   ui.set({ drag: null })
@@ -144,7 +188,11 @@ function targetBuilding(ctx: Ctx): { id: number; at: Point } | null {
 export function rotateAction(ctx: Ctx): void {
   const { ui, store } = ctx
   const tool = ui.get().tool
-  if (tool !== null && tool !== 'remove' && tool !== 'pause') {
+  if (tool === 'copy' || tool === 'paste') {
+    ui.showToast('A copied block cannot be rotated')
+    return
+  }
+  if (isPlacementTool(tool)) {
     ui.set({ dir: ((ui.get().dir + 1) % 4) as Dir })
     return
   }
@@ -227,6 +275,12 @@ export function handleHotkey(ctx: Ctx, action: HotkeyAction, onGrid: boolean): b
       return true
     case 'removeMode':
       selectTool(ctx, 'remove')
+      return true
+    case 'copy':
+      selectTool(ctx, 'copy')
+      return true
+    case 'paste':
+      selectTool(ctx, 'paste')
       return true
     case 'remove':
       removeAction(ctx)

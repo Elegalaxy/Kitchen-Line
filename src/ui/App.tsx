@@ -4,7 +4,7 @@ import { prestigeOf } from '../sim/prestige.ts'
 import { handleHotkey, report, togglePantriesAction } from './actions.ts'
 import type { Ctx } from './actions.ts'
 import BuildControls from './BuildControls.tsx'
-import { gridHint } from './buildControls.ts'
+import { gridHint, isDragTool } from './buildControls.ts'
 import GridCanvas from './canvas/GridCanvas.tsx'
 import DaySummary from './DaySummary.tsx'
 import { debugLog } from './debug.ts'
@@ -59,13 +59,13 @@ export default function App() {
       clearTutorialDone(getBrowserStorage())
       clearTutorialHelp(getBrowserStorage())
     }
-    uiStore.set({ hintsHidden: false, selectedId: null, tool: null, fast: false, guideDone: !rearm, tab: 'build' })
+    uiStore.set({ hintsHidden: false, selectedId: null, tool: null, clip: null, fast: false, guideDone: !rearm, tab: 'build' })
     setNotice(null)
   }
   const franchiseOut = (picks: string[], kit: KitChoices): { ok: true } | { ok: false; reason: string } => {
     const out = session.franchiseOut(picks, kit)
     if (out.ok) {
-      uiStore.set({ hintsHidden: false, selectedId: null, tool: null, fast: false, guideDone: true, tab: 'build' })
+      uiStore.set({ hintsHidden: false, selectedId: null, tool: null, clip: null, fast: false, guideDone: true, tab: 'build' })
       setNotice(null)
       setFranchiseOpen(false)
     }
@@ -187,7 +187,7 @@ export default function App() {
                 {hint.lead}
                 {hint.keys !== '' && <span className="hint-keys">{hint.keys}</span>}
                 {hint.touch !== '' && <span className="hint-touch">{hint.touch}</span>}
-                {ui.tool === 'belt' && <span className="touch-hint"> Touch: drag with two fingers to pan.</span>}
+                {isDragTool(ui.tool) && <span className="touch-hint"> Touch: drag with two fingers to pan.</span>}
               </p>
             </div>
           </div>

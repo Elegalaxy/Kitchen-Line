@@ -2,7 +2,7 @@
 // same rotateAction / cancelAction as R and Esc. Hidden on a mouse-and-keyboard desktop
 // so the existing shortcuts stay the way to rotate and leave a tool.
 
-import { cancelAction, rotateAction } from './actions.ts'
+import { cancelAction, pasteAt, rotateAction } from './actions.ts'
 import type { Ctx } from './actions.ts'
 import { isPlacementTool, showBuildControls } from './buildControls.ts'
 import { debugLog } from './debug.ts'
@@ -34,6 +34,19 @@ export default function BuildControls({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
           }}
         >
           Rotate
+        </button>
+      )}
+      {ui.tool === 'paste' && (
+        <button
+          type="button"
+          className="btn build-ctrl"
+          disabled={ui.cursor === null}
+          onClick={() => {
+            const at = ctx.ui.get().cursor
+            if (at !== null) pasteAt(ctx, at)
+          }}
+        >
+          {ui.cursor === null ? 'Tap the grid first' : 'Paste here'}
         </button>
       )}
       <button

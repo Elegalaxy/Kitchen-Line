@@ -174,7 +174,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 **[provisional]**, approved by the user on 2026-11-24. The numbers live in `sim/constants.ts` and `content/branchAreas.ts`.
 
 - The chain stage opens after the restaurant end screen (`state.won`). There is no new tier: the flagship stays a restaurant. The player can open up to `BRANCH_MAX` = 3 branches, or 4 from prestige tier 2 (8.2; Branches tab, build phase only). The goal "Open 3 branches" stays 3 (`CHAIN_GOAL_BRANCHES`).
-- A **blueprint** is a snapshot of the flagship kitchen: grid size, buildings and their settings (buffers emptied, status idle, pantries running), menu with prices and unlocked dishes. Its value is the sum of the selling prices of its buildings. A blueprint is a copy of the kitchen to another location. It is NOT grid copy/paste (the **[confirmed]** "Copy/paste is [later]" rule in section 13 stands).
+- A **blueprint** is a snapshot of the flagship kitchen: grid size, buildings and their settings (buffers emptied, status idle, pantries running), menu with prices and unlocked dishes. Its value is the sum of the selling prices of its buildings. A blueprint is a copy of the kitchen to another location. It is NOT grid copy/paste (that is a separate building tool, section 13).
 - A branch runs its blueprint automatically. The restaurant upgrades (sign, music, tables, plates) do NOT apply to branches: only the kitchen does.
 - **Sites.** Each branch gets one fixed next site: a hash of the seed, "area" and the number of branches open now picks it among the areas no open branch uses, and it is shown before buying. Areas (demand is a percent of the normal arrival rate):
 
@@ -300,7 +300,7 @@ In:
 - Visible-item belts on a fixed tick, pause and speed controls
 - One local save
 
-Out (later): offline progress, seating layout, staff, décor, flagship rent. In after the first playable (8.1, 8.2, user decisions 2026-11-24): branches and blueprints across locations, and franchise prestige (starting-state perks, and rule perks since 2026-12-01). Grid copy/paste stays later.
+Out (later): offline progress, seating layout, staff, décor, flagship rent. In after the first playable (8.1, 8.2, user decisions 2026-11-24): branches and blueprints across locations, and franchise prestige (starting-state perks, and rule perks since 2026-12-01). Grid copy/paste is in since 2026-12-28 (section 13).
 
 The **[confirmed]** "one location in the first playable" rule ended on 2026-11-24 by user decision: the chain stage may open up to 3 branches after the restaurant end screen. The first-playable path itself (stall to restaurant) is unchanged.
 
@@ -312,7 +312,7 @@ Resolved on 2026-11-19 (confirmed by the user; details in [plans/2026-11-19-firs
 
 - Building during service: allowed. New non-belt buildings take 30 ticks to come online. The menu and prices are locked during service. **[confirmed]**
 - Spoilage: only fresh produce and finished dishes spoil. **[confirmed]**
-- Undo (last 50 build actions) and drag-to-draw belts are in. Copy/paste is **[later]**. **[confirmed]**
+- Undo (last 50 build actions) and drag-to-draw belts are in. **[confirmed]** Copy/paste of a rectangle of buildings is in (user decision 2026-12-28, replaces "Copy/paste is [later]"). **[provisional]** The player copies a rectangle and pastes it somewhere else: every building fully inside it except the pass, with its settings (direction, fast or pro variant, filter item, assembler recipe, pantry ingredient, interval and paused) but not the items in it. Paste follows the placing rules (build phase and service), charges full price, is all-or-nothing (a blocked or off-grid tile, a locked building or recipe, or too little money refuses it) and is one undo step. The block cannot be rotated.
 - Tutorial (2026-11-24 user decision, see below): partly pre-built start (pass, potato pantry, Fries on the menu). The checklist stays until a Salad is served: build the Fries line and open for service, finish the day and read the summary, add Salad to the menu (its price starts at the reference price), then build a second line into the north side of the pass. Ghost tiles suggest each layout and can be dismissed. If that salad line costs more than the player has when the step starts, the game adds the difference once. **[confirmed]**
   - 2026-11-24 user decision (franchise, 8.2): the tutorial is shown only in the first ever run. In a franchised run (run 2 and later) the checklist is hidden and the one-time salad top-up (`tutorialHelp`) is not offered. Run 1 is unchanged.
 - Numbers: the plan's section 2.5 table, tuned with the harness. **[provisional]**
@@ -323,6 +323,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-28: User decision: copy/paste of a rectangle of buildings (13, provisional). Built from ordinary place commands, so no rule, number or hash changes. Plan: doc/plans/2026-12-28-tools.md.
 - 2026-12-21: The Franchise out dialog focuses its heading, shows what resets and what carries over, and keeps points left, play tier and the sell actions in a sticky footer. Nested confirms restore focus to the control that opened them.
 - 2026-12-19: The day summary shows one next step beneath the headline stats, using available evidence to distinguish menu gaps from pricing.
 - 2026-12-19: Before opening, the kitchen lists menu items without a production route to a pass. You can keep building or open anyway.

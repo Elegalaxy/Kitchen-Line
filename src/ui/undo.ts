@@ -33,7 +33,8 @@ export function isUndoable(cmd: Command): boolean {
   )
 }
 
-function configOf(b: Building): PlaceConfig | undefined {
+/** The settings a `place` command needs to rebuild `b` (also used by copy, clipboard.ts). */
+export function configOf(b: Building): PlaceConfig | undefined {
   switch (b.kind) {
     case 'belt':
       return b.fast ? { fast: true } : undefined

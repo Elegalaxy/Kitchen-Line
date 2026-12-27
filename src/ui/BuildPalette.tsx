@@ -63,6 +63,26 @@ export default function BuildPalette({
           <span className="btn-sub">{ui.tool === 'remove' ? 'Click a building' : 'Or press X'}</span>
         </button>
       </div>
+      <div className="tool-row">
+        <button type="button" className="btn tool-btn" aria-pressed={ui.tool === 'copy'} onClick={() => selectTool(ctx, 'copy')}>
+          <span className="btn-main">
+            <span aria-hidden="true">📋</span> Copy <kbd>C</kbd>
+          </span>
+          <span className="btn-sub">{ui.tool === 'copy' ? 'Drag a rectangle' : 'Copy a block'}</span>
+        </button>
+        <button
+          type="button"
+          className="btn tool-btn"
+          aria-pressed={ui.tool === 'paste'}
+          disabled={ui.clip === null}
+          onClick={() => selectTool(ctx, 'paste')}
+        >
+          <span className="btn-main">
+            <span aria-hidden="true">📌</span> Paste <kbd>V</kbd>
+          </span>
+          <span className="btn-sub num">{ui.clip === null ? 'Nothing copied' : `${ui.clip.pieces.length} copied`}</span>
+        </button>
+      </div>
       <button
         type="button"
         className="btn pause-all-btn"

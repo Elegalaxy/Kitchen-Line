@@ -632,6 +632,19 @@ export function drawOverlay(
 ): void {
   if (o.hover !== null) outlineTiles(ctx, o.hover, tile, o.hoverBad ? p.bad : p.text, 2)
   if (o.selection.length > 0) strokeTiles(ctx, o.selection, tile, p.focus, 3, [], 0.12)
+  if (o.rect !== null) {
+    const { from, to } = o.rect
+    const x = Math.min(from.x, to.x) * tile
+    const y = Math.min(from.y, to.y) * tile
+    const w = (Math.abs(to.x - from.x) + 1) * tile
+    const h = (Math.abs(to.y - from.y) + 1) * tile
+    ctx.save()
+    ctx.strokeStyle = p.focus
+    ctx.lineWidth = 2.5
+    ctx.setLineDash([6, 4])
+    ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
+    ctx.restore()
+  }
   for (const g of o.ghosts) {
     const color = g.status === 'ok' ? p.good : g.status === 'bad' ? p.bad : p.textFaint
     strokeTiles(ctx, g.tiles, tile, color, 2.5, g.status === 'skip' ? [5, 4] : [], g.status === 'skip' ? 0.05 : 0.2)

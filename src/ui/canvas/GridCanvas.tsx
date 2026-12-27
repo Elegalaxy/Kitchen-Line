@@ -8,6 +8,7 @@
 
 import { useEffect, useRef } from 'react'
 import { beginDrag, cancelAction, endDrag, primaryAt } from '../actions.ts'
+import { isDragTool } from '../buildControls.ts'
 import { debugLog } from '../debug.ts'
 import { markedJunction } from '../sideLoad.ts'
 import type { GameStore } from '../store.ts'
@@ -115,15 +116,17 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
     }
     const screenPoint = (e: PointerEvent): ScreenPoint => ({ x: e.clientX, y: e.clientY })
 
-    // Only the belt tool turns native touch panning off (styles.css, data-draw).
+    // Only the belt and copy tools turn native touch panning off (styles.css, data-draw).
     const syncTouchAction = (): void => {
-      canvas.dataset.draw = String(ui.get().tool === 'belt')
+      canvas.dataset.draw = String(isDragTool(ui.get().tool))
     }
     syncTouchAction()
     const stopToolWatch = ui.subscribe(syncTouchAction)
 
     let touch = IDLE_TOUCH
     let pressed: ReturnType<typeof tileOf> = null
+    // A touch tap pastes only on the tile that already showed the preview.
+    let previewed = false
     let panBase = { left: 0, top: 0, pageX: 0, pageY: 0 }
     let lastScroll = -Infinity
     const onScroll = (e: Event): void => {
@@ -133,11 +136,14 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
       switch (effect.type) {
         case 'press':
           pressed = tileOf(effect.at)
-          if (pressed !== null) ui.setCursor(pressed, false)
+          if (pressed === null) return
+          previewed = ui.get().cursor?.x === pressed.x && ui.get().cursor?.y === pressed.y
+          ui.setCursor(pressed, false)
           return
         case 'tap':
           if (pressed === null) return
           ui.setCursor(pressed, false)
+          if (ui.get().tool === 'paste' && !previewed) return
           primaryAt(ctxActions, pressed)
           return
         case 'drawStart': {
@@ -206,7 +212,7 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
         return
       }
       if (e.button !== 0) return
-      if (ui.get().tool === 'belt') {
+      if (isDragTool(ui.get().tool)) {
         canvas.setPointerCapture(e.pointerId)
         beginDrag(ctxActions, at)
       } else {
@@ -229,8 +235,10 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
       if (e.pointerType === 'pen') penDown = false
       if (ui.get().drag !== null) ui.set({ drag: null })
     }
-    const onPointerLeave = (): void => {
+    const onPointerLeave = (e: PointerEvent): void => {
       const s = ui.get()
+      // A lifted finger "leaves" too; the paste preview must stay for the second tap.
+      if (e.pointerType === 'touch' && s.tool === 'paste') return
       if (s.drag === null && !s.cursorFromKeys) ui.setCursor(null, false)
     }
     const onContextMenu = (e: Event): void => e.preventDefault()

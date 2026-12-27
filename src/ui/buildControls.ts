@@ -16,9 +16,14 @@ export type GridHint = {
   touch: string
 }
 
-/** Placement tools have a facing. Sell and pantry-pause modes do not. */
+/** Placement tools have a facing. Sell, pantry-pause, copy and paste modes do not. */
 export function isPlacementTool(tool: Tool): tool is BuildingKind {
-  return tool !== null && tool !== 'remove' && tool !== 'pause'
+  return tool !== null && tool !== 'remove' && tool !== 'pause' && tool !== 'copy' && tool !== 'paste'
+}
+
+/** Tools that are used by dragging on the grid, so touch panning is off for them. */
+export function isDragTool(tool: Tool): boolean {
+  return tool === 'belt' || tool === 'copy'
 }
 
 /** Rotate and Cancel sit by the grid while a tool is active. */
@@ -44,6 +49,20 @@ export function gridHint(defs: Defs, ui: UiState, state: GameState): GridHint {
       lead: 'Pause mode: click each pantry to pause or resume it.',
       keys: ' Esc to cancel.',
       touch: ' Cancel leaves pause mode.',
+    }
+  }
+  if (ui.tool === 'copy') {
+    return {
+      lead: 'Copy mode: drag a rectangle over the buildings to copy. The pass and items are not copied.',
+      keys: ' Keyboard: focus the grid, Enter marks each corner. Esc to cancel.',
+      touch: ' Cancel leaves copy mode.',
+    }
+  }
+  if (ui.tool === 'paste') {
+    return {
+      lead: 'Paste mode: the outline shows the cost and any blocked tiles.',
+      keys: ' Click or press Enter to paste, Esc to cancel.',
+      touch: ' Tap to preview, tap the same tile again (or Paste here) to paste.',
     }
   }
   if (ui.tool === null) {
