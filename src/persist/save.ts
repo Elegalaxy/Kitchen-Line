@@ -19,7 +19,7 @@ export const SAVE_KEY = 'kitchen-line.save.v1'
 export const CORRUPT_KEY = 'kitchen-line.save.v1.corrupt'
 export const SAVE_VERSION = 1
 
-export type LoadResult = { ok: true; state: GameState } | { ok: false; reason: string }
+export type LoadResult = { ok: true; state: GameState; savedAt: string } | { ok: false; reason: string }
 
 /** Largest grid side accepted; keeps `width * height` small for a hostile file. */
 const MAX_SIDE = 64
@@ -466,7 +466,7 @@ export function loadSave(raw: string): LoadResult {
     const env = obj(parsed, 'save')
     if (env.version !== SAVE_VERSION) return { ok: false, reason: `unsupported save version ${JSON.stringify(env.version) ?? 'missing'}` }
     if (typeof env.savedAt !== 'string') return { ok: false, reason: 'save.savedAt: expected a string' }
-    return { ok: true, state: validateState(env.state) }
+    return { ok: true, state: validateState(env.state), savedAt: env.savedAt }
   } catch (e) {
     return { ok: false, reason: e instanceof Invalid ? e.message : 'the save could not be read' }
   }

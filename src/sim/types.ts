@@ -195,6 +195,7 @@ export type SimEvent =
   | { type: 'tierUpgraded'; tick: number; cost: number }
   | { type: 'upgradeBought'; tick: number; id: string; cost: number }
   | { type: 'tutorialHelp'; tick: number; cents: number }
+  | { type: 'awayCollected'; tick: number; shifts: number; cents: number }
   | { type: 'expanded'; tick: number; width: number; height: number; cost: number }
   | { type: 'won'; tick: number }
   | { type: 'branchOpened'; tick: number; id: number; areaId: string; cost: number }
@@ -598,6 +599,8 @@ export type Command =
   | { type: 'dismissSummary' }
   /** Add cents once so the suggested salad line can be bought (UI calls this; capped). */
   | { type: 'tutorialHelp'; cents: number }
+  /** Collect the away pay for `shifts` whole shifts (any phase, restaurant tier; GAME_DESIGN 4). The sim computes the cents. */
+  | { type: 'collectAway'; shifts: number }
 
 export type CommandResult =
   | { ok: true }

@@ -40,7 +40,17 @@ Building happens while service is paused or running. **[provisional: building is
 - A day is one service: open → lunch rush → quiet → dinner rush → close. **[provisional]** Provisional length: about 4 real minutes at 1×.
 - Between days: an end-of-day summary, then the build/menu phase with no time pressure. **[provisional]**
 - Overnight cleanup: when the day ends, everything still held on the line (belts, routing buffers, station and assembler inputs and outputs, the pass shelf) is thrown away, so every day starts with an empty kitchen. It counts as spoiled waste of the ending day and the summary lists it separately as "left at close". Pantry cooldowns are untouched. **[provisional, 2026-11-22]** The Night shelf house rule (8.2, 2026-12-01) keeps the pass shelves out of this cleanup.
-- Offline progress (the restaurant serves while the player is away) is **[later]**. The simulation must be deterministic from state plus elapsed ticks so offline catch-up can be added without a rewrite.
+- Offline progress: see "While you are away" below. The missed days are not simulated; the player is paid a share of the last finished day.
+
+### While you are away
+
+**[provisional]** (2026-12-28, user approved). Restaurant tier only, and only once a day has been finished.
+
+- One away shift is `AWAY_SHIFT_HOURS` = 2 real hours. At most `AWAY_SHIFT_CAP` = 4 shifts (8 hours) are paid for one absence; a part shift pays nothing.
+- One shift pays `round(AWAY_PERCENT x max(0, flagship profit of the last day + that day's nets of the branches still open))` with `AWAY_PERCENT` = 20, so a full absence pays about four fifths of a day's profit.
+- Money only: no day, tick, random draw, goal, `totals` or `chainProfit` change. Away income does not count toward goals, profit or franchise points.
+- The time away is counted from the last save (on load) or from the moment the tab was hidden (on return). A negative or unreadable difference pays nothing. Changing the device clock can cheat it; accepted, because it is capped. Every save restarts the clock.
+- Measured (2026-12-28, 20 journey seeds, `--away`: a full absence every 5th day): restaurant end screen median 16 (max 17), chain end screen median 24 (max 26) against 27 (max 31) without, no loss days. The chain target of at least 25 was missed by a day, also after lowering the share from 25 to 20.
 
 ## 5. Back of house: the kitchen grid
 
@@ -326,6 +336,8 @@ Resolved on 2026-11-19 (confirmed by the user; details in [plans/2026-11-19-firs
 No open questions remain for the first playable.
 
 ## 14. Changelog
+
+- 2026-12-28: User approved the "systems" plan (no **[confirmed]** rule changed): section 4 gains "While you are away" (offline progress leaves **[later]**). Away pay is cash only; runs that never collect are byte-identical. Plan: `doc/plans/2026-12-28-systems.md`.
 
 - 2026-12-28: User decision: day history chart (10, provisional, 30 days). No rule, number or hash change.
 - 2026-12-28: User decision: per-station throughput in the Inspector (10, provisional). Counted in the UI, not saved; no rule or hash change.

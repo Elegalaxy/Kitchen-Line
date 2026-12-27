@@ -9,7 +9,7 @@ export const START_LAYOUTS: readonly string[] = ['friesLine', 'friesSaladLine']
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--dessert] [--no-dessert] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--start-tier <1-8>] [--no-starterkit | --starterkit-only] [--rule <id>] [--no-prestige]] [--rule-compare] [--spend-compare]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--dessert] [--no-dessert] [--away] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--start-tier <1-8>] [--no-starterkit | --starterkit-only] [--rule <id>] [--no-prestige]] [--rule-compare] [--spend-compare]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -33,6 +33,7 @@ export const USAGE = [
   '  --dessert    journey: after every other project (and pizza when on), build the freezer line and keep ice cream on the menu (dessert pack; off by default, see the dessert plan verdict)',
   '  --no-dessert journey: no dessert line (the default; byte-identical to runs before the dessert pack)',
   '  --no-pizza   journey: no pizza line (the default until the oven plan measurement decides; byte-identical to runs before the oven pack)',
+  '  --away       journey: collect a full away absence (8 hours of pay) at the start of every 5th day (GAME_DESIGN 4; off by default)',
   '  --fryer      journey: second fryer line at the restaurant tier: auto (default, when fries customers gave up), always, never',
   '  --no-chain   journey: stop at the restaurant end screen (default: keep playing, open branches, stop at the chain end screen)',
   '  --start-layout  journey: begin with this layout already built for free (friesLine or friesSaladLine); the script skips what it covers',
@@ -59,7 +60,7 @@ export type FryerMode = 'auto' | 'always' | 'never'
 
 export type CliOptions =
   | { mode: 'list' }
-  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; pizzaForSoup: boolean; dessert: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; prestige: boolean; startTier: number; fourthBranch: boolean; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
+  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; pizzaForSoup: boolean; dessert: boolean; away: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; prestige: boolean; startTier: number; fourthBranch: boolean; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
   | { mode: 'run'; layout: string; seed: string; days: number; menu: MenuEntry[] | undefined; speedtest: boolean; pause: boolean }
 
 export type ParseResult = { ok: true; options: CliOptions } | { ok: false; error: string }
@@ -104,6 +105,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let pizza = false
   let pizzaForSoup = false
   let dessert = false
+  let away = false
   let pause = true
   let fryer: FryerMode = 'auto'
   let seeds = 20
@@ -142,6 +144,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     else if (arg === '--pizza') pizza = true
     else if (arg === '--dessert') dessert = true
     else if (arg === '--no-dessert') dessert = false
+    else if (arg === '--away') away = true
     else if (arg === '--no-pizza') {
       pizza = false
       pizzaForSoup = false
@@ -238,7 +241,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     if (spendCompare && !chain) return bad('--spend-compare needs the chain (remove --no-chain)')
     if (spendCompare && (meta || ruleCompare)) return bad('--spend-compare runs on its own (remove --meta and --rule-compare)')
     if (example > seeds) return bad(`--example ${example} is beyond --seeds ${seeds}`)
-    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, pizzaForSoup, dessert, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, prestige, startTier, fourthBranch, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
+    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, pizzaForSoup, dessert, away, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, prestige, startTier, fourthBranch, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
   }
   if (layout === undefined) return bad('--layout is required')
   if (seed === undefined) return bad('--seed is required')

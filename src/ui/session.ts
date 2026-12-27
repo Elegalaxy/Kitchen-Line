@@ -5,8 +5,12 @@
 // - Dev params (`?layout=` / `?cheat=` / `?prestige=`, dev builds only): the session is throwaway. The stored
 //   save is neither loaded nor overwritten, so a dev URL can never destroy real progress.
 // - Autosave and the page-hide saves run only when the session is allowed to save.
+// - Away pay (GAME_DESIGN 4): after a successful load, and when a hidden tab comes back, `creditAway`
+//   pays the whole shifts since the last save / since hiding, saves at once (so a reload cannot pay
+//   twice) and leaves an `awayReport` for the welcome-back dialog. Never with a bad save or dev params.
 
 import { DEFS } from '../content/index.ts'
+import { awayPay, awayShifts } from '../sim/away.ts'
 import { buyPerk, canFranchise, chooseKit, chooseRules, createRun, emptyMeta, recordFranchise } from '../sim/franchise.ts'
 import { choosePlayTier, rankUp, tierDef } from '../sim/prestige.ts'
 import type { Defs, GameState, MetaState } from '../sim/types.ts'
@@ -60,8 +64,28 @@ export function applyDevPrestige(defs: Defs, state: GameState, meta: MetaState, 
   return { state: next, meta: { ...meta, prestige: tier, runsCompleted: history.length, points: nextCost, history } }
 }
 
+/** What one away payment was (the welcome-back dialog). */
+export type AwayReport = {
+  /** Real time away in milliseconds. */
+  ms: number
+  shifts: number
+  flagship: number
+  branches: number
+  total: number
+  /** Branches were open, so the dialog shows their row. */
+  hasBranches: boolean
+}
+
 export type GameSession = {
   store: GameStore
+  /** The last away payment not yet seen, or null. */
+  readonly awayReport: AwayReport | null
+  /** Pay the away shifts since `sinceMs` (epoch ms) and save; null when nothing was paid. */
+  creditAway(sinceMs: number): AwayReport | null
+  /** Forget `awayReport` (the player saw it). */
+  clearAway(): void
+  /** Called whenever `awayReport` changes; returns a remover. */
+  onAway(listener: () => void): () => void
   /** Why the stored save could not be loaded, or null. The player must start a new game to go on. */
   notice: string | null
   /** True when saving is switched off for this session (dev params). */
@@ -95,14 +119,15 @@ export type SessionOptions = {
   /** Dev-only start (`?layout=` / `?cheat=`); when set the session neither loads nor saves. */
   dev: { layout: string | null; cheat: string | null; prestige?: number | null } | null
   now?: () => string
-  /** Installs page-hide handlers; returns a remover. Defaults to window events. */
-  attachPage?: (saveNow: () => void) => () => void
+  /** Installs page-hide handlers (and the return from hiding); returns a remover. Defaults to window events. */
+  attachPage?: (saveNow: () => void, onReturn: () => void) => () => void
 }
 
-/** Save when the page is hidden or going away (tab switch, close, mobile app switch). */
-export function attachPageSaves(saveNow: () => void): () => void {
+/** Save when the page is hidden or going away (tab switch, close, mobile app switch); `onReturn` when it shows again. */
+export function attachPageSaves(saveNow: () => void, onReturn?: () => void): () => void {
   const onVisibility = (): void => {
     if (document.visibilityState === 'hidden') saveNow()
+    else onReturn?.()
   }
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', saveNow)
@@ -118,6 +143,8 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
   const ephemeral = dev !== null
   let notice: string | null = null
   let store: GameStore
+  /** `savedAt` of the save that was loaded, or null when the game did not come from one. */
+  let loadedAt: string | null = null
   // A dev session keeps its meta in memory only: it is never read from or written to storage.
   const metaRead = ephemeral ? { meta: emptyMeta(), notice: null } : readMeta(storage, defs)
   let meta = metaRead.meta
@@ -140,6 +167,7 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
     if (outcome.kind === 'loaded') {
       store = createStore(defs, outcome.state)
       store.setSpeed(0) // resume paused
+      loadedAt = outcome.savedAt
     } else {
       store = createStore(defs, newGameState(defs, null))
       if (outcome.kind === 'error') notice = outcome.reason
@@ -147,6 +175,27 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
   }
 
   let saver: Autosaver | null = null
+  let hiddenAt: number | null = null
+  let awayReport: AwayReport | null = null
+  const awayListeners = new Set<() => void>()
+  const setAway = (next: AwayReport | null): void => {
+    if (next === awayReport) return
+    awayReport = next
+    for (const l of [...awayListeners]) l()
+  }
+  const creditAway = (sinceMs: number): AwayReport | null => {
+    if (notice !== null || ephemeral) return null
+    const ms = Date.parse(now()) - sinceMs
+    const shifts = awayShifts(ms)
+    const state = store.getState()
+    const pay = awayPay(state, shifts)
+    if (pay.total <= 0 || !store.dispatch({ type: 'collectAway', shifts }).ok) return null
+    saver?.saveNow()
+    const report: AwayReport = { ms, ...pay, hasBranches: (state.branches?.length ?? 0) > 0 }
+    debugLog('[save]', `away pay shifts=${shifts} cents=${pay.total}`)
+    setAway(report)
+    return report
+  }
   const startSaving = (): void => {
     if (saver !== null || ephemeral) return
     saver = createAutosaver(store, {
@@ -156,11 +205,20 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
       clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
     })
     const attach = options.attachPage ?? attachPageSaves
-    attach(() => {
-      if (notice === null) saver?.saveNow()
-    })
+    attach(
+      () => {
+        hiddenAt = Date.parse(now())
+        if (notice === null) saver?.saveNow()
+      },
+      () => {
+        const since = hiddenAt
+        hiddenAt = null
+        if (since !== null) creditAway(since)
+      },
+    )
   }
   if (notice === null) startSaving()
+  if (loadedAt !== null) creditAway(Date.parse(loadedAt))
 
   const session: GameSession = {
     store,
@@ -168,12 +226,22 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
       return notice
     },
     ephemeral,
+    get awayReport() {
+      return awayReport
+    },
+    creditAway,
+    clearAway: () => setAway(null),
+    onAway(listener) {
+      awayListeners.add(listener)
+      return () => awayListeners.delete(listener)
+    },
     get meta() {
       return meta
     },
     metaNotice: metaRead.notice,
     newGame() {
       notice = null
+      setAway(null)
       clearSavedGame(storage)
       store.replaceState(createRun(defs, undefined, meta), 1)
       startSaving()
@@ -213,6 +281,7 @@ export function createSession(defs: Defs, options: SessionOptions): GameSession 
       }
       meta = next
       notice = null
+      setAway(null)
       store.replaceState(createRun(defs, undefined, meta), 1)
       startSaving()
       if (!ephemeral) writeSavedGame(storage, store.getState(), now())

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { canFranchise } from '../sim/franchise.ts'
 import { prestigeOf } from '../sim/prestige.ts'
 import { handleHotkey, report, togglePantriesAction } from './actions.ts'
@@ -30,6 +30,8 @@ import Toast from './Toast.tsx'
 import TileInfo from './TileInfo.tsx'
 import TopBar from './TopBar.tsx'
 import TutorialCard from './TutorialCard.tsx'
+import WelcomeBack from './WelcomeBack.tsx'
+import { formatMoney } from './format.ts'
 import type { KitChoices } from './franchiseView.ts'
 import { createUiStore, useUi } from './uiState.ts'
 
@@ -74,6 +76,20 @@ export default function App() {
   const snap = useSnapshot(store)
   const ui = useUi(uiStore)
   const ctx: Ctx = { store, ui: uiStore }
+  const awayReport = useSyncExternalStore(session.onAway, () => session.awayReport)
+  // A tab that comes back with another dialog open gets a toast instead of a second dialog.
+  useEffect(
+    () =>
+      session.onAway(() => {
+        const report = session.awayReport
+        if (report === null) return
+        if (document.querySelector('[aria-modal="true"], dialog[open]') !== null) {
+          uiStore.showToast(`Welcome back: +${formatMoney(report.total)} earned while away`, 'info')
+          session.clearAway()
+        } else if (store.getState().phase === 'service') store.setSpeed(0)
+      }),
+    [session, store, uiStore],
+  )
   const [serviceWarning, setServiceWarning] = useState<ServiceIssue[]>([])
   const openService = (): void => {
     const phaseBefore = store.getState().phase
@@ -148,12 +164,13 @@ export default function App() {
         <ServiceWarning issues={serviceWarning} onCancel={cancelServiceWarning} onOpen={openService} />
       )}
       {metaNotice !== null && <MetaNotice reason={metaNotice} onDismiss={() => setMetaNotice(null)} />}
-      {snap.state.phase === 'summary' && (
+      {awayReport !== null && <WelcomeBack report={awayReport} onDismiss={session.clearAway} />}
+      {awayReport === null && snap.state.phase === 'summary' && (
         <DaySummary state={snap.state} defs={store.defs} onDismiss={dismissSummary}
           onTogglePantries={() => togglePantriesAction(ctx)}
         />
       )}
-      {snap.state.phase === 'won' && !franchiseOpen && (
+      {awayReport === null && snap.state.phase === 'won' && !franchiseOpen && (
         <EndScreen
           state={snap.state}
           defs={store.defs}

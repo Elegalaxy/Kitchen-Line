@@ -83,6 +83,8 @@
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
 import { applyCommand } from '../sim/commands.ts'
 import { reputationOf } from '../sim/customers.ts'
+import { awayPay } from '../sim/away.ts'
+import { AWAY_SHIFT_CAP } from '../sim/constants.ts'
 import { profitOf } from '../sim/economy.ts'
 import { createRun } from '../sim/franchise.ts'
 import { stateHash } from '../sim/hash.ts'
@@ -154,6 +156,8 @@ export type PlayerOptions = {
   pizzaForSoup?: boolean
   /** Build the ice cream line (dessert pack) after every other project and list ice cream. Default false; the CLI turns it on only with `--dessert`. */
   dessert?: boolean
+  /** Collect a full away absence (all shifts, GAME_DESIGN 4) at the start of every AWAY_EVERY_DAYS-th day. Default false. */
+  away?: boolean
 }
 
 export type DayLog = {
@@ -209,6 +213,8 @@ export type DayLog = {
   cateringDeclined: boolean
   /** The accepted catering order's result that day, or null. */
   catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: string; qty: number; delivered: number } } | null
+  /** Cents of away pay collected in this build phase (`away: true`). */
+  away: number
   /** What the player bought before the day. */
   bought: string[]
   /** Cents spent in this build phase at the restaurant tier (the tier fee itself is not counted). */
@@ -667,6 +673,9 @@ function branchPolicy(run: Run, bought: string[], reserve: number, branchDay: (n
   }
 }
 
+/** `away`: a full absence is collected on every day whose number is a multiple of this. */
+const AWAY_EVERY_DAYS = 5
+
 export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): JourneyResult {
   const cautious = opts.cautious === true
   const maxDays = opts.maxDays ?? 40
@@ -742,6 +751,11 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   for (let i = 0; i < maxDays; i += 1) {
     const bought: string[] = []
     let spent = false
+    let away = 0
+    if (opts.away === true && run.state.day % AWAY_EVERY_DAYS === 0) {
+      const pay = awayPay(run.state, AWAY_SHIFT_CAP).total
+      if (pay > 0 && send(run, { type: 'collectAway', shifts: AWAY_SHIFT_CAP }, 'away')) away = pay
+    }
     let moneyBefore = run.state.money
     // Upgrade first, as soon as it is allowed (cautious: with a margin).
     if (run.state.tier === 'stall' && upgradeProblem(run.state, defs) === null) {
@@ -918,6 +932,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       cateringOffered,
       cateringDeclined,
       catering: d.catering ?? null,
+      away,
       bought,
       spent: spentToday,
       branchNets: (d.branches ?? []).map((b) => b.net),

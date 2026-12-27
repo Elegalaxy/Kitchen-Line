@@ -3,7 +3,7 @@
 // structuredClone; a rejected command returns the ORIGINAL state object untouched and a
 // `commandRejected` event inside the result (not in state.events, so the state hash is
 // unchanged). Handled now: place, remove, rotate, configure (only `paused` works in any phase), setPantriesPaused (any phase), setMenu, setPrice, unlockRecipe,
-// openService, dismissSummary, tutorialHelp, setCatering (build phase, catering.ts). Money is integer cents:
+// openService, dismissSummary, tutorialHelp, collectAway (any phase, away.ts), setCatering (build phase, catering.ts). Money is integer cents:
 // placing charges the cost, removing refunds 100% and counts the items inside as
 // destroyed waste. A building placed during service warms up for WARMUP_TICKS (belts
 // do not). setMenu, setPrice and unlockRecipe work in the build phase only ('Menu is locked
@@ -11,7 +11,8 @@
 // (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch and closeBranch (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
 // ("Keep playing"). After every accepted command the goals are re-checked (goals.ts).
 
-import { DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
+import { AWAY_SHIFT_CAP, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
+import { awayPay } from './away.ts'
 import { setCatering } from './catering.ts'
 import { reputationOf } from './customers.ts'
 import { emptyDayStats, newBuilding } from './game.ts'
@@ -479,6 +480,18 @@ function tutorialHelp(state: GameState, cmd: Extract<Command, { type: 'tutorialH
   return { state: next, result: { ok: true } }
 }
 
+/** Pay the away shifts (GAME_DESIGN 4): any phase, money and one event only. */
+function collectAway(state: GameState, cmd: Extract<Command, { type: 'collectAway' }>): ApplyOutcome {
+  if (state.tier !== 'restaurant') return reject(state, cmd, 'locked by tier')
+  if (!Number.isInteger(cmd.shifts) || cmd.shifts < 1 || cmd.shifts > AWAY_SHIFT_CAP) return reject(state, cmd, 'invalid command')
+  const { total } = awayPay(state, cmd.shifts)
+  if (total <= 0) return reject(state, cmd, 'invalid command')
+  const next = structuredClone(state)
+  next.money += total
+  next.events.push({ type: 'awayCollected', tick: next.tick, shifts: cmd.shifts, cents: total })
+  return { state: next, result: { ok: true } }
+}
+
 /** summary or won -> build: the next day starts (day + 1, clock back to 0). */
 function dismissSummary(state: GameState, cmd: Command): ApplyOutcome {
   if (state.phase !== 'summary' && state.phase !== 'won') return reject(state, cmd, 'wrong phase')
@@ -522,6 +535,8 @@ function dispatchCommand(state: GameState, defs: Defs, cmd: Command): ApplyOutco
       return buyUpgrade(state, defs, cmd)
     case 'tutorialHelp':
       return tutorialHelp(state, cmd)
+    case 'collectAway':
+      return collectAway(state, cmd)
     case 'openBranch':
       return openBranch(state, defs, cmd)
     case 'refitBranch':

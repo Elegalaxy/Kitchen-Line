@@ -17,7 +17,7 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export type LoadOutcome =
   | { kind: 'none' }
-  | { kind: 'loaded'; state: GameState }
+  | { kind: 'loaded'; state: GameState; savedAt: string }
   | { kind: 'error'; reason: string }
 
 export const AUTOSAVE_DEBOUNCE_MS = 1000
@@ -118,7 +118,7 @@ export function readSavedGame(storage: StorageLike | null, defs: Defs): LoadOutc
   const reason = result.ok ? checkAgainstDefs(result.state, defs) : result.reason
   if (result.ok && reason === null) {
     debugLog('[save]', `loaded day=${result.state.day}`)
-    return { kind: 'loaded', state: result.state }
+    return { kind: 'loaded', state: result.state, savedAt: result.savedAt }
   }
   const why = reason ?? 'unknown problem'
   debugLog('[save]', `error ${why}`)

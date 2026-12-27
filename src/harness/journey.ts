@@ -99,6 +99,11 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
     lines.push(`cash spent at the restaurant tier (grids, lines, passes, upgrades): median $${spent.median}, min $${spent.min}, max $${spent.max} (${spent.n} seeds)`)
   }
   const allDays = results.flatMap((r) => r.days)
+  // Away pay (GAME_DESIGN 4): only printed with `--away`, so other runs print what they always did.
+  const aways = allDays.filter((d) => d.away > 0)
+  if (aways.length > 0) {
+    lines.push(`away pay: ${aways.length} absences, ${formatMoney(aways.reduce((sum, d) => sum + d.away, 0))} in total`)
+  }
   const lossDays = allDays.filter((d) => d.profit < 0).length
   lines.push(`days with a loss: ${lossDays} of ${allDays.length}`)
   // Customers lost per restaurant day (patience / no match / queue full); the same three counts the day summary reports.
