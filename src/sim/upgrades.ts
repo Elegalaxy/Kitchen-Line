@@ -4,6 +4,7 @@
 // the draw order never changes.
 
 import { WAITING_CAP } from './constants.ts'
+import { diningView } from './dining.ts'
 import type { Defs, GameState, RejectReason, UpgradeDef } from './types.ts'
 
 export type UpgradeEffects = {
@@ -34,9 +35,9 @@ export function upgradeEffects(state: Pick<GameState, 'upgrades'>, defs: Defs): 
   return total
 }
 
-/** How many orders can wait at once: the tier's capacity plus the bought tables. */
-export function waitingCap(state: Pick<GameState, 'tier' | 'upgrades'>, defs: Defs): number {
-  return WAITING_CAP[state.tier] + upgradeEffects(state, defs).waitingCapBonus
+/** How many orders can wait at once: the tier's capacity, the bought bench and the served dining tables (6.7). */
+export function waitingCap(state: Pick<GameState, 'tier' | 'upgrades' | 'dining'>, defs: Defs): number {
+  return WAITING_CAP[state.tier] + upgradeEffects(state, defs).waitingCapBonus + diningView(state, defs).extraPlaces
 }
 
 /** Scale `value` by `percent` extra (15 -> x1.15), rounded; unchanged when `percent` is 0. */

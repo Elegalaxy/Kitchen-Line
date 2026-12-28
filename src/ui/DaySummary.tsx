@@ -233,8 +233,10 @@ export default function DaySummary({
             </h3>
             <dl className="sum-kv">
               <Row k="Sales" v={<Money cents={sum.sales} />} />
+              {last.tips !== undefined && <Row k="Tips (in sales)" v={<Money cents={last.tips} />} />}
               <Row k="Ingredient cost" v={<Money cents={sum.ingredientCost} />} />
               {last.rent !== undefined && <Row k="Rent" v={<Money cents={last.rent} />} />}
+              {last.wages !== undefined && <Row k="Wages" v={<Money cents={last.wages} />} />}
               {addOns !== null && (
                 <Row
                   k="Add-ons sold"

@@ -33,6 +33,11 @@ const MAX_RULES = 16
 const MAX_RULE_LEVEL = 99
 /** Same as HISTORY_DAYS in sim/constants.ts (persist imports no sim values). */
 const MAX_HISTORY = 30
+/** The dining room's size, door and waiter limit (content/dining.ts, sim/constants.ts; persist imports no values). */
+const DINING_WIDTH = 6
+const DINING_HEIGHT = 4
+const DINING_DOOR = { x: 0, y: 1 }
+const DINING_WAITER_MAX = 3
 /** Prestige tier bound (GAME_DESIGN 8.2): persist cannot see the defs, so this only bounds a hostile file. */
 const MAX_PRESTIGE = 8
 
@@ -174,6 +179,9 @@ function dayStats(v: unknown, path: string): void {
   }
   // Only present on restaurant days since the flagship pays rent (GAME_DESIGN 6.6).
   if (o.rent !== undefined) int(o.rent, `${path}.rent`)
+  // Only present on days with waiters / with a tip (GAME_DESIGN 6.7).
+  if (o.wages !== undefined) int(o.wages, `${path}.wages`)
+  if (o.tips !== undefined) int(o.tips, `${path}.tips`)
   // Only present once a drink has sold (drinks pack).
   if (o.addOnsSold !== undefined) int(o.addOnsSold, `${path}.addOnsSold`)
   if (o.addOnRevenue !== undefined) int(o.addOnRevenue, `${path}.addOnRevenue`)
@@ -368,6 +376,24 @@ function branch(v: unknown, path: string, seen: Set<number>): void {
   for (const k of ['sales', 'served', 'customers']) int(e[k], `${path}.expected.${k}`)
 }
 
+/** The dining room (GAME_DESIGN 6.7): known pieces inside the room, one per tile, not on the door. */
+function dining(v: unknown, path: string): void {
+  const o = obj(v, path)
+  const used = new Set<number>()
+  arr(o.pieces, `${path}.pieces`, DINING_WIDTH * DINING_HEIGHT).forEach((p, i) => {
+    const at = `${path}.pieces[${i}]`
+    const e = obj(p, at)
+    oneOf(e.piece, `${at}.piece`, ['table', 'plant'])
+    const x = int(e.x, `${at}.x`)
+    const y = int(e.y, `${at}.y`)
+    if (x >= DINING_WIDTH || y >= DINING_HEIGHT) bad(at, 'is outside the dining room')
+    if (x === DINING_DOOR.x && y === DINING_DOOR.y) bad(at, 'is on the door')
+    if (used.has(y * DINING_WIDTH + x)) bad(at, `overlaps another piece at (${x}, ${y})`)
+    used.add(y * DINING_WIDTH + x)
+  })
+  if (int(o.waiters, `${path}.waiters`) > DINING_WAITER_MAX) bad(`${path}.waiters`, `expected an integer from 0 to ${DINING_WAITER_MAX}`)
+}
+
 function validateState(v: unknown): GameState {
   const s = obj(v, 'state')
   if (s.version !== SAVE_VERSION) bad('state.version', `expected ${SAVE_VERSION}`)
@@ -440,6 +466,7 @@ function validateState(v: unknown): GameState {
       for (const k of ['qty', 'delivered', 'pay']) int(s2[k], `state.catering.second.${k}`)
     }
   }
+  if (s.dining !== undefined) dining(s.dining, 'state.dining')
   if (s.chainProfit !== undefined) int(s.chainProfit, 'state.chainProfit', Number.MIN_SAFE_INTEGER)
   if (s.chainWon !== undefined && s.chainWon !== true) bad('state.chainWon', 'expected true')
   arr(s.events, 'state.events').forEach((e, i) => {

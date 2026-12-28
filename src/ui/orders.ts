@@ -17,7 +17,7 @@ export function patienceLevel(fraction: number): PatienceLevel {
   return 'ok'
 }
 
-/** Chips per row on narrow screens: one row for up to 10 slots, then a second row (13 with more tables). */
+/** Chips per row on narrow screens: one row for up to 10 slots, then a second row (up to 19 with the bench and the dining room). */
 export const MAX_ORDER_COLUMNS = 10
 
 export function orderColumns(cap: number): number {

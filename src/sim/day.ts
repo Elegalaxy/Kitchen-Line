@@ -34,7 +34,7 @@ export function endDay(state: GameState, defs: Defs): void {
   closeCatering(state) // GAME_DESIGN 6.5: an order still open is missed; the order is archived in today's stats and removed
   clearOvernight(state, defs) // everything still on the line is thrown away and counts as waste of this day
   runBranchNights(state, defs) // GAME_DESIGN 8.1: each branch's night, before the day is archived and the goals read it
-  payOverhead(state, defs) // GAME_DESIGN 6.6: rent, before the day is archived so its profit is net
+  payOverhead(state, defs) // GAME_DESIGN 6.6 / 6.7: rent and wages, before the day is archived so its profit is net
   state.prevDay = state.lastDay
   state.lastDay = state.today
   state.totals.days += 1

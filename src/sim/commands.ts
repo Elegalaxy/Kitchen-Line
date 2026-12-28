@@ -3,7 +3,8 @@
 // structuredClone; a rejected command returns the ORIGINAL state object untouched and a
 // `commandRejected` event inside the result (not in state.events, so the state hash is
 // unchanged). Handled now: place, remove, rotate, configure (only `paused` works in any phase), setPantriesPaused (any phase), setMenu, setPrice, unlockRecipe,
-// openService, dismissSummary, tutorialHelp, collectAway (any phase, away.ts), setCatering (build phase, catering.ts). Money is integer cents:
+// openService, dismissSummary, tutorialHelp, collectAway (any phase, away.ts), setCatering (build phase, catering.ts),
+// placeDining, removeDining and setWaiters (build phase, restaurant tier, dining.ts). Money is integer cents:
 // placing charges the cost, removing refunds 100% and counts the items inside as
 // destroyed waste. A building placed during service warms up for WARMUP_TICKS (belts
 // do not). setMenu, setPrice and unlockRecipe work in the build phase only ('Menu is locked
@@ -11,9 +12,10 @@
 // (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch and closeBranch (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
 // ("Keep playing"). After every accepted command the goals are re-checked (goals.ts).
 
-import { AWAY_SHIFT_CAP, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WARMUP_TICKS } from './constants.ts'
+import { AWAY_SHIFT_CAP, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WAITER_MAX, WARMUP_TICKS } from './constants.ts'
 import { awayPay } from './away.ts'
 import { setCatering } from './catering.ts'
+import { placeDiningProblem } from './dining.ts'
 import { reputationOf } from './customers.ts'
 import { emptyDayStats, newBuilding } from './game.ts'
 import { expansionProblem, nextExpansion, updateGoals, upgradeProblem } from './goals.ts'
@@ -54,6 +56,7 @@ import type {
   ConfigFields,
   PlaceConfig,
   Defs,
+  Dining,
   Dir,
   GameState,
   RejectReason,
@@ -492,6 +495,52 @@ function collectAway(state: GameState, cmd: Extract<Command, { type: 'collectAwa
   return { state: next, result: { ok: true } }
 }
 
+/** Mutates `state`: keep the dining room, or drop the field when it has no piece and no waiter. */
+function setDining(state: GameState, dining: Dining): void {
+  if (dining.pieces.length === 0 && dining.waiters === 0) delete state.dining
+  else state.dining = dining
+}
+
+/** Buy a dining piece and put it on a free tile (GAME_DESIGN 6.7). Not in build undo: the refund is full. */
+function placeDining(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'placeDining' }>): ApplyOutcome {
+  const why = placeDiningProblem(state, defs, cmd.piece, cmd.x, cmd.y)
+  if (why !== null || defs.dining === undefined) return reject(state, cmd, why ?? 'invalid command')
+  const next = structuredClone(state)
+  next.money -= defs.dining.pieces[cmd.piece].cost
+  setDining(next, {
+    pieces: [...(next.dining?.pieces ?? []), { piece: cmd.piece, x: cmd.x, y: cmd.y }],
+    waiters: next.dining?.waiters ?? 0,
+  })
+  return { state: next, result: { ok: true } }
+}
+
+/** Why the dining room cannot be changed right now, or null. */
+function diningProblem(state: GameState): RejectReason | null {
+  if (state.phase !== 'build') return 'wrong phase'
+  return state.tier === 'restaurant' ? null : 'locked by tier'
+}
+
+function removeDining(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'removeDining' }>): ApplyOutcome {
+  const why = diningProblem(state)
+  if (why !== null) return reject(state, cmd, why)
+  if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y)) return reject(state, cmd, 'invalid command')
+  const found = state.dining?.pieces.find((p) => p.x === cmd.x && p.y === cmd.y)
+  if (found === undefined || state.dining === undefined || defs.dining === undefined) return reject(state, cmd, 'nothing there')
+  const next = structuredClone(state)
+  next.money += defs.dining.pieces[found.piece].cost
+  setDining(next, { pieces: state.dining.pieces.filter((p) => p !== found).map((p) => ({ ...p })), waiters: state.dining.waiters })
+  return { state: next, result: { ok: true } }
+}
+
+function setWaiters(state: GameState, cmd: Extract<Command, { type: 'setWaiters' }>): ApplyOutcome {
+  const why = diningProblem(state)
+  if (why !== null) return reject(state, cmd, why)
+  if (!Number.isInteger(cmd.count) || cmd.count < 0 || cmd.count > WAITER_MAX) return reject(state, cmd, 'invalid command')
+  const next = structuredClone(state)
+  setDining(next, { pieces: next.dining?.pieces ?? [], waiters: cmd.count })
+  return { state: next, result: { ok: true } }
+}
+
 /** summary or won -> build: the next day starts (day + 1, clock back to 0). */
 function dismissSummary(state: GameState, cmd: Command): ApplyOutcome {
   if (state.phase !== 'summary' && state.phase !== 'won') return reject(state, cmd, 'wrong phase')
@@ -537,6 +586,12 @@ function dispatchCommand(state: GameState, defs: Defs, cmd: Command): ApplyOutco
       return tutorialHelp(state, cmd)
     case 'collectAway':
       return collectAway(state, cmd)
+    case 'placeDining':
+      return placeDining(state, defs, cmd)
+    case 'removeDining':
+      return removeDining(state, defs, cmd)
+    case 'setWaiters':
+      return setWaiters(state, cmd)
     case 'openBranch':
       return openBranch(state, defs, cmd)
     case 'refitBranch':

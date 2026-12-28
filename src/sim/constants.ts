@@ -256,3 +256,19 @@ export const AWAY_PERCENT = 20
 
 /** Finished days kept for the history chart (GAME_DESIGN section 10, day history). */
 export const HISTORY_DAYS = 30
+
+// Dining room and waiters (GAME_DESIGN 6.7, provisional, 2026-12-28).
+/** GAME_DESIGN 6.7: at most this many waiters. */
+export const WAITER_MAX = 3
+/** GAME_DESIGN 6.7: cents a waiter costs each night. */
+export const WAITER_WAGE = 1500
+/** GAME_DESIGN 6.7: reachable tables one waiter serves. */
+export const TABLES_PER_WAITER = 4
+/** GAME_DESIGN 6.7: tip percent per served table, and per served cosy table (touching a plant). */
+export const TIP_PER_TABLE = 1
+export const TIP_PER_COSY_TABLE = 2
+/** GAME_DESIGN 6.7: a customer tips only when they rate at least this many stars. */
+export const TIP_MIN_STARS = 4
+/** GAME_DESIGN 6.7: this many served tables add 1 waiting place, at most DINING_PLACES_MAX in total. */
+export const TABLES_PER_PLACE = 2
+export const DINING_PLACES_MAX = 6

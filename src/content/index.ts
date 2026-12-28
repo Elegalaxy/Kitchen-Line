@@ -3,6 +3,7 @@
 import type { Defs } from '../sim/types.ts'
 import { BRANCH_AREAS } from './branchAreas.ts'
 import { BUILDINGS } from './buildings.ts'
+import { DINING } from './dining.ts'
 import { DISHES } from './dishes.ts'
 import { EXPANSIONS } from './expansions.ts'
 import { GOALS } from './goals.ts'
@@ -29,4 +30,5 @@ export const DEFS: Defs = {
   perks: PERKS,
   prestige: PRESTIGE_TIERS,
   flagshipRent: FLAGSHIP_RENT,
+  dining: DINING,
 }

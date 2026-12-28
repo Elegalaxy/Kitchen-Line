@@ -97,7 +97,7 @@ describe('effects', () => {
     expect(arrivalChance(buy(s, 'tables'), DEFS)).toBe(before)
   })
 
-  it('More tables: +3 waiting places, in the cap and in who gets turned away', () => {
+  it('Waiting bench: +3 waiting places, in the cap and in who gets turned away', () => {
     const s = restaurant()
     expect(waitingCap(s, DEFS)).toBe(WAITING_CAP.restaurant)
     const t = buy(s, 'tables')

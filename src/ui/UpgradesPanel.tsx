@@ -8,6 +8,7 @@ import { ingredientCostOf } from '../content/dishes.ts'
 import { report } from './actions.ts'
 import type { Ctx } from './actions.ts'
 import { debugLog } from './debug.ts'
+import DiningPanel from './DiningPanel.tsx'
 import { formatMoney } from './format.ts'
 import { expansionView, upgradeView } from './goalsView.ts'
 import { menuView } from './menuView.ts'
@@ -177,6 +178,8 @@ export default function UpgradesPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot 
           </ul>
         </section>
       )}
+
+      {isRestaurant && <DiningPanel ctx={ctx} snap={snap} />}
 
       <section className="panel" aria-label="Kitchen size">
         <h2 className="panel-title">Kitchen size</h2>

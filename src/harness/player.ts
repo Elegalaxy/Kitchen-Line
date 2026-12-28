@@ -78,6 +78,9 @@
 // (10,0) facing west, belts (9,0) and (8,0) west, side-loading the salad belt (7,0) into the first pass. Ice cream takes the dessert
 // slot of the menu (its own cap of 1). The sundae (a second feed of chopped fruit) is not built: no pass side is free. The pantry
 // runs slowed (DESSERT_INTERVAL) because ice cream melts in 300 ticks. `dessert: false` or absent changes nothing (byte-identical).
+// Dining room (2026-12-28, `dining: true`, GAME_DESIGN 6.7): once every restaurant upgrade is bought, the player buys DINING_GROUPS
+// in order whenever the cash reserve is kept: each is 4 tables (with a plant under each table of row 2) and one more waiter. Tables fill
+// rows 2 and 0, plants row 3, row 1 is the aisle. `dining: false` or absent changes nothing (byte-identical).
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
 import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
@@ -158,6 +161,8 @@ export type PlayerOptions = {
   dessert?: boolean
   /** Collect a full away absence (all shifts, GAME_DESIGN 4) at the start of every AWAY_EVERY_DAYS-th day. Default false. */
   away?: boolean
+  /** Furnish the dining room and hire waiters after the restaurant upgrades (GAME_DESIGN 6.7). Default false. */
+  dining?: boolean
 }
 
 export type DayLog = {
@@ -215,6 +220,9 @@ export type DayLog = {
   catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: string; qty: number; delivered: number } } | null
   /** Cents of flagship rent paid that night (0 at the stall). */
   rent: number
+  /** Cents of tips that day (already in `sales`) and of waiter wages that night. */
+  tips: number
+  wages: number
   /** Cents of away pay collected in this build phase (`away: true`). */
   away: number
   /** What the player bought before the day. */
@@ -509,6 +517,16 @@ const SLOWED_LINES: { dish: string; project: string; pantries: [number, number][
 
 /** Restaurant upgrades in the order the player buys them. */
 const UPGRADE_ORDER = ['tables', 'sign', 'music', 'plates']
+
+type DiningGroup = { waiters: number; pieces: ['table' | 'plant', number, number][] }
+const cosyTables = (xs: number[]): DiningGroup['pieces'] => xs.flatMap((x): DiningGroup['pieces'] => [['table', x, 2], ['plant', x, 3]])
+const plainTables = (xs: number[]): DiningGroup['pieces'] => xs.map((x) => ['table', x, 0])
+/** One group a waiter, cosy tables first (header). */
+const DINING_GROUPS: DiningGroup[] = [
+  { waiters: 1, pieces: cosyTables([0, 1, 2, 3]) },
+  { waiters: 2, pieces: [...cosyTables([4, 5]), ...plainTables([0, 1])] },
+  { waiters: 3, pieces: plainTables([2, 3, 4, 5]) },
+]
 
 /** Stall lines in strict priority order, then the restaurant line. */
 const priority = (interval: number): Project[] => [FRIES, SALAD, SOUP, rice(interval), sandwich(interval)]
@@ -807,6 +825,22 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
         spent = true
       }
     }
+    if (
+      opts.dining === true &&
+      run.state.tier === 'restaurant' &&
+      (opts.upgrades === false || UPGRADE_ORDER.every((id) => run.state.upgrades?.includes(id) === true))
+    ) {
+      for (const group of DINING_GROUPS) {
+        if ((run.state.dining?.waiters ?? 0) >= group.waiters) continue
+        if (cautious && spent) break
+        const cost = group.pieces.reduce((sum, [piece]) => sum + (defs.dining?.pieces[piece].cost ?? 0), 0)
+        if (run.state.money - cost < reserveNow()) break
+        if (!group.pieces.every(([piece, x, y]) => send(run, { type: 'placeDining', piece, x, y }, 'dining'))) break
+        if (!send(run, { type: 'setWaiters', count: group.waiters }, 'dining')) break
+        bought.push(`dining${group.waiters}`)
+        spent = true
+      }
+    }
     if (useSeasonal && currentSeason(run.state, defs)?.id === 'autumn' && !(cautious && spent)) {
       // The soup needs the second pass; buy it now if the fries never did.
       if (usePass2 && built.has('sandwich') && tryBuild(PASS2, bought) === 'built') spent = true
@@ -915,6 +949,8 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       sales: d.sales,
       ingredientCost: d.ingredientCost,
       rent: d.rent ?? 0,
+      tips: d.tips ?? 0,
+      wages: d.wages ?? 0,
       wasteSpoiled: d.wasteSpoiled,
       wasteOvernight: d.wasteOvernight,
       pumpkinPantryOn,

@@ -113,6 +113,18 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
     lines.push(`customers lost a restaurant day: ${perDay((d) => d.lostPatience)} patience, ${perDay((d) => d.lostNoMatch)} no match, ${perDay((d) => d.lostFull)} queue full (${restaurantDays.length} days)`)
     lines.push(`rent a restaurant day (mean): ${formatMoney(Math.round(restaurantDays.reduce((sum, d) => sum + d.rent, 0) / restaurantDays.length))}`)
   }
+  // Dining room (GAME_DESIGN 6.7): only printed when waiters worked, so runs without it print what they always did.
+  const dining = restaurantDays.filter((d) => d.wages > 0)
+  if (dining.length > 0) {
+    const mean = (cents: number): string => formatMoney(Math.round(cents / dining.length))
+    const tips = dining.reduce((sum, d) => sum + d.tips, 0)
+    const wages = dining.reduce((sum, d) => sum + d.wages, 0)
+    const sales = dining.reduce((sum, d) => sum + d.sales, 0)
+    lines.push(
+      `dining room: ${dining.length} of ${restaurantDays.length} restaurant days had waiters; a day with waiters (mean): tips ${mean(tips)}, wages ${mean(wages)}, ` +
+        `net ${mean(tips - wages)}; tips ${sales === 0 ? '-' : ((tips * 100) / sales).toFixed(1)}% of flagship sales`,
+    )
+  }
   const pumpkinDays = allDays.flatMap((d) => (d.pumpkinServed === null ? [] : [d.pumpkinServed]))
   if (pumpkinDays.length > 0) {
     const seeds = results.filter((r) => r.days.some((d) => d.pumpkinServed !== null)).length
@@ -244,7 +256,7 @@ export function formatJourneyDays(r: JourneyResult): string[] {
     lines.push(
       `  day ${String(d.day).padStart(2)} ${d.tier.padEnd(10)} money=${pad(formatMoney(d.moneyStart), 9)} menu=${d.menuSize} ` +
         `cust=${pad(String(d.customers), 3)} served=${pad(String(d.servedPct), 3)}% profit=${pad(formatMoney(d.profit), 8)} ` +
-        `stars=${d.rep.toFixed(2)} lost=${d.lostPatience}/${d.lostNoMatch}/${d.lostFull} fries=${d.friesMade}/${d.friesServed} ${d.season === null ? '' : `season=${d.season} `}${d.trend === null ? '' : `trend=${d.trend}:${d.trendServed} `}${d.addOnsSold === 0 ? '' : `drinks=${d.addOnsSold}/${formatMoney(d.addOnRevenue)} `}${d.catering === null ? '' : `catering=${d.catering.delivered}/${d.catering.qty}${d.catering.second === undefined ? '' : `+${d.catering.second.delivered}/${d.catering.second.qty}`}:${d.catering.done ? 'done' : 'missed'}/${formatMoney(d.catering.revenue)} `}${d.critic === null ? '' : `critic=${d.critic.stars}*${d.critic.served ? 'served' : 'lost'} `}${d.branchNets.length === 0 ? '' : `branches=${d.branchNets.map((n) => formatMoney(n)).join('/')} `}${d.bought.join(',')}`,
+        `stars=${d.rep.toFixed(2)} lost=${d.lostPatience}/${d.lostNoMatch}/${d.lostFull} fries=${d.friesMade}/${d.friesServed} ${d.season === null ? '' : `season=${d.season} `}${d.trend === null ? '' : `trend=${d.trend}:${d.trendServed} `}${d.addOnsSold === 0 ? '' : `drinks=${d.addOnsSold}/${formatMoney(d.addOnRevenue)} `}${d.wages === 0 && d.tips === 0 ? '' : `tips=${formatMoney(d.tips)} wages=${formatMoney(d.wages)} net=${formatMoney(d.tips - d.wages)} `}${d.catering === null ? '' : `catering=${d.catering.delivered}/${d.catering.qty}${d.catering.second === undefined ? '' : `+${d.catering.second.delivered}/${d.catering.second.qty}`}:${d.catering.done ? 'done' : 'missed'}/${formatMoney(d.catering.revenue)} `}${d.critic === null ? '' : `critic=${d.critic.stars}*${d.critic.served ? 'served' : 'lost'} `}${d.branchNets.length === 0 ? '' : `branches=${d.branchNets.map((n) => formatMoney(n)).join('/')} `}${d.bought.join(',')}`,
     )
   }
   return lines

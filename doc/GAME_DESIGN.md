@@ -102,7 +102,7 @@ Building happens while service is paused or running. **[provisional: building is
 
 ## 6. Front of house: the tycoon half
 
-First-playable scope is menu, prices, customers, and reviews. **[confirmed]** Seating layout, staff, and décor are **[later]**. Rent: see 6.6.
+First-playable scope is menu, prices, customers, and reviews. **[confirmed]** A small dining room with waiters and plants is in since 2026-12-28 (6.7); other staff, seating and décor are **[later]**. Rent: see 6.6.
 
 ### 6.1 Menu and prices
 
@@ -140,7 +140,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 | Upgrade | Effect | Cost |
 | --- | --- | --- |
-| More tables | +3 waiting places | $300 |
+| Waiting bench (was "More tables", renamed 2026-12-28) | +3 waiting places | $300 |
 | Street sign | +15% arrivals | $400 |
 | Music | +25% customer patience | $300 |
 | Nice plates | +15% customer budget | $600 |
@@ -171,11 +171,26 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - Numbers in `src/content/rent.ts`. Stall runs are unchanged; restaurant runs change on purpose. Old restaurant saves pay from their next day end.
 - Measured (2026-12-28, 20 journey seeds): restaurant end screen median 17 (max 18), chain end screen median 28 (max 30), no loss days, mean rent $37.58 a restaurant day.
 
+### 6.7 Dining room and waiters
+
+**[provisional]** (2026-12-28, user approved). Restaurant tier only; changed in the build phase only.
+
+- A separate room of 6 x 4 tiles with the door at column 1, row 2 (tile (0,1)), which must stay free. The kitchen grid is not affected.
+- Table $60 and plant $25, one tile each, refunded 100% when removed. Removing is not part of build undo.
+- A table is **reachable** when it touches (4 directions) a free tile connected to the door. A reachable table is **cosy** when it touches a plant.
+- Waiters: 0 to 3 (`WAITER_MAX`), $15 each per night (`WAITER_WAGE`), no hiring fee. Each serves 4 reachable tables (`TABLES_PER_WAITER`), cosy ones first, then in placement order. Unreachable tables are served by nobody.
+- Tip percent: 1 per served table, 2 if cosy. A customer who would rate 4 or more stars (`TIP_MIN_STARS`) pays `round(menu price x tip percent / 100)` extra. It counts in the day's sales and is also recorded as tips. Food critics and catering never tip.
+- Every 2 served tables add 1 waiting place, at most 6 in total.
+- Wages are paid at day end after rent, with the same cash floor (6.6), and count in profit.
+- Branches have no dining room. No random draws: without a dining room a run is the same as before.
+- Numbers in `src/content/dining.ts` (room, costs) and `src/sim/constants.ts`.
+- Measured (2026-12-28, 20 journey seeds, `--dining`): a day with waiters pays $107.78 tips against $43.21 wages (net $64.57; target $30 to $80), tips are 13.2% of flagship sales (8 to 15%), 6.2 patience losses a restaurant day (at most 6.5), restaurant end screen median 17 (max 18), no loss days. **Missed:** chain end screen median 29 (max 32) against 28 (max 30) without the dining room. No tuning (either plan step would break the tip targets or add to the cost); the scripted player furnishes only with `--dining`.
+
 ## 7. Economy
 
 - Money comes from dish sales. Costs are ingredients (charged at the pantry), building purchases, and kitchen expansions. **[provisional]**
 - Catering money (6.5, 2026-12-06): each delivered copy pays the dish's reference price and a completed order pays a bonus on top. It is money in (counted in the day's sales and profit and in goal 7) but not a served customer: it does not count in served, per-dish sales or goal 5. **[provisional]**
-- No wages or loans in the first playable. **[later: staff]** Branches pay rent every night (8.1) and so does the flagship at the restaurant tier (6.6). **[provisional]**
+- No loans. Wages are only the dining room's waiters (6.7); other staff is **[later]**. Branches pay rent every night (8.1) and so does the flagship at the restaurant tier (6.6). **[provisional]**
 - Bankruptcy: if money runs out, pantries stop emitting until there is cash, so the player can always recover by selling buildings. No game-over in the first playable. **[provisional]**
 
 - Seasonal pantry prices (restaurant tier only, 2026-11-24, section 9): the pantry charge for an ingredient is its base cost times the season's percent, rounded to whole cents; the stall always pays base prices. **[provisional]** With the Fixed-price supplier house rule (8.2, 2026-12-01) every ingredient costs `round(base x 90 / 100)` at both tiers and the season percents are ignored.
@@ -346,6 +361,8 @@ Resolved on 2026-11-19 (confirmed by the user; details in [plans/2026-11-19-firs
 No open questions remain for the first playable.
 
 ## 14. Changelog
+
+- 2026-12-28: User approved the "systems" plan, Stage B: new 6.7 "Dining room and waiters" (provisional; waiters and plants leave **[later]**), the upgrade "More tables" is renamed "Waiting bench" (6.4). Runs without a dining room are byte-identical. Plan: `doc/plans/2026-12-28-systems.md`.
 
 - 2026-12-28: User approved the "systems" plan, Stage C1: new 6.6 "Flagship rent" (flagship rent leaves **[later]**), provisional numbers. Restaurant hashes change on purpose. Plan: `doc/plans/2026-12-28-systems.md`.
 

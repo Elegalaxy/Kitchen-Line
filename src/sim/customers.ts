@@ -53,6 +53,7 @@ import {
 } from './constants.ts'
 import { stepCatering } from './catering.ts'
 import { phaseAt } from './day.ts'
+import { tipFor } from './dining.ts'
 import { recordAddOn, recordLoss, recordSale } from './economy.ts'
 import { hashText } from './fnv.ts'
 import { addOnGroup } from './menu.ts'
@@ -270,8 +271,11 @@ function matchShelf(state: GameState, defs: Defs): void {
         continue
       }
       const [customer] = state.waiting.splice(at, 1)
-      recordSale(state, customer, trendBonus(state, defs, customer.dish, customer.price) + writeUpPay(state, defs, customer.price))
-      submitRating(state, defs, customer, rateServed(customer, state.tick - customer.arriveTick))
+      const rating = rateServed(customer, state.tick - customer.arriveTick)
+      const tip = tipFor(state, defs, customer, rating.stars) // GAME_DESIGN 6.7: served tables
+      recordSale(state, customer, trendBonus(state, defs, customer.dish, customer.price) + writeUpPay(state, defs, customer.price) + tip)
+      if (tip > 0) state.today.tips = (state.today.tips ?? 0) + tip
+      submitRating(state, defs, customer, rating)
       served.push(customer)
     }
     b.shelf = kept

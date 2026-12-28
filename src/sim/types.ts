@@ -110,6 +110,10 @@ export type DayStats = {
   wasteDestroyed: number
   /** Flagship rent paid at the end of this day, cents (GAME_DESIGN 6.6). Absent at the stall and on a day not yet ended. */
   rent?: number
+  /** Waiter wages paid at the end of this day, cents (GAME_DESIGN 6.7). Absent without waiters and on a day not yet ended. */
+  wages?: number
+  /** Tips paid today, cents (already in `sales`, GAME_DESIGN 6.7). Absent until the first tip. */
+  tips?: number
   /** Drinks sold on top of a dish today and the cents they paid (already in `sales`). Absent until the first drink sells. */
   addOnsSold?: number
   addOnRevenue?: number
@@ -165,6 +169,7 @@ export type RejectReason =
   | 'no such branch'
   | 'blueprint unchanged'
   | 'branch would lose money'
+  | 'keep the door clear'
 
 /**
  * Events are cleared at the start of each tick (Step 3). `applyCommand` does not
@@ -220,6 +225,19 @@ export type CateringOrder = {
   status: 'open' | 'done' | 'missed'
   /** The second line of a two-dish order (GAME_DESIGN 6.5); absent for a single-dish order. */
   second?: { dish: DishId; qty: number; delivered: number; pay: number }
+}
+
+export type DiningPiece = 'table' | 'plant'
+
+/** The dining room: pieces in placement order and the number of waiters hired. */
+export type Dining = { pieces: { piece: DiningPiece; x: number; y: number }[]; waiters: number }
+
+/** The dining room's size, door and pieces for sale (content/dining.ts). */
+export type DiningDef = {
+  width: number
+  height: number
+  door: { x: number; y: number }
+  pieces: Record<DiningPiece, { name: string; emoji: string; cost: number }>
 }
 
 /** One finished day in the history (GAME_DESIGN section 10). `profit` is in cents. */
@@ -297,6 +315,8 @@ export type GameState = {
    * The accepted catering order of the day (GAME_DESIGN 6.5, catering.ts). Absent unless the player accepted one; removed at day end.
    */
   catering?: CateringOrder
+  /** The dining room (GAME_DESIGN 6.7, dining.ts). Absent while it has no piece and no waiter. */
+  dining?: Dining
   events: SimEvent[]
 }
 
@@ -434,6 +454,8 @@ export type Defs = {
   prestige?: PrestigeTierDef[]
   /** Flagship rent per night in cents: `base` plus `perExpansion` per expansion owned (content/rent.ts). Without it there is none. */
   flagshipRent?: { base: number; perExpansion: number }
+  /** The dining room (content/dining.ts). Without it nothing can be placed there. */
+  dining?: DiningDef
 }
 
 /**
@@ -599,6 +621,12 @@ export type Command =
   | { type: 'refitBranch'; id: number }
   /** Close branch `id` (build phase): part of its kitchen value comes back, the opening fee does not. */
   | { type: 'closeBranch'; id: number }
+  /** Buy a dining room piece and put it on a tile (build phase, restaurant tier; GAME_DESIGN 6.7). */
+  | { type: 'placeDining'; piece: DiningPiece; x: number; y: number }
+  /** Sell the dining piece on a tile for its full price. */
+  | { type: 'removeDining'; x: number; y: number }
+  /** Set how many waiters work (0 to the maximum; paid each night). */
+  | { type: 'setWaiters'; count: number }
   | { type: 'openService' }
   | { type: 'dismissSummary' }
   /** Add cents once so the suggested salad line can be bought (UI calls this; capped). */

@@ -78,6 +78,7 @@ const REASON_TEXT: Record<RejectReason, string> = {
   'no such branch': 'No such branch',
   'blueprint unchanged': 'The kitchen is the same as the branch already has',
   'branch would lose money': 'This branch would lose money',
+  'keep the door clear': 'Keep the door clear',
 }
 
 /** Player-facing text for a sim rejection reason. */
