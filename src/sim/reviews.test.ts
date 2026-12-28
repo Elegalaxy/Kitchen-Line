@@ -53,6 +53,7 @@ const BASE: Defs = {
     blender: b('blender', 5000),
     oven: b('oven', 7000),
     freezer: b('freezer', 6000),
+    boiler: b('boiler', 6500),
     assembler: b('assembler', 5000, { tiles: 2 }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),

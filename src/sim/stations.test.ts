@@ -47,6 +47,7 @@ const DEFS: Defs = {
     blender: b('blender', 5000),
     oven: b('oven', 7000),
     freezer: b('freezer', 6000),
+    boiler: b('boiler', 6500),
     assembler: b('assembler', 5000, { tiles: 2 }),
     pass: b('pass', 0, { placeable: false }),
     bin: b('bin', 500),
@@ -450,5 +451,31 @@ describe('freezer', () => {
     }
     expect(done.length).toBe(1)
     expect(find(s, 'freezer').progress).toBe(0)
+  })
+})
+
+describe('boiler', () => {
+  const BOILER_DEFS: Defs = {
+    ...DEFS,
+    items: {
+      ...DEFS.items,
+      rolledDough: { id: 'rolledDough', name: 'Rolled dough', emoji: '', kind: 'processed' },
+      pasta: { id: 'pasta', name: 'Fresh pasta', emoji: '', kind: 'processed' },
+    },
+    stationRecipes: [...DEFS.stationRecipes, { station: 'boiler', input: 'rolledDough', output: 'pasta', ticks: 60 }],
+  }
+
+  it('boils rolled dough into pasta in 60 ticks and refuses other items', () => {
+    const out = applyCommand(createGame(BOILER_DEFS, 'test'), BOILER_DEFS, { type: 'place', kind: 'boiler', x: 2, y: 2, dir: 1 })
+    expect(out.result.ok).toBe(true)
+    let s = out.state
+    s.phase = 'service'
+    const boiler = find(s, 'boiler')
+    expect(tryInsert(s, BOILER_DEFS, boiler, { id: 900, type: 'potato', bornTick: 0 }, 3)).toBe(false)
+    expect(tryInsert(s, BOILER_DEFS, boiler, { id: 901, type: 'rolledDough', bornTick: 0 }, 3)).toBe(true)
+    s = runTicks(s, BOILER_DEFS, 59)
+    expect(find(s, 'boiler').output).toBeNull()
+    s = runTicks(s, BOILER_DEFS, 1)
+    expect(find(s, 'boiler').output?.type).toBe('pasta')
   })
 })

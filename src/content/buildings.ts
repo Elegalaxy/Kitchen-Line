@@ -70,6 +70,8 @@ const list: BuildingDef[] = [
   },
   // Dessert pack (GAME_DESIGN 5.3): the Freezer is restaurant tier only, with no pro variant. Listed after the oven so the hotkeys keep their buildings.
   { kind: 'freezer', name: 'Freezer', emoji: '🧊', cost: 6000, requiresTier: 'restaurant', tiles: 1, placeable: true },
+  // Pasta line (GAME_DESIGN 5.3): the Boiler is restaurant tier only, with no pro variant. Listed after the freezer so the hotkeys keep their buildings.
+  { kind: 'boiler', name: 'Boiler', emoji: '🫖', cost: 6500, requiresTier: 'restaurant', tiles: 1, placeable: true },
 ]
 
 export const BUILDINGS = Object.fromEntries(list.map((b) => [b.kind, b])) as Record<BuildingKind, BuildingDef>

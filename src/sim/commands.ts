@@ -98,6 +98,7 @@ export function countItems(b: Building): number {
     case 'blender':
     case 'oven':
     case 'freezer':
+    case 'boiler':
     case 'fryer':
     case 'stove':
       return b.input.length + (b.output === null ? 0 : 1)

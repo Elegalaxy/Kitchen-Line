@@ -77,7 +77,7 @@ describe('content', () => {
       if (!['fryer', 'stove', 'oven', 'assembler'].includes(b.kind)) expect(b.pro, `${b.kind} has no pro`).toBeUndefined()
     }
     expect(Object.values(DEFS.dishes).filter((d) => d.startsUnlocked).map((d) => d.id)).toEqual(['fries', 'salad'])
-    expect(Object.keys(DEFS.dishes)).toHaveLength(18)
+    expect(Object.keys(DEFS.dishes)).toHaveLength(20)
   })
 
   it('the sim places and refunds with the real defs', () => {
@@ -264,6 +264,45 @@ describe('prestige tiers', () => {
     }
     expect(BRANCH_OPEN_FEES.length).toBeGreaterThanOrEqual(branches)
     expect(CHAIN_GOAL_BRANCHES).toBeLessThanOrEqual(BRANCH_MAX)
+  })
+})
+
+describe('pasta line', () => {
+  it('the boiler is restaurant tier only with no pro variant, listed after the freezer', () => {
+    const kinds = Object.keys(DEFS.buildings)
+    expect(DEFS.buildings.boiler).toMatchObject({ cost: 6500, requiresTier: 'restaurant', tiles: 1, placeable: true })
+    expect(DEFS.buildings.boiler.pro).toBeUndefined()
+    expect(kinds.indexOf('boiler')).toBe(kinds.indexOf('freezer') + 1)
+  })
+
+  it('rolled dough boils into fresh pasta, which does not spoil', () => {
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'boiler', input: 'rolledDough', output: 'pasta', ticks: 60 })
+    expect(DEFS.items.pasta).toMatchObject({ kind: 'processed' })
+    expect(DEFS.items.pasta.spoilTicks).toBeUndefined()
+  })
+
+  it('spaghetti and mac and cheese are normal restaurant dishes with no season', () => {
+    expect(DEFS.dishes.spaghetti).toMatchObject({ refPrice: 900, popularity: 2, unlockCost: 12000, inputs: ['pasta', 'slicedTomato'] })
+    expect(DEFS.dishes.macAndCheese).toMatchObject({ refPrice: 1100, popularity: 2, unlockCost: 15000, inputs: ['pasta', 'cheese'] })
+    for (const id of ['spaghetti', 'macAndCheese']) {
+      const d = DEFS.dishes[id]
+      expect(d.requiresTier, id).toBe('restaurant')
+      expect(d.startsUnlocked, id).toBe(false)
+      expect(d.addOn, id).toBeUndefined()
+      expect(d.season, id).toBeUndefined()
+      expect(DEFS.items[id].spoilTicks, id).toBe(600)
+      for (const season of DEFS.seasons ?? []) expect(season.tastePercent[id]).toBeUndefined()
+    }
+    expect(ingredientCostOf('spaghetti')).toBe(70)
+    expect(ingredientCostOf('macAndCheese')).toBe(90)
+  })
+
+  it('a stall kit holding a boiler does not fit a fresh stall', () => {
+    const base = createGame(DEFS, 'kit')
+    const placed = applyCommand({ ...base, tier: 'restaurant' }, DEFS, { type: 'place', kind: 'boiler', x: 2, y: 3, dir: 1 })
+    expect(placed.result.ok).toBe(true)
+    const kit = blueprintOf(placed.state, DEFS)
+    expect(starterKitProblem(DEFS, kit, { width: kit.width, height: kit.height })).toBe('not a stall building')
   })
 })
 

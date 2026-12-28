@@ -29,6 +29,7 @@ export type BuildingKind =
   | 'blender'
   | 'oven'
   | 'freezer'
+  | 'boiler'
   | 'assembler'
   | 'pass'
   | 'bin'
@@ -52,7 +53,7 @@ export type Building = Base &
     | { kind: 'splitter'; buf: Item | null; rr: number }
     | { kind: 'merger'; buf: Item | null; rr: number }
     | { kind: 'filter'; filterItem: ItemId | null; buf: Item | null }
-    | { kind: 'chopper' | 'blender' | 'freezer'; input: Item[]; output: Item | null; progress: number }
+    | { kind: 'chopper' | 'blender' | 'freezer' | 'boiler'; input: Item[]; output: Item | null; progress: number }
     /** `pro` is only present (true) on the pro variant: it needs less time per item (GAME_DESIGN 5.3). */
     | { kind: 'fryer' | 'stove' | 'oven'; pro?: boolean; input: Item[]; output: Item | null; progress: number }
     | {
@@ -407,7 +408,7 @@ export type BuildingDef = {
 
 /** Station recipe: a chopper, fryer or stove turns one input into one output. */
 export type StationRecipe = {
-  station: 'chopper' | 'fryer' | 'stove' | 'blender' | 'oven' | 'freezer'
+  station: 'chopper' | 'fryer' | 'stove' | 'blender' | 'oven' | 'freezer' | 'boiler'
   input: ItemId
   output: ItemId
   ticks: number

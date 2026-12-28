@@ -45,7 +45,8 @@ function trace(state: GameState, defs: Defs, includePaused: boolean) {
         case 'fryer':
         case 'stove':
         case 'oven':
-        case 'freezer': {
+        case 'freezer':
+        case 'boiler': {
           if (side === to.dir) break
           const output = findStationRecipe(defs, to.kind, item)?.output
           if (output === undefined) break

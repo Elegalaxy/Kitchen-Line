@@ -38,6 +38,7 @@ const DEFS: Defs = {
     blender: bd('blender', 5000),
     oven: bd('oven', 7000, { pro: { cost: 14000, requiresTier: 'restaurant' } }),
     freezer: bd('freezer', 6000),
+    boiler: bd('boiler', 6500),
     assembler: bd('assembler', 5000, { tiles: 2 }),
     pass: bd('pass', 0, { placeable: false }),
     bin: bd('bin', 500),
@@ -599,6 +600,30 @@ describe('freezer', () => {
   it('rejects a pro freezer', () => {
     const s = freezerState()
     const id = String(Object.values(s.buildings).find((b) => b.kind === 'freezer')?.id)
+    expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
+  })
+})
+
+describe('boiler', () => {
+  const buildingsOf = (e: { state: Record<string, unknown> }): Record<string, Record<string, unknown>> =>
+    e.state.buildings as Record<string, Record<string, unknown>>
+
+  function boilerState(): GameState {
+    let s: GameState = { ...createGame(DEFS, 'save-boiler'), tier: 'restaurant' }
+    s = must(s, { type: 'place', kind: 'boiler', x: 2, y: 4, dir: 1 })
+    return s
+  }
+
+  it('keeps a boiler through a save and load', () => {
+    const s = boilerState()
+    const loaded = roundTrip(s)
+    expect(stateHash(loaded)).toBe(stateHash(s))
+    expect(Object.values(loaded.buildings).some((b) => b.kind === 'boiler')).toBe(true)
+  })
+
+  it('rejects a pro boiler', () => {
+    const s = boilerState()
+    const id = String(Object.values(s.buildings).find((b) => b.kind === 'boiler')?.id)
     expectRejected(damaged(s, (e) => (buildingsOf(e)[id].pro = true)), 'pro')
   })
 })

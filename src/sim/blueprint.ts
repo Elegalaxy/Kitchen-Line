@@ -33,6 +33,7 @@ function cleaned(b: Building): Building {
     case 'blender':
     case 'oven':
     case 'freezer':
+    case 'boiler':
     case 'fryer':
     case 'stove':
       c.input = []

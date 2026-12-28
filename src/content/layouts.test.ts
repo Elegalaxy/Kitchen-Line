@@ -34,6 +34,7 @@ const DISH_LINES: [layout: string, dish: string][] = [
   ['fishAndChipsLine', 'fishAndChips'],
   ['cheeseburgerLine', 'cheeseburger'],
   ['pizzaLine', 'pizza'],
+  ['pastaLine', 'spaghetti'],
 ]
 
 describe('dish lines', () => {

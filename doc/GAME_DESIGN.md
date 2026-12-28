@@ -69,6 +69,7 @@ Building happens while service is paused or running. **[provisional: building is
 - Drinks pack (2026-12-06): three more items. Lemon (raw, 40 cents per item, fresh) and fruit (raw, 60 cents, fresh) are pantry items; chopped fruit is a processed item (chopper). Lemonade and smoothie are finished drinks that spoil like dishes. **[provisional]**
 - Oven pack (2026-12-06): five more items. Dough (raw, 30 cents per item, does not spoil) is a pantry item; rolled dough (chopper) and crust (oven) are processed items. Pizza and garlic bread are finished dishes that spoil like dishes. **[provisional]**
 - Dessert pack (2026-12-17): three more items. Milk (raw, 40 cents per item, fresh) is a pantry item; ice cream (freezer) and sundae (assembler) are finished desserts. Unlike dishes they melt: `MELT_SPOIL_TICKS` = 300 (half a dish's 600, and under the 450-tick pass drop), so the player has to make them close to demand. The sundae uses the existing fruit and chopped fruit (drinks pack), so no other raw item is added. **[provisional]**
+- Pasta line (2026-12-28): one more item, fresh pasta (processed: the boiler makes it from rolled dough; it does not spoil), and two finished dishes, spaghetti and mac and cheese, that spoil like other dishes. No new raw item: the line starts from dough. **[provisional]**
 
 ### 5.3 Buildings (first playable)
 
@@ -88,6 +89,7 @@ Building happens while service is paused or running. **[provisional: building is
 | Blender (restaurant tier) | 1 input → 1 drink (lemon → lemonade, chopped fruit → smoothie), 40 ticks each | **[provisional]** $50, restaurant tier only, placed from Build with no number key. No pro variant. Starter kits (8.2) leave it out; branch blueprints (8.1) include it (2026-12-06) |
 | Oven (restaurant tier) | 1 input → 1 output, 60 ticks (6 s): rolled dough → crust, dough → garlic bread | **[provisional]** $70, restaurant tier only, placed from Build with no number key. Pro oven: see the pro stations row (2026-12-07). Starter kits (8.2) leave it out; branch blueprints (8.1) include it (2026-12-06). One oven caps a line near 40 pizzas a day |
 | Freezer (restaurant tier) | 1 input → 1 output, 60 ticks (6 s): milk → ice cream | **[provisional]** (2026-12-17) $60, restaurant tier only, placed from Build with no number key. No pro variant. Starter kits (8.2) leave it out; branch blueprints (8.1) include it. Only the Dessert pack's ice cream uses it. |
+| Boiler (restaurant tier) | 1 input → 1 output, 60 ticks (6 s): rolled dough → fresh pasta | **[provisional]** (2026-12-28) $65, restaurant tier only, placed from Build with no number key. No pro variant. Starter kits (8.2) leave it out; branch blueprints (8.1) include it. Only the pasta line uses it. |
 
 ### 5.4 Recipes
 
@@ -99,6 +101,7 @@ Building happens while service is paused or running. **[provisional: building is
 - Drinks (2026-12-06, restaurant tier). **[provisional]** Lemonade (blender: lemon, 40 ticks; reference $1.50, unlock $60) and smoothie (chopper: fruit to chopped fruit, 20 ticks, then blender: chopped fruit, 40 ticks; reference $2.50, unlock $90). The prices are low on purpose: a customer's budget is 100 to 160% of the first dish, so a drink above about half the dish price is rarely affordable (measured 2026-12-06). A drink is an add-on (`DishDef.addOn`): it is never ordered on its own and is not in the taste pool, the trend pool or the critic's choice. It reaches the same pass as a dish and sits on the shelf like one; the sale rule is in 6.2.
 - Oven pack (2026-12-06, restaurant tier). **[provisional]** "Bake first, top second": the oven only bakes, an ordinary assembler tops. Dough is first rolled on the chopper (dough to rolled dough, 20 ticks, like any chopper recipe), the oven bakes rolled dough into crust (60 ticks), and an assembler combines crust, sliced tomato and cheese into a pizza (3 inputs; reference $14.00, popularity 3, unlock $150, ingredient cost $1.30). Garlic bread is made by the oven alone: dough straight into garlic bread (60 ticks; reference $1.50, was $5.00 as a dish and $3.00 as the first side; unlock $80, ingredient cost $0.30). Since 2026-12-07 it is a side: an add-on (`DishDef.addOn` plus `DishDef.side`), never ordered on its own, not in the taste pool, the trend pool or the critic's choice (sale rule 6.2). A station picks its recipe by the incoming item, so dough on the chopper side and dough on the oven side never collide; the longer chain (pantry, chopper, oven, assembler) is the point of the pack. Both name the restaurant tier and no season; pizza is a normal dish.
 - Dessert pack (2026-12-17, restaurant tier). **[provisional]** Ice cream (freezer: milk, 60 ticks; reference $2.00, unlock $60) and sundae (assembler: ice cream + chopped fruit; reference $3.50, unlock $90) are a third add-on group, "Dessert" (`DishDef.dessert`, next to `addOn`). Like drinks and sides they are sold on top of a dish and have no taste weight. They melt (`MELT_SPOIL_TICKS` 300), so a dessert line should run close to demand: slower pantry intervals or a pantry pause (4) near the end of the day.
+- Pasta line (2026-12-28, restaurant tier). **[provisional]** Dough is rolled on the chopper (as for pizza), the boiler cooks rolled dough into fresh pasta (60 ticks), and an assembler makes spaghetti (fresh pasta + sliced tomato; reference $9.00, popularity 2, unlock $120, ingredient cost $0.70) or mac and cheese (fresh pasta + cheese; reference $11.00, popularity 2, unlock $150, ingredient cost $0.90). Both are normal dishes with no season and no season or branch-area taste percents. Nothing changes until a dish is unlocked.
 
 ## 6. Front of house: the tycoon half
 
@@ -113,6 +116,7 @@ First-playable scope is menu, prices, customers, and reviews. **[confirmed]** A 
 - The oven pack (2026-12-06) makes 13 dishes (8 base and tiered, 4 seasonal, pizza) compete for 6 slots plus 2 drinks and 1 side. The cap stays 6. Pizza joins the taste and trend pools once unlocked and has season taste percents since 2026-12-07 (section 9). **[provisional]**
 - Sides (2026-12-07, user decision, provisional numbers): a side is an add-on with its own menu cap of 1 (`SIDE_MENU_CAP`), counted apart from the drinks and the dishes. Garlic bread is the only side. A save with garlic bread listed as a dish still loads; it then counts as the side. **[provisional]**
 - Desserts (2026-12-17, user decision, provisional numbers): the third add-on group has its own menu cap of 1 (`DESSERT_MENU_CAP`), counted apart from drinks, sides and dishes. Ice cream and sundae are the two desserts. **[provisional]**
+- Pasta line (2026-12-28): spaghetti and mac and cheese are normal dishes and compete for the same 6 restaurant slots; the cap is unchanged. **[provisional]**
 
 ### 6.2 Customers
 
@@ -374,6 +378,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-28: Pasta line (user-approved plan; 5.2, 5.3, 5.4, 6.1; provisional numbers, no **[confirmed]** rule changed). Boiler ($65, restaurant tier), fresh pasta, spaghetti and mac and cheese. Runs that never unlock them are unchanged; no save version bump. Plan: `doc/plans/2026-12-28-pasta.md`.
 - 2026-12-28: Balance pass (user request, no **[confirmed]** rule): `AWAY_PERCENT` 20 to 15, so every combination of the new systems reaches the chain end screen at a median of day 26 to 29 (plan doc/plans/2026-12-28-balance.md).
 - 2026-12-28: User approved the "systems" plan, Stage C2: section 8.1 gains local tastes (every branch), branch managers and local menus (they leave **[later]**), provisional numbers. Hashes change only once a branch opens. Plan: `doc/plans/2026-12-28-systems.md`.
 

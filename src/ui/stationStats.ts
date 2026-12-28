@@ -20,7 +20,7 @@ export type StationEntry = {
   ticks: number
 }
 
-const TRACKED: readonly BuildingKind[] = ['pantry', 'chopper', 'blender', 'oven', 'freezer', 'fryer', 'stove', 'assembler', 'pass']
+const TRACKED: readonly BuildingKind[] = ['pantry', 'chopper', 'blender', 'oven', 'freezer', 'boiler', 'fryer', 'stove', 'assembler', 'pass']
 
 export function isTracked(kind: BuildingKind): boolean {
   return TRACKED.includes(kind)

@@ -36,7 +36,7 @@ import type { LayoutSetup } from '../sim/layout.ts'
 import type { Command } from '../sim/types.ts'
 
 const east = (kind: 'belt' | 'chopper' | 'fryer', x: number): Command => ({ type: 'place', kind, x, y: 2, dir: 1 })
-const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'blender' | 'oven' | 'freezer' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
+const at = (kind: 'belt' | 'chopper' | 'stove' | 'fryer' | 'blender' | 'oven' | 'freezer' | 'boiler' | 'pantry' | 'assembler', x: number, y: number, dir: 0 | 1 | 2 | 3 = 1): Command => ({
   type: 'place',
   kind,
   x,
@@ -259,6 +259,20 @@ export const LAYOUTS: Record<string, Command[]> = {
     recipe('pizza'),
     ...exit,
   ],
+  // pastaLine: dough -> chopper (rolls it) -> boiler (fresh pasta) -> anchor back; tomato -> chopper -> second tile back (spaghetti).
+  pastaLine: [
+    first('dough'),
+    at('chopper', 1, 2),
+    at('boiler', 2, 2),
+    at('belt', 3, 2),
+    pantry(0, 3, 'tomato'),
+    at('chopper', 1, 3),
+    at('belt', 2, 3),
+    at('belt', 3, 3),
+    at('assembler', 4, 2),
+    recipe('spaghetti'),
+    ...exit,
+  ],
   // garlicBreadLine: dough -> belt -> oven -> belts -> pass (the oven alone makes the side); fries come down from row y = 0.
   garlicBreadLine: [
     first('dough'),
@@ -295,6 +309,7 @@ export const LAYOUT_SETUP: Record<string, LayoutSetup> = {
   cheeseburgerLine: { menu: ['cheeseburger'], unlock: ['cheeseburger'], money: 30000, tier: 'restaurant' },
   lemonadeLine: { menu: ['fries', 'lemonade'], unlock: ['lemonade'], money: 30000, tier: 'restaurant' },
   pizzaLine: { menu: ['pizza'], unlock: ['pizza'], money: 40000, tier: 'restaurant' },
+  pastaLine: { menu: ['spaghetti'], unlock: ['spaghetti'], money: 40000, tier: 'restaurant' },
   garlicBreadLine: { menu: ['fries', 'garlicBread'], unlock: ['garlicBread'], money: 40000, tier: 'restaurant' },
   dessertLine: { menu: ['fries', 'iceCream'], unlock: ['iceCream'], money: 40000, tier: 'restaurant' },
   fishAndChipsLemonadeLine: {

@@ -43,6 +43,10 @@ export const BUILDING_INFO: Record<BuildingKind, BuildingInfo> = {
     what: 'Freezes ingredients that have a freezer recipe, such as milk into ice cream (a dessert sold on top of a dish). Restaurant tier only.',
     inOut: 'In: back and sides. Out: front.',
   },
+  boiler: {
+    what: 'Boils ingredients that have a boiler recipe, such as rolled dough into fresh pasta. Restaurant tier only.',
+    inOut: 'In: back and sides. Out: front.',
+  },
   fryer: {
     what: 'Fries ingredients that have a frying recipe. One item at a time, so a busy fryer can become a bottleneck.',
     inOut: 'In: back and sides. Out: front.',

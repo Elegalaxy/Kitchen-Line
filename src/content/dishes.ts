@@ -202,6 +202,30 @@ const list: DishDef[] = [
     addOn: true,
     dessert: true,
   },
+  // Pasta line (GAME_DESIGN 5.4, 6.1): restaurant tier normal dishes on boiled fresh pasta. No season.
+  // Ingredient cost: spaghetti 70 (dough 30 + tomato 40), mac and cheese 90 (dough 30 + cheese 60).
+  {
+    id: 'spaghetti',
+    name: 'Spaghetti',
+    emoji: '🍝',
+    refPrice: 900,
+    popularity: 2,
+    startsUnlocked: false,
+    unlockCost: 12000,
+    inputs: ['pasta', 'slicedTomato'],
+    requiresTier: 'restaurant',
+  },
+  {
+    id: 'macAndCheese',
+    name: 'Mac and cheese',
+    emoji: '🫕',
+    refPrice: 1100,
+    popularity: 2,
+    startsUnlocked: false,
+    unlockCost: 15000,
+    inputs: ['pasta', 'cheese'],
+    requiresTier: 'restaurant',
+  },
 ]
 
 export const DISHES: Record<string, DishDef> = Object.fromEntries(list.map((d) => [d.id, d]))

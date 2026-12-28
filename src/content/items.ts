@@ -55,6 +55,7 @@ const list: ItemDef[] = [
   { id: 'choppedFruit', name: 'Chopped fruit', emoji: '🍓', kind: 'processed', spoilTicks: FRESH_SPOIL_TICKS },
   { id: 'rolledDough', name: 'Rolled dough', emoji: '🫓', kind: 'processed' },
   { id: 'crust', name: 'Crust', emoji: '🥧', kind: 'processed' },
+  { id: 'pasta', name: 'Fresh pasta', emoji: '🍜', kind: 'processed' },
 
   { id: 'fries', name: 'Fries', emoji: '🍟', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
   { id: 'salad', name: 'Salad', emoji: '🥗', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
@@ -78,6 +79,9 @@ const list: ItemDef[] = [
   // Dessert pack (GAME_DESIGN 5.4): desserts melt.
   { id: 'iceCream', name: 'Ice cream', emoji: '🍨', kind: 'dish', spoilTicks: MELT_SPOIL_TICKS },
   { id: 'sundae', name: 'Sundae', emoji: '🍧', kind: 'dish', spoilTicks: MELT_SPOIL_TICKS },
+  // Pasta line (GAME_DESIGN 5.4).
+  { id: 'spaghetti', name: 'Spaghetti', emoji: '🍝', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
+  { id: 'macAndCheese', name: 'Mac and cheese', emoji: '🫕', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]))
