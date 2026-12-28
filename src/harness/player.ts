@@ -46,7 +46,7 @@
 //     (reserveNow(), the same reserve the upgrade buying keeps). A 'branch would lose money' refusal is not a failure
 //     (the player just tries again on a later day, e.g. after a refit-worthy kitchen change).
 //  b. REFIT a branch when its blueprint differs from the kitchen AND the kitchen gained value since the branch's copy
-//     (blueprintOf(...).value > branch.blueprint.value; a menu or price change alone is not worth the $250 fee) AND the
+//     (branchBlueprintOf(...).value > branch.blueprint.value; a menu or price change alone is not worth the $250 fee) AND the
 //     refit cost leaves the reserve. The player never closes or sells (there is no such command).
 // The run stops at the chain end screen (state.chainWon). Without `chain` it stops at the restaurant end screen as before.
 // Trends (restaurant tier): when the trending dish comes off a slowed line (rice bowl, sandwich, the second fryer
@@ -102,7 +102,7 @@ import { profitOf } from '../sim/economy.ts'
 import { createRun } from '../sim/franchise.ts'
 import { stateHash } from '../sim/hash.ts'
 import { allGoalsDone, upgradeProblem } from '../sim/goals.ts'
-import { blueprintOf, sameBlueprint } from '../sim/blueprint.ts'
+import { branchBlueprintOf, sameBlueprint } from '../sim/blueprint.ts'
 import { cateringOffer } from '../sim/catering.ts'
 import { prestigeOf } from '../sim/prestige.ts'
 import { openBranchCost, openBranchProblem, refitCost, refitProblem, testBranch } from '../sim/branches.ts'
@@ -768,7 +768,7 @@ function branchPolicy(run: Run, bought: string[], reserve: number, branchDay: (n
     }
   }
   for (const b of [...(run.state.branches ?? [])]) {
-    const bp = blueprintOf(run.state, defs)
+    const bp = branchBlueprintOf(run.state, defs)
     if (sameBlueprint(bp, b.blueprint) || bp.value <= b.blueprint.value) continue
     if (refitProblem(run.state, defs, b.id) !== null) continue
     if (run.state.money - refitCost(run.state, defs, b) < reserve) continue
@@ -1012,7 +1012,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     const cateringDeclined = offer !== null && !cateringOffered
     if (cateringOffered) send(run, { type: 'setCatering', accept: true }, 'catering')
     // With catering the day's boosted pantry intervals are set AFTER the chain policy below: a branch blueprint copies the pantry
-    // intervals (`blueprintOf`), and a copy taken on a boosted day made the branch overproduce for good (journey-19-run2 branch 1).
+    // intervals (`branchBlueprintOf`), and a copy taken on a boosted day made the branch overproduce for good (journey-19-run2 branch 1).
     // Without catering the order is unchanged (byte-identical runs).
     if (useTrend) followTrend(run, built, opts.sharedInterval ?? 80, useCatering)
     noteGoals()

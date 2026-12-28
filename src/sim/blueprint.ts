@@ -1,7 +1,8 @@
 // Blueprints (GAME_DESIGN 8.1, chain stage): a snapshot of the flagship kitchen that a branch runs.
 // It is a copy of the kitchen across locations, NOT grid copy/paste. `blueprintOf` clones the buildings
 // with every buffer emptied, status idle, `onlineAt` 0 and the pause flag dropped, so two snapshots of an
-// unchanged kitchen are identical whatever happened on the line in between (`sameBlueprint`).
+// unchanged kitchen are identical whatever happened on the line in between (`sameBlueprint`). Branches use
+// `branchBlueprintOf`, which keeps paused pantries paused; saved and starter kitchens do not.
 // Pure: the state is never mutated.
 
 import { refundOf } from './economy.ts'
@@ -73,6 +74,25 @@ export function blueprintOf(state: GameState, defs: Defs): Blueprint {
     unlocked: [...state.unlocked],
     value,
   }
+}
+
+/** Pantries a branch copy keeps paused: none when every pantry is paused (a closing-time habit, not a choice). */
+export function keptPausedPantries(state: GameState): number[] {
+  const pantries = Object.values(state.buildings).filter((b) => b.kind === 'pantry')
+  const paused = pantries.filter((b) => b.paused === true)
+  return paused.length === pantries.length ? [] : paused.map((b) => b.id)
+}
+
+/** The blueprint a branch runs: `blueprintOf` with the player's paused pantries still paused (GAME_DESIGN 8.1). */
+export function branchBlueprintOf(state: GameState, defs: Defs): Blueprint {
+  const bp = blueprintOf(state, defs)
+  for (const id of keptPausedPantries(state)) {
+    const b = bp.buildings[id]
+    if (b?.kind !== 'pantry') continue
+    b.paused = true
+    b.status = 'paused'
+  }
+  return bp
 }
 
 /** True when two blueprints describe the same kitchen and menu (the value follows from the buildings). */

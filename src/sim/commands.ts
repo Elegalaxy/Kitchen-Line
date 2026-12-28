@@ -30,7 +30,7 @@ import {
   tileIndex,
 } from './grid.ts'
 import type { PlaceCommand } from './grid.ts'
-import { blueprintOf } from './blueprint.ts'
+import { blueprintOf, branchBlueprintOf } from './blueprint.ts'
 import {
   branchById,
   closeProblem,
@@ -402,7 +402,7 @@ function openBranch(state: GameState, defs: Defs, cmd: Command): ApplyOutcome {
   const why = openBranchProblem(state, defs)
   const area = nextArea(state, defs)
   if (why !== null || area === null) return reject(state, cmd, why ?? 'branch limit')
-  const blueprint = blueprintOf(state, defs)
+  const blueprint = branchBlueprintOf(state, defs)
   const id = nextBranchId(state)
   const expected = testBranch(state, defs, blueprint, area, id)
   if (!profitable(expected, area, scaledRent(state, defs, area.rent))) return reject(state, cmd, 'branch would lose money')
@@ -455,7 +455,7 @@ function refitBranch(state: GameState, defs: Defs, cmd: Extract<Command, { type:
   const why = refitProblem(state, defs, cmd.id)
   const branch = branchById(state, cmd.id)
   if (why !== null || branch === undefined) return reject(state, cmd, why ?? 'invalid command')
-  const blueprint = blueprintOf(state, defs)
+  const blueprint = branchBlueprintOf(state, defs)
   const cost = refitCost(state, defs, branch)
   return retestBranch(state, defs, cmd, branch, {
     blueprint,

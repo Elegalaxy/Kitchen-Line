@@ -3,7 +3,7 @@
 // the buttons and the commands cannot disagree. Pure, unit-tested.
 
 import { BRANCH_MAX, BRANCH_MENU_FEE, BRANCH_OPEN_FEES, MANAGER_WAGE } from '../sim/constants.ts'
-import { blueprintOf, sameBlueprint } from '../sim/blueprint.ts'
+import { branchBlueprintOf, keptPausedPantries, sameBlueprint } from '../sim/blueprint.ts'
 import { profitOf } from '../sim/economy.ts'
 import {
   closeProblem,
@@ -170,8 +170,15 @@ export type BranchCardView = {
   menuFeeText: string
 }
 
+/** Tells the player that a new or refitted branch will not restart their paused pantries. */
+export function pausedPantryNote(state: GameState): string | null {
+  const n = keptPausedPantries(state).length
+  if (n === 0) return null
+  return `${n} paused ${n === 1 ? 'pantry stays' : 'pantries stay'} paused in a branch you open or refit.`
+}
+
 export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
-  const bp = blueprintOf(state, defs)
+  const bp = branchBlueprintOf(state, defs)
   return (state.branches ?? []).map((b) => {
     const area = (defs.branchAreas ?? []).find((a) => a.id === b.areaId)
     const rent = scaledRent(state, defs, area?.rent ?? 0)

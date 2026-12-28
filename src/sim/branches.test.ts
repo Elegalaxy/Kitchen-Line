@@ -2,7 +2,7 @@
 // buffers, and branchDayResult runs one deterministic headless day without touching the flagship state.
 
 import { describe, expect, it } from 'vitest'
-import { blueprintOf, sameBlueprint } from './blueprint.ts'
+import { blueprintOf, branchBlueprintOf, sameBlueprint } from './blueprint.ts'
 import { branchDayResult, branchSeed } from './branches.ts'
 import type { BranchContext } from './branches.ts'
 import { area, DEFS, friesKitchen, must } from './chainKit.ts'
@@ -56,6 +56,24 @@ describe('blueprintOf', () => {
     const closed = must(runTicks(s, DEFS, 5000), { type: 'dismissSummary' })
     const more = must(closed, { type: 'place', kind: 'belt', x: 1, y: 4, dir: 1 })
     expect(sameBlueprint(a, blueprintOf(more, DEFS))).toBe(false)
+  })
+})
+
+describe('branchBlueprintOf', () => {
+  const pantries = (bp: ReturnType<typeof blueprintOf>) => Object.values(bp.buildings).filter((b) => b.kind === 'pantry')
+
+  it('keeps a paused pantry paused, and not in the saved-kitchen copy', () => {
+    const one = friesKitchen()
+    const second = must(one, { type: 'place', kind: 'pantry', x: 0, y: 0, dir: 1, config: { ingredient: 'potato' } })
+    const target = Object.values(second.buildings).find((b) => b.kind === 'pantry' && b.y === 0)!
+    const paused = must(second, { type: 'configure', x: target.x, y: target.y, paused: true })
+    expect(pantries(branchBlueprintOf(paused, DEFS)).map((b) => b.kind === 'pantry' && b.paused === true)).toContain(true)
+    expect(pantries(blueprintOf(paused, DEFS)).some((b) => b.kind === 'pantry' && b.paused === true)).toBe(false)
+    expect(sameBlueprint(branchBlueprintOf(second, DEFS), branchBlueprintOf(paused, DEFS))).toBe(false)
+  })
+  it('starts them all when every pantry is paused (closing time)', () => {
+    const all = must(friesKitchen(), { type: 'setPantriesPaused', paused: true })
+    expect(sameBlueprint(branchBlueprintOf(all, DEFS), branchBlueprintOf(friesKitchen(), DEFS))).toBe(true)
   })
 })
 

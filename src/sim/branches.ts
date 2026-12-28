@@ -16,7 +16,7 @@
 // cheap ones; the test day adds 'branch would lose money'). The opening fee and the next site follow the OPEN
 // branches only, so closing one frees its slot and its area. The nightly booking is in nights.ts.
 
-import { blueprintOf, sameBlueprint } from './blueprint.ts'
+import { branchBlueprintOf, sameBlueprint } from './blueprint.ts'
 import {
   BRANCH_CLOSE_REFUND_PERCENT,
   BRANCH_MENU_FEE,
@@ -202,12 +202,12 @@ export function nextBranchId(state: Pick<GameState, 'branches' | 'today' | 'last
 /** Cents to open the next branch: the blueprint's value plus the fee for this branch number. */
 export function openBranchCost(state: GameState, defs: Defs): number {
   const n = state.branches?.length ?? 0
-  return blueprintOf(state, defs).value + (BRANCH_OPEN_FEES[Math.min(n, BRANCH_OPEN_FEES.length - 1)] ?? 0)
+  return branchBlueprintOf(state, defs).value + (BRANCH_OPEN_FEES[Math.min(n, BRANCH_OPEN_FEES.length - 1)] ?? 0)
 }
 
 /** Cents to refit: the fee plus any increase in blueprint value over the one the branch runs now. */
 export function refitCost(state: GameState, defs: Defs, branch: Branch): number {
-  return BRANCH_REFIT_FEE + Math.max(0, blueprintOf(state, defs).value - branch.blueprint.value)
+  return BRANCH_REFIT_FEE + Math.max(0, branchBlueprintOf(state, defs).value - branch.blueprint.value)
 }
 
 /** Cents paid back for closing `branch`: a percent of the value of the kitchen it runs now, rounded down. */
@@ -237,7 +237,7 @@ export function refitProblem(state: GameState, defs: Defs, id: unknown): RejectR
   if (why !== null) return why
   const branch = branchById(state, id)
   if (branch === undefined) return 'no such branch'
-  if (sameBlueprint(branch.blueprint, blueprintOf(state, defs))) return 'blueprint unchanged'
+  if (sameBlueprint(branch.blueprint, branchBlueprintOf(state, defs))) return 'blueprint unchanged'
   if (state.money < refitCost(state, defs, branch)) return 'cannot afford'
   return null
 }

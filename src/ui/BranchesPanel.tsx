@@ -10,7 +10,7 @@
 import { useRef, useState } from 'react'
 import { report } from './actions.ts'
 import type { Ctx } from './actions.ts'
-import { branchCards, branchKpis, localMenuReason, localPriceText, nextSiteView, signedMoney } from './branchesView.ts'
+import { branchCards, branchKpis, localMenuReason, localPriceText, nextSiteView, pausedPantryNote, signedMoney } from './branchesView.ts'
 import type { BranchCardView, TasteView } from './branchesView.ts'
 import { BRANCH_MENU_PRICE_PERCENTS } from '../sim/constants.ts'
 import { canFranchise } from '../sim/franchise.ts'
@@ -203,6 +203,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
   const kpis = branchKpis(state, store.defs)
   const site = nextSiteView(state, store.defs)
   const cards = branchCards(state, store.defs)
+  const pausedNote = pausedPantryNote(state)
   const [closingId, setClosingId] = useState<number | null>(null)
   const closing = cards.find((c) => c.id === closingId)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -297,6 +298,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
             <dd className="num branch-kpi-value money">{kpis.chainProfitText}</dd>
           </div>
         </dl>
+        {pausedNote !== null && <p className="franchise-book">{pausedNote}</p>}
       </section>
 
       <section className="panel" aria-label="Next site">
