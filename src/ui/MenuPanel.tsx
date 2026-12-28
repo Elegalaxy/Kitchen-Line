@@ -1,15 +1,17 @@
 // Menu tab (plan Step 14): one table row per dish. Columns: on-menu toggle, glyph and name,
 // price input, reference price, ingredient cost, margin (arrow, sign and word) and served
-// today. Locked dishes are bought on the Upgrades tab and are not listed here. Each row has
-// a Recipe button that opens that dish's steps (pantry ingredients and stations). The panel
-// is read-only outside the build phase. Rows are laid out as small cards (the side panel is
-// narrow) with the table roles kept for assistive tech. Add-ons are listed under the dishes in their own groups, "Drinks (n/2)"
+// today. Locked dishes are bought on the Upgrades tab and are not listed here. A row shows the
+// toggle, name, price, margin and served; the name is a button that opens the rest: reference
+// price, ingredient cost, the allowed price range and the recipe (pantry ingredients and
+// stations). Closed values stay in the table for screen readers. A dish that is off the menu
+// shows no margin or served. The panel is read-only outside the build phase. Rows are laid out
+// as small cards (the side panel is narrow) with the table roles kept for assistive tech. Add-ons are listed under the dishes in their own groups, "Drinks (n/2)"
 // and "Sides (n/1)", each with its own cap message; their served column shows a dash (add-ons are counted together in the day summary). Above the table the restaurant tier shows
 // the season's price and demand effects and the trend with its advice as plain text.
 //
 // Price input: type dollars, Enter or leaving the field commits, Escape reverts. Invalid
-// text shows an inline error and is NOT dispatched. The hint line under the input (allowed
-// range) and the error share one reserved line, so nothing shifts.
+// text shows an inline error and is NOT dispatched. The line under the input shows the error, or
+// the allowed range while the row is open.
 
 import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -32,7 +34,7 @@ import type { RecipeStep } from './recipeView.ts'
 import type { Snapshot } from './store.ts'
 import { trendView } from './trendView.ts'
 
-function PriceInput({ ctx, row, disabled }: { ctx: Ctx; row: MenuRow; disabled: boolean }) {
+function PriceInput({ ctx, row, disabled, showRange }: { ctx: Ctx; row: MenuRow; disabled: boolean; showRange: boolean }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const committed = row.price === null ? '' : centsToInput(row.price)
@@ -95,7 +97,7 @@ function PriceInput({ ctx, row, disabled }: { ctx: Ctx; row: MenuRow; disabled: 
           onBlur={commit}
         />
       </label>
-      <p id={hintId} className={`price-hint num${error === null ? '' : ' price-error'}`} role={error === null ? undefined : 'alert'}>
+      <p id={hintId} className={`price-hint num${error !== null ? ' price-error' : showRange ? '' : ' sr-only'}`} role={error === null ? undefined : 'alert'}>
         {error !== null
           ? `⚠ ${error}`
           : row.onMenu
@@ -106,9 +108,9 @@ function PriceInput({ ctx, row, disabled }: { ctx: Ctx; row: MenuRow; disabled: 
   )
 }
 
-function RecipeList({ dishId, steps }: { dishId: string; steps: RecipeStep[] }) {
+function RecipeList({ name, steps }: { name: string; steps: RecipeStep[] }) {
   return (
-    <ol id={`recipe-${dishId}`} className="recipe-list">
+    <ol className="recipe-list" aria-label={`Recipe for ${name}`}>
       {steps.map((step, i) => (
         <li key={`${step.id}-${i}`} className="recipe-step" style={{ paddingLeft: step.depth * 12 }}>
           <span className="recipe-item">
@@ -145,6 +147,10 @@ function Row({
   }
   const toggleDisabled = readOnly || row.toggleReason !== null
   const rules = ruleEffects(state, store.defs)
+  const reason = row.toggleReason ?? row.seasonWarning
+  // Ref. and cost show only in an open row; margin and served also while the dish is on the menu.
+  const more = recipeOpen ? '' : ' sr-only'
+  const live = recipeOpen || row.onMenu ? '' : ' sr-only'
   return (
     <tr className="menu-row" role="row" data-dish={row.id}>
       <td className="cell-toggle" role="cell">
@@ -160,28 +166,27 @@ function Row({
         </label>
       </td>
       <td className="cell-dish" role="cell">
-        <span className="dish-name">
-          <span aria-hidden="true">{row.emoji}</span> {row.name}
-          <SeasonTagView tag={row.season} />
-          {trending && (
-            <span className="trend-tag" title={`In demand today: ${TREND_WEIGHT_FACTOR}x taste weight${rules.trendBonusPercent > 0 ? `, sells for ${rules.trendBonusPercent}% extra` : ''}`}>
-              <span aria-hidden="true">🔥</span> Trend
-            </span>
-          )}
-        </span>
         <button
           type="button"
-          className="btn-quiet recipe-btn"
-          aria-label={`Recipe for ${row.name}`}
+          className="btn-quiet dish-more"
           aria-expanded={recipeOpen}
-          aria-controls={recipeOpen ? `recipe-${row.id}` : undefined}
           onClick={() => onToggleRecipe(row.id)}
         >
-          Recipe
+          <span className="dish-name">
+            <span aria-hidden="true">{row.emoji}</span> {row.name}
+            <SeasonTagView tag={row.season} />
+            {trending && (
+              <span className="trend-tag" title={`In demand today: ${TREND_WEIGHT_FACTOR}x taste weight${rules.trendBonusPercent > 0 ? `, sells for ${rules.trendBonusPercent}% extra` : ''}`}>
+                <span aria-hidden="true">🔥</span> Trend
+              </span>
+            )}
+          </span>
+          <span className="dish-caret" aria-hidden="true">
+            {recipeOpen ? '▾' : '▸'}
+          </span>
+          <span className="sr-only">, details and recipe</span>
         </button>
-        <span className="pal-reason">
-          {row.toggleReason !== null ? `⚠ ${row.toggleReason}` : row.seasonWarning !== null ? `⚠ ${row.seasonWarning}` : ''}
-        </span>
+        {reason !== null && <span className="pal-reason">⚠ {reason}</span>}
       </td>
       <td className="cell-price" role="cell">
         <PriceInput
@@ -189,18 +194,19 @@ function Row({
           ctx={ctx}
           row={row}
           disabled={readOnly || !row.onMenu}
+          showRange={recipeOpen}
         />
       </td>
-      <td className="cell-stat cell-ref num" role="cell" data-label="Ref.">
+      <td className={`cell-stat cell-ref num${more}`} role="cell" data-label="Ref.">
         {formatMoney(row.refPrice)}
       </td>
-      <td className="cell-stat cell-cost num" role="cell" data-label="Cost" title={costTitle(row.cost, row.baseCost, rules.fixedPantryPercent !== null)}>
+      <td className={`cell-stat cell-cost num${more}`} role="cell" data-label="Cost" title={costTitle(row.cost, row.baseCost, rules.fixedPantryPercent !== null)}>
         <span className="cost-value">
           {formatMoney(row.cost)}
           <CostArrow cost={row.cost} base={row.baseCost} />
         </span>
       </td>
-      <td className="cell-stat cell-margin num" role="cell" data-label="Margin">
+      <td className={`cell-stat cell-margin num${live}`} role="cell" data-label="Margin">
         {row.margin === null ? (
           <span className="faint" aria-label="Not on the menu">
             —
@@ -212,7 +218,7 @@ function Row({
           </span>
         )}
       </td>
-      <td className="cell-stat cell-served num" role="cell" data-label="Served">
+      <td className={`cell-stat cell-served num${live}`} role="cell" data-label="Served">
         {row.served ?? (
           <span className="faint" aria-label="Not counted per add-on">
             —
@@ -220,8 +226,8 @@ function Row({
         )}
       </td>
       {recipeOpen && (
-        <td className="cell-recipe" role="cell">
-          <RecipeList dishId={row.id} steps={recipeSteps(store.defs, row.id)} />
+        <td id={`recipe-${row.id}`} className="cell-recipe" role="cell">
+          <RecipeList name={row.name} steps={recipeSteps(store.defs, row.id)} />
         </td>
       )}
     </tr>

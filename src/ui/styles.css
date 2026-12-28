@@ -1476,9 +1476,10 @@ kbd {
 
 .menu-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 0.8fr);
-  column-gap: 4px;
-  padding: 8px 0;
+  /* toggle | margin (or ref.) | served (or cost) | price */
+  grid-template-columns: 44px max-content minmax(0, 1fr) 88px;
+  column-gap: 8px;
+  padding: 6px 0;
   border-top: 1px solid color-mix(in srgb, var(--text-faint) 35%, transparent);
 }
 
@@ -1489,7 +1490,7 @@ kbd {
 
 .cell-toggle {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 1 / span 2;
   display: flex;
   align-items: flex-start;
 }
@@ -1499,12 +1500,11 @@ kbd {
   grid-row: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  min-height: 44px;
+  align-items: flex-start;
 }
 
 .cell-price {
-  grid-column: 4 / 6;
+  grid-column: 4;
   grid-row: 1;
 }
 
@@ -1513,17 +1513,36 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-.btn-quiet.recipe-btn {
-  align-self: flex-start;
-  min-height: 32px;
-  margin: 2px 0;
-  padding: 0 8px;
-  font-size: 0.75rem;
+/* The dish name opens its details: a quiet button with an arrow. */
+.btn-quiet.dish-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 2px 6px;
+  text-align: left;
+}
+
+.dish-caret {
+  color: var(--text-muted);
+}
+
+.dish-more .dish-name {
+  min-width: 0;
+}
+
+/* A season tag takes its own line under the name. */
+.dish-more .season-tag {
+  display: block;
+  width: fit-content;
+  margin-left: 0;
+  white-space: normal;
 }
 
 .cell-recipe {
   grid-column: 1 / -1;
-  grid-row: 3;
+  grid-row: 4;
   padding-top: 4px;
 }
 
@@ -1722,7 +1741,6 @@ kbd {
 
 .price-hint {
   margin: 0;
-  min-height: 2.5em;
   color: var(--text-faint);
   font-size: 0.75rem;
   line-height: 1.25;
@@ -1745,13 +1763,11 @@ kbd {
 }
 
 .cell-stat {
-  grid-row: 2;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  font-size: 0.875rem;
-  text-align: right;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 .cell-stat::before {
@@ -1762,21 +1778,25 @@ kbd {
   letter-spacing: 0.04em;
 }
 
-.cell-ref {
+.cell-margin,
+.cell-served {
+  grid-row: 2;
+}
+
+.cell-ref,
+.cell-cost {
+  grid-row: 3;
+}
+
+.cell-ref,
+.cell-margin {
   grid-column: 2;
 }
 
-.cell-cost {
-  grid-column: 3;
-}
-
-.cell-margin {
-  grid-column: 4;
-  white-space: nowrap;
-}
-
+/* The second and third values may run under the price field's column. */
+.cell-cost,
 .cell-served {
-  grid-column: 5;
+  grid-column: 3 / 5;
 }
 
 .margin-up {
@@ -3222,7 +3242,7 @@ kbd {
 
 /* Touch: the two controls that are smaller on desktop get the full 44px hit target. */
 @media (max-width: 600px), (pointer: coarse) {
-  .btn-quiet.recipe-btn,
+  .btn-quiet.dish-more,
   .btn-closing {
     min-height: 44px;
   }
