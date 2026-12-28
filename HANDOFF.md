@@ -15,7 +15,7 @@
   - Away income is cash only; rent counts against goal profit; staff are waiters only; every branch has local tastes (user, 2026-12-28).
   - Balance pass 2026-12-28 (`doc/plans/2026-12-28-balance.md`, 20 seeds): restaurant end day 17, chain median 29 with none of away/dining/managers, 26 to 29 with any mix; no loss days.
   - Catering pairs, desserts, dining, managers and pasta stay opt-in for the scripted player.
-  - With `--pasta`: chain median 30 (29 without); lowest branch night $5.80 ($125.71 without), cause not investigated.
+  - With `--pasta`: chain median 30 (29 without); one boiler slightly limits mac and cheese and catering (pasta plan, 2026-12-29); unchanged, players can build two.
   - Perf tests can fail under load; run them alone.
   - Work in a worktree; commit and push each finished piece.
 - **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is a new idea from the user.
