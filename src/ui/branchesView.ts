@@ -2,20 +2,24 @@
 // branch. Disabled reasons come from the sim's own checks (openBranchProblem, refitProblem, closeProblem), so
 // the buttons and the commands cannot disagree. Pure, unit-tested.
 
-import { BRANCH_MAX, BRANCH_OPEN_FEES } from '../sim/constants.ts'
+import { BRANCH_MAX, BRANCH_MENU_FEE, BRANCH_OPEN_FEES, MANAGER_WAGE } from '../sim/constants.ts'
 import { blueprintOf, sameBlueprint } from '../sim/blueprint.ts'
 import { profitOf } from '../sim/economy.ts'
 import {
   closeProblem,
+  branchMenuProblem,
   closeRefund,
+  isMainDish,
+  localPrice,
   nextArea,
   openBranchCost,
   openBranchProblem,
   refitCost,
   refitProblem,
+  wageOf,
 } from '../sim/branches.ts'
 import { branchMaxOf, prestigeOf, rentPercentOf, scaledRent, tierDef } from '../sim/prestige.ts'
-import type { Defs, GameState, RejectReason } from '../sim/types.ts'
+import type { BranchAreaDef, BranchPricePercent, Defs, DishId, GameState, RejectReason } from '../sim/types.ts'
 import { formatMoney, reasonText } from './format.ts'
 import { moneyDelta } from './daySummaryView.ts'
 import type { DeltaView } from './daySummaryView.ts'
@@ -74,10 +78,36 @@ export function branchKpis(state: GameState, defs?: Defs): BranchKpis {
   }
 }
 
+/** One local taste of a site: ▲ more wanted, ▼ less wanted (never colour alone). */
+export type TasteView = { id: DishId; name: string; arrow: '▲' | '▼'; percent: number }
+
+export function tastesOf(area: BranchAreaDef | undefined, defs: Defs): TasteView[] {
+  return Object.entries(area?.tastePercent ?? {})
+    .filter(([, percent]) => percent !== 100)
+    .map(([id, percent]) => ({ id, name: defs.dishes[id]?.name ?? id, arrow: percent > 100 ? '▲' : '▼', percent }))
+}
+
+/** One dish of a branch's blueprint menu in the local menu form. */
+export type LocalDishView = { dish: DishId; name: string; emoji: string; main: boolean; price: number }
+
+/** The price of a blueprint price at `percent`, as text. */
+export function localPriceText(item: LocalDishView, percent: BranchPricePercent, defs: Defs): string {
+  return formatMoney(localPrice(item.price, percent, defs.dishes[item.dish]?.refPrice ?? item.price))
+}
+
+/** Why the chosen local menu cannot be applied, as visible text, or null. */
+export function localMenuReason(state: GameState, defs: Defs, id: number, off: DishId[], percent: BranchPricePercent): string | null {
+  const b = state.branches?.find((x) => x.id === id)
+  if (b?.manager === true && !b.blueprint.menu.some((m) => isMainDish(defs, m.dish) && !off.includes(m.dish))) return 'Keep at least one main dish'
+  return branchReason(branchMenuProblem(state, defs, id, off, percent), BRANCH_MENU_FEE)
+}
+
 export type NextSiteView = {
   name: string
   emoji: string
   demandText: string
+  budgetText: string
+  tastes: TasteView[]
   rentText: string
   /** Prestige note on the rent ("Rent +25% (prestige Bronze)"), or null at tier 0. */
   rentHint: string | null
@@ -99,6 +129,8 @@ export function nextSiteView(state: GameState, defs: Defs): NextSiteView | null 
     name: area.name,
     emoji: area.emoji,
     demandText: `${area.demandPercent}%`,
+    budgetText: `${area.budgetPercent ?? 100}%`,
+    tastes: tastesOf(area, defs),
     rentText: `${formatMoney(scaledRent(state, defs, area.rent))} / night`,
     rentHint: rentHint(state, defs),
     valueText: formatMoney(total - fee),
@@ -126,6 +158,16 @@ export type BranchCardView = {
   /** What closing pays back. */
   closeRefundText: string
   closeReason: string | null
+  budgetText: string
+  tastes: TasteView[]
+  managed: boolean
+  wageText: string
+  /** Expected net per night (cents, after rent and wage). */
+  expectedNet: number
+  menu: LocalDishView[]
+  off: DishId[]
+  pricePercent: BranchPricePercent
+  menuFeeText: string
 }
 
 export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
@@ -136,7 +178,7 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
     const night = state.lastDay?.branches?.find((r) => r.id === b.id)
     const upToDate = sameBlueprint(b.blueprint, bp)
     const cost = refitCost(state, defs, b)
-    const expected = b.expected.profit - rent
+    const expected = b.expected.profit - rent - wageOf(b)
     return {
       id: b.id,
       name: area?.name ?? b.areaId,
@@ -153,13 +195,28 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
       refitReason: branchReason(refitProblem(state, defs, b.id), cost),
       closeRefundText: formatMoney(closeRefund(b)),
       closeReason: branchReason(closeProblem(state, b.id), 0),
+      budgetText: `${area?.budgetPercent ?? 100}%`,
+      tastes: tastesOf(area, defs),
+      managed: b.manager === true,
+      wageText: `${formatMoney(MANAGER_WAGE)} / night`,
+      expectedNet: expected,
+      menu: b.blueprint.menu.map((m) => ({
+        dish: m.dish,
+        name: defs.dishes[m.dish]?.name ?? m.dish,
+        emoji: defs.dishes[m.dish]?.emoji ?? '',
+        main: isMainDish(defs, m.dish),
+        price: m.price,
+      })),
+      off: b.local?.off ?? [],
+      pricePercent: b.local?.pricePercent ?? 100,
+      menuFeeText: formatMoney(BRANCH_MENU_FEE),
     }
   })
 }
 
 /** One line per branch for the day summary plus the chain total; null when no branch ran. */
 export type BranchSummaryView = {
-  rows: { id: number; name: string; emoji: string; net: number; rent: number }[]
+  rows: { id: number; name: string; emoji: string; net: number; rent: number; wage?: number }[]
   totalNet: number
   /** Flagship profit plus the branch nets. */
   chainTotal: number
@@ -171,7 +228,7 @@ export function branchSummary(state: GameState, defs: Defs): BranchSummaryView |
   const rows = last.branches.map((r) => {
     const b = state.branches?.find((x) => x.id === r.id)
     const area = (defs.branchAreas ?? []).find((a) => a.id === b?.areaId)
-    return { id: r.id, name: area?.name ?? `Branch ${r.id}`, emoji: area?.emoji ?? '', net: r.net, rent: r.rent }
+    return { id: r.id, name: area?.name ?? `Branch ${r.id}`, emoji: area?.emoji ?? '', net: r.net, rent: r.rent, ...(r.wage === undefined ? {} : { wage: r.wage }) }
   })
   const totalNet = rows.reduce((s, r) => s + r.net, 0)
   return { rows, totalNet, chainTotal: profitOf(last) + totalNet }

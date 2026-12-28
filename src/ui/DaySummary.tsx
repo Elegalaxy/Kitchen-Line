@@ -327,7 +327,7 @@ export default function DaySummary({
         {chain !== null && (
           <section aria-labelledby="sum-branches">
             <h3 id="sum-branches" className="panel-title">
-              Branches (net after rent)
+              {chain.rows.some((r) => r.wage !== undefined) ? 'Branches (net after rent and wages)' : 'Branches (net after rent)'}
             </h3>
             <dl className="sum-kv">
               {chain.rows.map((r) => (
@@ -336,7 +336,16 @@ export default function DaySummary({
                   k={`${r.emoji} ${r.name}`.trim()}
                   v={
                     <>
-                      {signedMoney(r.net)} <span className="sum-rent">(rent <Money cents={r.rent} />)</span>
+                      {signedMoney(r.net)}{' '}
+                      <span className="sum-rent">
+                        (rent <Money cents={r.rent} />
+                        {r.wage !== undefined && (
+                          <>
+                            , wage <Money cents={r.wage} />
+                          </>
+                        )}
+                        )
+                      </span>
                     </>
                   }
                 />

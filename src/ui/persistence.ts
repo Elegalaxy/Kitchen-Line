@@ -99,6 +99,9 @@ export function checkAgainstDefs(state: GameState, defs: Defs): string | null {
     const known = new Set(defs.goals.map((g) => g.id))
     for (const id of state.goalsDone) if (!known.has(id)) checks.push(`goalsDone: unknown goal "${id}"`)
   }
+  for (const b of state.branches ?? []) {
+    for (const id of b.local?.off ?? []) checks.push(dish(id, `branch ${b.id} local menu`))
+  }
   if (state.expansion > (defs.expansions?.length ?? 0)) checks.push(`expansion ${state.expansion} is more than the game has`)
   return checks.find((c) => c !== null) ?? null
 }

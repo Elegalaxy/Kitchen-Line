@@ -9,10 +9,10 @@
 // destroyed waste. A building placed during service warms up for WARMUP_TICKS (belts
 // do not). setMenu, setPrice and unlockRecipe work in the build phase only ('Menu is locked
 // during service' during service, 'wrong phase' in summary / won). upgradeTier, buyExpansion
-// (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch and closeBranch (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
+// (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch, closeBranch, setManager and setBranchMenu (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
 // ("Keep playing"). After every accepted command the goals are re-checked (goals.ts).
 
-import { AWAY_SHIFT_CAP, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WAITER_MAX, WARMUP_TICKS } from './constants.ts'
+import { BRANCH_MENU_FEE, AWAY_SHIFT_CAP, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WAITER_MAX, WARMUP_TICKS } from './constants.ts'
 import { awayPay } from './away.ts'
 import { setCatering } from './catering.ts'
 import { placeDiningProblem } from './dining.ts'
@@ -43,6 +43,10 @@ import {
   refitCost,
   refitProblem,
   testBranch,
+  branchMenuProblem,
+  managerProblem,
+  prunedLocal,
+  wageOf,
 } from './branches.ts'
 import { refundOf } from './economy.ts'
 import { addOnGroup, priceProblem } from './menu.ts'
@@ -50,6 +54,10 @@ import type { AddOnGroup } from './menu.ts'
 import { scaledRent } from './prestige.ts'
 import { buyUpgradeProblem } from './upgrades.ts'
 import type {
+  Blueprint,
+  Branch,
+  BranchLocal,
+  SimEvent,
   Building,
   Command,
   CommandResult,
@@ -405,26 +413,94 @@ function openBranch(state: GameState, defs: Defs, cmd: Command): ApplyOutcome {
   return { state: next, result: { ok: true } }
 }
 
+/** What a retest of an open branch changes (a refit, a local menu or its removal). */
+type Retest = {
+  blueprint: Blueprint
+  local: BranchLocal | undefined
+  manager: boolean
+  cost: number
+  /** Refuse when the test day does not cover rent and wage. */
+  mustProfit: boolean
+  event: SimEvent
+}
+
+/** Run the branch's test day again with `change` and store it; `blueprintDay` becomes today (the season ratio reads it). */
+function retestBranch(state: GameState, defs: Defs, cmd: Command, branch: Branch, change: Retest): ApplyOutcome {
+  const area = defs.branchAreas?.find((a) => a.id === branch.areaId)
+  if (area === undefined) return reject(state, cmd, 'invalid command')
+  const expected = testBranch(state, defs, change.blueprint, area, branch.id, change.local)
+  const wage = wageOf({ manager: change.manager ? true : undefined })
+  if (change.mustProfit && !profitable(expected, area, scaledRent(state, defs, area.rent), wage)) {
+    return reject(state, cmd, 'branch would lose money')
+  }
+  const next = structuredClone(state)
+  next.money -= change.cost
+  const target = branchById(next, branch.id)
+  if (target === undefined) return reject(state, cmd, 'no such branch')
+  target.blueprint = change.blueprint
+  target.expected = expected
+  target.blueprintDay = next.day
+  if (change.manager) target.manager = true
+  else delete target.manager
+  if (change.local === undefined) delete target.local
+  else target.local = change.local
+  if (change.event.type === 'branchRefit') target.refits += 1
+  next.events.push(change.event)
+  return { state: next, result: { ok: true } }
+}
+
 /** Copy the current flagship kitchen to branch `id` again: new blueprint, new test day, same site. */
 function refitBranch(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'refitBranch' }>): ApplyOutcome {
   const why = refitProblem(state, defs, cmd.id)
   const branch = branchById(state, cmd.id)
-  const area = branch === undefined ? undefined : defs.branchAreas?.find((a) => a.id === branch.areaId)
-  if (why !== null || branch === undefined || area === undefined) return reject(state, cmd, why ?? 'invalid command')
+  if (why !== null || branch === undefined) return reject(state, cmd, why ?? 'invalid command')
   const blueprint = blueprintOf(state, defs)
-  const expected = testBranch(state, defs, blueprint, area, branch.id)
-  if (!profitable(expected, area, scaledRent(state, defs, area.rent))) return reject(state, cmd, 'branch would lose money')
   const cost = refitCost(state, defs, branch)
+  return retestBranch(state, defs, cmd, branch, {
+    blueprint,
+    local: prunedLocal(blueprint, branch.local, defs),
+    manager: branch.manager === true,
+    cost,
+    mustProfit: true,
+    event: { type: 'branchRefit', tick: state.tick, id: branch.id, cost },
+  })
+}
+
+/**
+ * Hire or dismiss a branch manager (GAME_DESIGN 8.1). Hiring costs nothing. Dismissing restores the standard
+ * menu: with a local menu in effect the test day runs again (free, allowed even when the result is poor).
+ */
+function setManager(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'setManager' }>): ApplyOutcome {
+  const why = managerProblem(state, cmd.id, cmd.hired)
+  const branch = branchById(state, cmd.id)
+  if (why !== null || branch === undefined) return reject(state, cmd, why ?? 'no such branch')
+  const event: SimEvent = { type: 'managerSet', tick: state.tick, id: branch.id, hired: cmd.hired }
+  if (!cmd.hired && branch.local !== undefined) {
+    return retestBranch(state, defs, cmd, branch, { blueprint: branch.blueprint, local: undefined, manager: false, cost: 0, mustProfit: false, event })
+  }
   const next = structuredClone(state)
-  next.money -= cost
   const target = branchById(next, branch.id)
   if (target === undefined) return reject(state, cmd, 'no such branch')
-  target.blueprint = blueprint
-  target.expected = expected
-  target.blueprintDay = next.day
-  target.refits += 1
-  next.events.push({ type: 'branchRefit', tick: next.tick, id: branch.id, cost })
+  if (cmd.hired) target.manager = true
+  else delete target.manager
+  next.events.push(event)
   return { state: next, result: { ok: true } }
+}
+
+/** Apply a managed branch's local menu (GAME_DESIGN 8.1): pay the fee and run the test day again. */
+function setBranchMenu(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'setBranchMenu' }>): ApplyOutcome {
+  const why = branchMenuProblem(state, defs, cmd.id, cmd.off, cmd.pricePercent)
+  const branch = branchById(state, cmd.id)
+  if (why !== null || branch === undefined) return reject(state, cmd, why ?? 'no such branch')
+  const local = cmd.off.length === 0 && cmd.pricePercent === 100 ? undefined : { off: [...cmd.off], pricePercent: cmd.pricePercent }
+  return retestBranch(state, defs, cmd, branch, {
+    blueprint: branch.blueprint,
+    local,
+    manager: true,
+    cost: BRANCH_MENU_FEE,
+    mustProfit: true,
+    event: { type: 'branchMenuSet', tick: state.tick, id: branch.id, cost: BRANCH_MENU_FEE },
+  })
 }
 
 /**
@@ -598,6 +674,10 @@ function dispatchCommand(state: GameState, defs: Defs, cmd: Command): ApplyOutco
       return refitBranch(state, defs, cmd)
     case 'closeBranch':
       return closeBranch(state, cmd)
+    case 'setManager':
+      return setManager(state, defs, cmd)
+    case 'setBranchMenu':
+      return setBranchMenu(state, defs, cmd)
     default:
       return reject(state, cmd, 'invalid command')
   }

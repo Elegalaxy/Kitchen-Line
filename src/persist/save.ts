@@ -197,6 +197,7 @@ function dayStats(v: unknown, path: string): void {
       int(e.id, `${path}.branches[${i}].id`, 1)
       int(e.net, `${path}.branches[${i}].net`, Number.MIN_SAFE_INTEGER)
       int(e.rent, `${path}.branches[${i}].rent`)
+      if (e.wage !== undefined) int(e.wage, `${path}.branches[${i}].wage`)
     })
   }
   if (o.critic !== undefined) {
@@ -374,6 +375,13 @@ function branch(v: unknown, path: string, seen: Set<number>): void {
   const e = obj(o.expected, `${path}.expected`)
   int(e.profit, `${path}.expected.profit`, Number.MIN_SAFE_INTEGER)
   for (const k of ['sales', 'served', 'customers']) int(e[k], `${path}.expected.${k}`)
+  // Manager and local menu (GAME_DESIGN 8.1): absent without them.
+  if (o.manager !== undefined && o.manager !== true) bad(`${path}.manager`, 'expected true')
+  if (o.local !== undefined) {
+    const l = obj(o.local, `${path}.local`)
+    strList(l.off, `${path}.local.off`)
+    if (l.pricePercent !== 90 && l.pricePercent !== 100 && l.pricePercent !== 110) bad(`${path}.local.pricePercent`, 'expected 90, 100 or 110')
+  }
 }
 
 /** The dining room (GAME_DESIGN 6.7): known pieces inside the room, one per tile, not on the door. */

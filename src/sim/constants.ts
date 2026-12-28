@@ -1,7 +1,7 @@
 // Rule constants for the sim. Every number here is provisional (plan section 2.5).
 // Content numbers (costs, prices, recipes) live in src/content, not here.
 
-import type { Dir, Tier } from './types.ts'
+import type { BranchPricePercent, Dir, Tier } from './types.ts'
 
 /** GAME_DESIGN 5.1: start grid 8 x 6 (stall). */
 export const START_WIDTH = 8
@@ -189,6 +189,13 @@ export const BRANCH_REFIT_FEE = 25000
 export const BRANCH_CLOSE_REFUND_PERCENT = 50
 /** GAME_DESIGN 8.1: a branch's nightly profit is the stored expectation x 90 to 110 percent. */
 export const BRANCH_NOISE_PERCENT = 10
+
+/** GAME_DESIGN 8.1: a branch manager's wage per night (cents). No hiring fee. */
+export const MANAGER_WAGE = 2000
+/** GAME_DESIGN 8.1: cents to apply a local menu (it reruns the test day). */
+export const BRANCH_MENU_FEE = 5000
+/** GAME_DESIGN 8.1: the price levels of a local menu, percent of the blueprint prices. */
+export const BRANCH_MENU_PRICE_PERCENTS: readonly BranchPricePercent[] = [90, 100, 110]
 /** Critic customer ids start here so they never equal a normal customer id (those are the arrival tick). */
 export const CRITIC_ID_OFFSET = 1_000_000_000
 

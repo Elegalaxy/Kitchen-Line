@@ -226,9 +226,21 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - **Test day.** Opening or refitting runs one full headless day of the blueprint (pantries paused for the last `CLOSING_SOON_TICKS`, like the harness player), at the site's demand, with the flagship's current reputation and day. The result (profit, sales, served, customers) is stored as the branch's `expected`. The open is refused ("branch would lose money") when expected profit minus the night's rent is zero or less. The test day uses its own random stream (seed + branch id), so the flagship's draws never change, and it has no critic.
 - **Season factor (2026-11-24, provisional).** The night also scales with the season (section 9): `round(expected profit x noise x P(season of the night) / (100 x P(season of the branch's test day)))`, where P is the season's `branchPercent`. The test day already sees its own season (it runs at the flagship's day), so the factor is relative. When the two percents are equal the result is exactly the old formula.
 - **Every night** each branch adds `round(expected profit x noise / 100) - rent` to the money (rent is scaled by the prestige tier, `round(rent x rentPercent / 100)`, 100% at tier 0; 8.2; the open check and the profitable check use the scaled rent too), where noise is 90 to 110 (`BRANCH_NOISE_PERCENT` = 10) from a hash of seed, night, branch and day (no random stream, nothing stored beyond the day summary). The day summary shows each branch's net and rent.
+- Measured (2026-12-28, 20 journey seeds): branch net per night median $338.59 before tastes, $331.04 with tastes, $361.45 with managers and the best price level (after wages); no branch below zero on an average night; chain end screen median 28, 29 and 28 days.
 - **Goals (chain).** 1) Open 3 branches. 2) Branches earn $5,000 net in total (`chainProfit`). 3) $1,000 in one day (flagship profit plus the branch nets of that day; was $1,200 until the 2026-11-24 harness measurement, see the chain plan: with $1,200 three of 20 seeds needed 40 days or more, because the flagship makes about $350 to $530 a night and the three branches about $500 to $600 together). Goals 2 and 3 are only done in the summary phase. When all three are done the "Chain built" end screen shows (measured with the scripted player, 20 seeds: median day 31, max 35, about 2.1 h of service at 1x).
 - Without branches nothing changes: a run that never opens a branch has identical hashes and results.
-- **[later]** A branch's own manager, branch-specific menus.
+- **Local tastes** (2026-12-28, provisional). Every site has its own tastes and spending, applied in the test day of every branch there, managed or not. A taste percent scales the dish's taste weight (popularity; unlisted dishes 100%), a budget percent scales the customers' budget. The flagship is not affected; a stored result changes only when a branch is opened, refitted or retested.
+
+| Site | Taste percent | Budget |
+| --- | --- | --- |
+| Quiet suburb | soup 125, salad 125, fries 75 | 100% |
+| College town | fries 125, rice bowl 125, salad 75 | 90% |
+| Riverside | fish and chips 150, salad 125, soup 75 | 100% |
+| Old town | soup 150, sandwich 125 | 110% |
+| Station square | sandwich 150, fries 125, soup 75 | 100% |
+
+- **Manager** (2026-12-28, provisional). One per branch, `MANAGER_WAGE` = $20 a night, no hiring fee, hired or dismissed between days. The wage is taken in the night with the rent (not scaled by prestige) and counts in the branch's net. A manager (1) narrows the night noise from 90-110% to 100-110% and (2) unlocks the branch's local menu.
+- **Local menu** (2026-12-28, provisional). With a manager the player can switch off any dish of the branch's blueprint menu (at least one main dish stays) and set a price level of 90, 100 or 110% of the blueprint prices, rounded to 10 cents and kept inside the normal price limits (6.1). Applying costs `BRANCH_MENU_FEE` = $50 and reruns the test day; it is refused when the test profit minus rent minus wage is zero or less. A refit keeps the local menu and drops switched-off dishes that left the blueprint menu (if that would leave no main dish, nothing stays switched off). Dismissing the manager restores the standard menu and, when a local menu was in effect, reruns the test day for free; this is always allowed, even with a poor result. The stored blueprint stays the pure flagship copy, so "Up to date", the refit cost and the closing refund do not change.
 
 ### 8.2 Franchise
 
@@ -361,6 +373,8 @@ Resolved on 2026-11-19 (confirmed by the user; details in [plans/2026-11-19-firs
 No open questions remain for the first playable.
 
 ## 14. Changelog
+
+- 2026-12-28: User approved the "systems" plan, Stage C2: section 8.1 gains local tastes (every branch), branch managers and local menus (they leave **[later]**), provisional numbers. Hashes change only once a branch opens. Plan: `doc/plans/2026-12-28-systems.md`.
 
 - 2026-12-28: User approved the "systems" plan, Stage B: new 6.7 "Dining room and waiters" (provisional; waiters and plants leave **[later]**), the upgrade "More tables" is renamed "Waiting bench" (6.4). Runs without a dining room are byte-identical. Plan: `doc/plans/2026-12-28-systems.md`.
 

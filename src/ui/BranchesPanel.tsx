@@ -4,28 +4,106 @@
 // panel first shows a busy state, yields one frame so it paints, and only then dispatches the command. Reasons
 // are shown under the buttons; closing is only blocked for reasons that also block refitting (not between days,
 // chain locked), so the Close button points at the same reason line.
+// Each card also shows the site's local tastes, the manager (Hire / Dismiss) and a collapsed local menu form
+// (dish checkboxes and a price level), usable with a manager (GAME_DESIGN 8.1).
 
 import { useRef, useState } from 'react'
 import { report } from './actions.ts'
 import type { Ctx } from './actions.ts'
-import { branchCards, branchKpis, nextSiteView } from './branchesView.ts'
-import type { BranchCardView } from './branchesView.ts'
+import { branchCards, branchKpis, localMenuReason, localPriceText, nextSiteView, signedMoney } from './branchesView.ts'
+import type { BranchCardView, TasteView } from './branchesView.ts'
+import { BRANCH_MENU_PRICE_PERCENTS } from '../sim/constants.ts'
 import { canFranchise } from '../sim/franchise.ts'
 import CloseBranchConfirm from './CloseBranchConfirm.tsx'
 import { debugLog } from './debug.ts'
 import type { Snapshot } from './store.ts'
+import type { BranchPricePercent, Defs, DishId, GameState } from '../sim/types.ts'
 
-type Pending = 'open' | number | null
+type Pending = 'open' | { id: number; what: 'refit' | 'manager' | 'menu' } | null
+
+function Tastes({ tastes }: { tastes: TasteView[] }) {
+  return (
+    <ul className="branch-tastes" aria-label="Local tastes">
+      {tastes.map((t) => (
+        <li key={t.id} className={`branch-taste ${t.percent > 100 ? 'branch-good' : 'branch-bad'}`} title={`${t.name}: ${t.percent}% taste`}>
+          <span aria-hidden="true">{t.arrow}</span>
+          <span className="sr-only">{t.percent > 100 ? 'More wanted: ' : 'Less wanted: '}</span> {t.name}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+type MenuFormProps = {
+  card: BranchCardView
+  state: GameState
+  defs: Defs
+  busy: boolean
+  applying: boolean
+  onApply: (off: DishId[], percent: BranchPricePercent) => void
+}
+
+/** The local menu choices; the caller keys it by the applied menu, so it restarts from what the branch runs. */
+function LocalMenuForm({ card, state, defs, busy, applying, onApply }: MenuFormProps) {
+  const [off, setOff] = useState<DishId[]>(card.off)
+  const [percent, setPercent] = useState<BranchPricePercent>(card.pricePercent)
+  const reason = localMenuReason(state, defs, card.id, off, percent)
+  const reasonId = `menu-reason-${card.id}`
+  const toggle = (dish: DishId): void => setOff(off.includes(dish) ? off.filter((d) => d !== dish) : [...off, dish])
+  return (
+    <>
+      <fieldset className="dining-tools" disabled={busy || !card.managed}>
+        <legend className="sr-only">Dishes on the local menu</legend>
+        {card.menu.map((item) => (
+          <label key={item.dish} className="dining-tool">
+            <input type="checkbox" checked={!off.includes(item.dish)} onChange={() => toggle(item.dish)} />
+            <span>
+              <span aria-hidden="true">{item.emoji}</span> {item.name} <span className="num muted">{localPriceText(item, percent, defs)}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="dining-tools" disabled={busy || !card.managed}>
+        <legend className="sr-only">Price level</legend>
+        {BRANCH_MENU_PRICE_PERCENTS.map((p) => (
+          <label key={p} className="dining-tool">
+            <input type="radio" name={`price-${card.id}`} checked={percent === p} onChange={() => setPercent(p)} />
+            <span className="num">Prices {p}%</span>
+          </label>
+        ))}
+      </fieldset>
+      <button type="button" className="btn branch-btn" disabled={busy || reason !== null} aria-describedby={reasonId} onClick={() => onApply(off, percent)}>
+        <span className="btn-main">
+          {applying ? (
+            'Running a test day…'
+          ) : (
+            <>
+              Apply · <span className="num">{card.menuFeeText}</span>
+            </>
+          )}
+        </span>
+      </button>
+      <p id={reasonId} className="pal-reason">
+        {reason === null ? '' : `⚠ ${reason}`}
+      </p>
+    </>
+  )
+}
 
 type CardProps = {
   card: BranchCardView
+  state: GameState
+  defs: Defs
   busy: boolean
   pending: Pending
+  onManager: () => void
+  onMenu: (off: DishId[], percent: BranchPricePercent) => void
   onRefit: () => void
   onClose: (button: HTMLButtonElement) => void
 }
 
-function BranchCard({ card, busy, pending, onRefit, onClose }: CardProps) {
+function BranchCard({ card, state, defs, busy, pending, onManager, onMenu, onRefit, onClose }: CardProps) {
+  const doing = pending !== null && pending !== 'open' && pending.id === card.id ? pending.what : null
   const disabled = busy || card.refitReason !== null
   const reasonId = `refit-reason-${card.id}`
   return (
@@ -53,11 +131,45 @@ function BranchCard({ card, busy, pending, onRefit, onClose }: CardProps) {
             {card.demandText} · {card.rentText}
           </dd>
         </div>
+        <div className="kv-row">
+          <dt>Local spending</dt>
+          <dd className="num">{card.budgetText}</dd>
+        </div>
+        <div className="kv-row">
+          <dt>Manager</dt>
+          <dd className="num">
+            {card.managed ? 'Hired' : 'None'} · {card.wageText}
+          </dd>
+        </div>
       </dl>
+      <Tastes tastes={card.tastes} />
       {card.rentHint !== null && <p className="franchise-book rent-hint">{card.rentHint}</p>}
+      <button
+        type="button"
+        className="btn branch-btn"
+        disabled={busy || card.closeReason !== null}
+        aria-describedby={card.closeReason === null ? undefined : reasonId}
+        onClick={onManager}
+      >
+        <span className="btn-main">
+          {doing === 'manager' ? 'Running a test day…' : card.managed ? (card.off.length > 0 || card.pricePercent !== 100 ? 'Dismiss manager · standard menu' : 'Dismiss manager') : 'Hire manager'}
+        </span>
+      </button>
+      <details className="branch-menu">
+        <summary>Local menu{card.managed ? '' : ' (needs a manager)'}</summary>
+        <LocalMenuForm
+          key={`${card.pricePercent}|${card.off.join(',')}|${card.menu.map((m) => m.dish).join(',')}`}
+          card={card}
+          state={state}
+          defs={defs}
+          busy={busy}
+          applying={doing === 'menu'}
+          onApply={onMenu}
+        />
+      </details>
       <button type="button" className="btn branch-btn" disabled={disabled} aria-describedby={reasonId} onClick={onRefit}>
         <span className="btn-main">
-          {pending === card.id ? (
+          {doing === 'refit' ? (
             'Running a test day…'
           ) : (
             <>
@@ -115,10 +227,24 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
   }
   const refit = (card: BranchCardView): void => {
     debugLog('[ui]', 'refit branch', card.id)
-    run(card.id, () => {
+    run({ id: card.id, what: 'refit' }, () => {
       if (report(ctx, store.dispatch({ type: 'refitBranch', id: card.id }))) ctx.ui.showToast(`${card.name} refitted`, 'info')
     })
   }
+
+  /** A command that may rerun the branch's test day: the toast shows the expected net before and after. */
+  const retest = (card: BranchCardView, what: 'manager' | 'menu', cmd: Parameters<typeof store.dispatch>[0], done: string): void => {
+    debugLog('[ui]', what, card.id)
+    run({ id: card.id, what }, () => {
+      if (!report(ctx, store.dispatch(cmd))) return
+      const after = branchCards(store.getState(), store.defs).find((c) => c.id === card.id)?.expectedNet ?? card.expectedNet
+      ctx.ui.showToast(`${card.name} ${done}: ${signedMoney(card.expectedNet)} → ${signedMoney(after)} / night`, 'info')
+    })
+  }
+  const toggleManager = (card: BranchCardView): void =>
+    retest(card, 'manager', { type: 'setManager', id: card.id, hired: !card.managed }, card.managed ? 'manager dismissed' : 'manager hired')
+  const applyMenu = (card: BranchCardView, off: DishId[], pricePercent: BranchPricePercent): void =>
+    retest(card, 'menu', { type: 'setBranchMenu', id: card.id, off, pricePercent }, 'menu applied')
 
   const askClose = (card: BranchCardView, button: HTMLButtonElement): void => {
     closeButtonRef.current = button
@@ -185,6 +311,10 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
                 <dd className="num">{site.rentText}</dd>
               </div>
               <div className="kv-row">
+                <dt>Local spending</dt>
+                <dd className="num">{site.budgetText}</dd>
+              </div>
+              <div className="kv-row">
                 <dt>Kitchen copy</dt>
                 <dd className="num">{site.valueText}</dd>
               </div>
@@ -194,6 +324,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
               </div>
             </dl>
             {site.rentHint !== null && <p className="franchise-book rent-hint">{site.rentHint}</p>}
+            <Tastes tastes={site.tastes} />
             <button
               type="button"
               className="btn-primary goal-btn"
@@ -228,6 +359,10 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
               <BranchCard
                 key={c.id}
                 card={c}
+                state={state}
+                defs={store.defs}
+                onManager={() => toggleManager(c)}
+                onMenu={(off, percent) => applyMenu(c, off, percent)}
                 busy={busy}
                 pending={pending}
                 onRefit={() => refit(c)}

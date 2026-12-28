@@ -78,6 +78,8 @@ const REASON_TEXT: Record<RejectReason, string> = {
   'no such branch': 'No such branch',
   'blueprint unchanged': 'The kitchen is the same as the branch already has',
   'branch would lose money': 'This branch would lose money',
+  'no manager': 'Hire a manager first',
+  'menu unchanged': 'That is the menu the branch already has',
   'keep the door clear': 'Keep the door clear',
 }
 

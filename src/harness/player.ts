@@ -78,12 +78,16 @@
 // (10,0) facing west, belts (9,0) and (8,0) west, side-loading the salad belt (7,0) into the first pass. Ice cream takes the dessert
 // slot of the menu (its own cap of 1). The sundae (a second feed of chopped fruit) is not built: no pass side is free. The pantry
 // runs slowed (DESSERT_INTERVAL) because ice cream melts in 300 ticks. `dessert: false` or absent changes nothing (byte-identical).
+// Managers (2026-12-28, `managers: true`, GAME_DESIGN 8.1): after the chain policy the player hires a manager at each branch without
+// one (cash above the reserve), runs the test day at every local price level on the state as it is and applies the best one when it is
+// not the standard 100% (the $50 fee, reserve kept). No dish is switched off. Absent or false changes nothing.
+//
 // Dining room (2026-12-28, `dining: true`, GAME_DESIGN 6.7): once every restaurant upgrade is bought, the player buys DINING_GROUPS
 // in order whenever the cash reserve is kept: each is 4 tables (with a plant under each table of row 2) and one more waiter. Tables fill
 // rows 2 and 0, plants row 3, row 1 is the aisle. `dining: false` or absent changes nothing (byte-identical).
 // Same seed gives the same run (it only uses applyCommand and runTicks).
 
-import { PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
+import { BRANCH_MENU_FEE, BRANCH_MENU_PRICE_PERCENTS, PANTRY_DEFAULT_INTERVAL, UPGRADE_COST } from '../sim/constants.ts'
 import { applyCommand } from '../sim/commands.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { awayPay } from '../sim/away.ts'
@@ -95,7 +99,7 @@ import { allGoalsDone, upgradeProblem } from '../sim/goals.ts'
 import { blueprintOf, sameBlueprint } from '../sim/blueprint.ts'
 import { cateringOffer } from '../sim/catering.ts'
 import { prestigeOf } from '../sim/prestige.ts'
-import { openBranchCost, openBranchProblem, refitCost, refitProblem } from '../sim/branches.ts'
+import { openBranchCost, openBranchProblem, refitCost, refitProblem, testBranch } from '../sim/branches.ts'
 import { buildingAt, placeCost } from '../sim/grid.ts'
 import { currentSeason } from '../sim/season.ts'
 import { currentTrend } from '../sim/trend.ts'
@@ -163,6 +167,8 @@ export type PlayerOptions = {
   away?: boolean
   /** Furnish the dining room and hire waiters after the restaurant upgrades (GAME_DESIGN 6.7). Default false. */
   dining?: boolean
+  /** Hire a manager at each branch and keep the best local price level (GAME_DESIGN 8.1). Default false. */
+  managers?: boolean
 }
 
 export type DayLog = {
@@ -693,6 +699,32 @@ function branchPolicy(run: Run, bought: string[], reserve: number, branchDay: (n
   }
 }
 
+/** Managers policy (see the header). */
+function managerPolicy(run: Run, bought: string[], reserve: number): void {
+  const { defs } = run
+  for (const { id } of [...(run.state.branches ?? [])]) {
+    const before = run.state.branches?.find((b) => b.id === id)
+    if (before === undefined || before.manager === true || run.state.money < reserve) continue
+    if (!send(run, { type: 'setManager', id, hired: true }, 'manager')) continue
+    bought.push(`manager${id}`)
+    const area = defs.branchAreas?.find((a) => a.id === before.areaId)
+    if (area === undefined || run.state.money - BRANCH_MENU_FEE < reserve) continue
+    let best: { percent: (typeof BRANCH_MENU_PRICE_PERCENTS)[number]; profit: number } = { percent: 100, profit: -Infinity }
+    for (const percent of BRANCH_MENU_PRICE_PERCENTS) {
+      const { profit } = testBranch(run.state, defs, before.blueprint, area, id, { off: [], pricePercent: percent })
+      if (profit > best.profit || (profit === best.profit && percent === 100)) best = { percent, profit }
+    }
+    if (best.percent === 100) continue
+    const out = applyCommand(run.state, defs, { type: 'setBranchMenu', id, off: [], pricePercent: best.percent })
+    if (out.result.ok) {
+      run.state = out.state
+      bought.push(`menu${id}:${best.percent}`)
+    } else if (out.result.reason !== 'branch would lose money') {
+      run.failures.push(`day ${run.state.day}: setBranchMenu ${id} rejected: ${out.result.reason}`)
+    }
+  }
+}
+
 /** `away`: a full absence is collected on every day whose number is a multiple of this. */
 const AWAY_EVERY_DAYS = 5
 
@@ -890,6 +922,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     if (chain && run.state.won === true) {
       const money0 = run.state.money
       branchPolicy(run, bought, reserveNow(), branchDay, useCatering || (opts.fourthBranch === true && (run.state.branches?.length ?? 0) >= 3) ? BRANCH_MIN_EXPECTED : 0)
+      if (opts.managers === true) managerPolicy(run, bought, reserveNow())
       branchSpentToday = money0 - run.state.money
       branchSpent += branchSpentToday
     }

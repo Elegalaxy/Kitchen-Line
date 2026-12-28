@@ -699,3 +699,30 @@ describe('catering order (optional)', () => {
     expectRejected(damaged(withPair, (e) => ((e.state.today as { catering: { second: Record<string, unknown> } }).catering.second.delivered = -2)), 'catering')
   })
 })
+
+describe('branch manager and local menu', () => {
+  function managed(): GameState {
+    let s = chainMust(chainReady(), { type: 'openBranch' })
+    s = chainMust(s, { type: 'setManager', id: s.branches![0].id, hired: true })
+    s = chainMust(s, { type: 'setBranchMenu', id: s.branches![0].id, off: [], pricePercent: 110 })
+    return runTicks(chainMust(s, { type: 'openService' }), CHAIN_DEFS, 2400)
+  }
+
+  it('round-trips with the same hash', () => {
+    const s = managed()
+    expect(s.lastDay?.branches?.[0].wage).toBeGreaterThan(0)
+    const r = loadSave(serializeSave(s, 'x'))
+    expect(r.ok && stateHash(r.state)).toBe(stateHash(s))
+  })
+
+  it('rejects damaged fields', () => {
+    const bad = (f: (b: Record<string, any>) => void): boolean => {
+      const e = JSON.parse(serializeSave(managed(), 'x')) as { state: Record<string, any> }
+      f(e.state.branches[0])
+      return loadSave(JSON.stringify(e)).ok
+    }
+    expect(bad((b) => (b.manager = false))).toBe(false)
+    expect(bad((b) => (b.local.pricePercent = 120))).toBe(false)
+    expect(bad((b) => (b.local.off = [1]))).toBe(false)
+  })
+})

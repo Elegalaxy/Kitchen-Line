@@ -123,8 +123,8 @@ export type DayStats = {
   catering?: { dish: DishId; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: DishId; qty: number; delivered: number } }
   /** The food critic's result today (critic.ts); absent on days without a critic or before the critic is resolved. */
   critic?: { stars: number; served: boolean; dish: DishId | null }
-  /** Each branch's night: `net` is after `rent` (both cents). Absent while there are no branches (GAME_DESIGN 8.1). */
-  branches?: { id: number; net: number; rent: number }[]
+  /** Each branch's night: `net` is after `rent` and the manager's `wage` (all cents). Absent while there are no branches (GAME_DESIGN 8.1). */
+  branches?: { id: number; net: number; rent: number; wage?: number }[]
 }
 
 /** The main reason behind a rating (plan Step 12); picks the review template. */
@@ -169,6 +169,8 @@ export type RejectReason =
   | 'no such branch'
   | 'blueprint unchanged'
   | 'branch would lose money'
+  | 'no manager'
+  | 'menu unchanged'
   | 'keep the door clear'
 
 /**
@@ -207,6 +209,8 @@ export type SimEvent =
   | { type: 'won'; tick: number }
   | { type: 'branchOpened'; tick: number; id: number; areaId: string; cost: number }
   | { type: 'branchRefit'; tick: number; id: number; cost: number }
+  | { type: 'managerSet'; tick: number; id: number; hired: boolean }
+  | { type: 'branchMenuSet'; tick: number; id: number; cost: number }
   | { type: 'branchClosed'; tick: number; id: number; areaId: string; refund: number }
   | { type: 'chainWon'; tick: number }
   | { type: 'commandRejected'; tick: number; command: string; reason: RejectReason }
@@ -342,15 +346,34 @@ export type Branch = {
   id: number
   areaId: string
   openedDay: number
-  /** The flagship `day` the blueprint was taken on (opening or the last refit). */
+  /** The flagship `day` of the last test day (opening, refit, local menu or its removal); the season ratio reads it. */
   blueprintDay: number
   refits: number
   blueprint: Blueprint
   expected: BranchExpected
+  /** A manager runs this branch (GAME_DESIGN 8.1). Absent otherwise. */
+  manager?: true
+  /** The local menu: dishes of the blueprint switched off and the price level. Absent = the standard menu. */
+  local?: BranchLocal
 }
 
-/** One site on offer (content/branchAreas.ts). `demandPercent` scales arrivals, `rent` is charged per night (cents). */
-export type BranchAreaDef = { id: string; name: string; emoji: string; demandPercent: number; rent: number }
+export type BranchPricePercent = 90 | 100 | 110
+export type BranchLocal = { off: DishId[]; pricePercent: BranchPricePercent }
+
+/**
+ * One site on offer (content/branchAreas.ts). `demandPercent` scales arrivals, `rent` is charged per night (cents).
+ * Local tastes (test days only): `tastePercent` scales a dish's popularity, `budgetPercent` the customers' budget
+ * (absent or unlisted = 100).
+ */
+export type BranchAreaDef = {
+  id: string
+  name: string
+  emoji: string
+  demandPercent: number
+  rent: number
+  tastePercent?: Readonly<Record<DishId, number>>
+  budgetPercent?: number
+}
 
 // ---- Content defs handed to the sim -------------------------------------
 
@@ -621,6 +644,10 @@ export type Command =
   | { type: 'refitBranch'; id: number }
   /** Close branch `id` (build phase): part of its kitchen value comes back, the opening fee does not. */
   | { type: 'closeBranch'; id: number }
+  /** Chain stage: hire or dismiss a branch manager (8.1). */
+  | { type: 'setManager'; id: number; hired: boolean }
+  /** Chain stage: the local menu of a managed branch (8.1). */
+  | { type: 'setBranchMenu'; id: number; off: DishId[]; pricePercent: BranchPricePercent }
   /** Buy a dining room piece and put it on a tile (build phase, restaurant tier; GAME_DESIGN 6.7). */
   | { type: 'placeDining'; piece: DiningPiece; x: number; y: number }
   /** Sell the dining piece on a tile for its full price. */
