@@ -287,7 +287,7 @@ describe('pizza project (oven pack)', () => {
     expect(new Set(mine).size).toBe(mine.length)
     const shared: string[] = []
     for (const p of projects) {
-      if (p.id === 'pizza') continue
+      if (p.id === 'pizza' || p.id === 'spaghetti' || p.id === 'macAndCheese') continue // pasta is never built with pizza
       for (const t of tilesOf(p.cmds)) if (mine.includes(t)) shared.push(`${p.id}:${t}`)
     }
     expect(shared).toEqual(['fries2:9,3'])
@@ -320,6 +320,44 @@ describe('pizza project (oven pack)', () => {
     // In autumn the pumpkin soup keeps the 6th slot (when it is built), so pizza is not on the menu then.
     for (const d of r.days) if (d.season === 'autumn' && d.pumpkinServed !== null) expect(d.pizza, `day ${d.day}`).toBeNull()
   }, 60000)
+})
+
+describe('pasta projects (pasta line)', () => {
+  const tilesOf = (cmds: ReturnType<typeof projectList>[number]['cmds']): string[] =>
+    cmds.flatMap((c) => (c.type === 'place' ? footprint(c.kind, c.x, c.y, c.dir).map((t) => `${t.x},${t.y}`) : []))
+
+  it('share only the pass belt (9,3) with the second fryer line (pizza aside) and fit the 14x11 grid', () => {
+    const projects = projectList()
+    const isPasta = (id: string): boolean => id === 'spaghetti' || id === 'macAndCheese'
+    const mine = projects.filter((p) => isPasta(p.id)).flatMap((p) => tilesOf(p.cmds))
+    expect(new Set(mine).size).toBe(mine.length)
+    const shared: string[] = []
+    for (const p of projects) {
+      if (isPasta(p.id) || p.id === 'pizza') continue
+      for (const t of tilesOf(p.cmds)) if (mine.includes(t)) shared.push(`${p.id}:${t}`)
+    }
+    expect(shared).toEqual(['fries2:9,3'])
+    for (const t of mine) {
+      const [x, y] = t.split(',').map(Number)
+      expect(x).toBeLessThan(14)
+      expect(y).toBeLessThan(11)
+    }
+  })
+
+  it('is off unless asked for: the default run never builds a boiler', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 4 })
+    expect(Object.values(r.state.buildings).some((b) => b.kind === 'boiler')).toBe(false)
+    expect(r.days.every((d) => d.pasta === null)).toBe(true)
+  })
+
+  it('builds both lines and sells both dishes', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 40, pasta: true, chain: true, drinks: true })
+    expect(r.failures).toEqual([])
+    expect(r.days.some((d) => d.bought.includes('spaghetti'))).toBe(true)
+    expect(r.days.some((d) => d.bought.includes('macAndCheese'))).toBe(true)
+    expect(r.days.some((d) => (d.pasta?.spaghetti ?? 0) > 0)).toBe(true)
+    expect(r.days.some((d) => (d.pasta?.macAndCheese ?? 0) > 0)).toBe(true)
+  }, 120_000)
 })
 
 describe('dessert project (dessert pack)', () => {

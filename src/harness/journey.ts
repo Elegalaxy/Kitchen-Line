@@ -143,6 +143,22 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
         `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((revenue * 100) / sales).toFixed(1)}%)`,
     )
   }
+  // Pasta (pasta plan): only printed when pasta was on the menu.
+  const pastaDays = allDays.flatMap((d) => (d.pasta === null ? [] : [d.pasta]))
+  if (pastaDays.length > 0) {
+    const seeds = results.filter((r) => r.days.some((d) => d.pasta !== null)).length
+    const restaurant = allDays.filter((d) => d.tier === 'restaurant')
+    const revenue = pastaDays.reduce((sum, p) => sum + p.sales, 0)
+    const sales = restaurant.reduce((sum, d) => sum + d.sales, 0)
+    const sold = (key: 'spaghetti' | 'macAndCheese'): string => {
+      const v = pastaDays.map((p) => p[key]).filter((n) => n > 0)
+      return v.length === 0 ? 'never sold' : `${v.length} days, a day median ${median(v)}, max ${Math.max(...v)}`
+    }
+    lines.push(
+      `pasta on the menu: ${pastaDays.length} days in ${seeds} of ${results.length} seeds; spaghetti ${sold('spaghetti')}; mac and cheese ${sold('macAndCheese')}; ` +
+        `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((revenue * 100) / sales).toFixed(1)}%)`,
+    )
+  }
   // Dessert (dessert plan): only printed when a dessert was on the menu, so runs without it print what they always did.
   const dessertDays = allDays.flatMap((d) => (d.dessert === null ? [] : [d.dessert]))
   if (dessertDays.length > 0) {
