@@ -259,7 +259,7 @@ export const AWAY_SHIFT_HOURS = 2
 /** GAME_DESIGN 4: at most this many shifts are paid for one absence. */
 export const AWAY_SHIFT_CAP = 4
 /** GAME_DESIGN 4: one shift pays this percent of the last finished day's profit (flagship plus open branches). */
-export const AWAY_PERCENT = 20
+export const AWAY_PERCENT = 15
 
 /** Finished days kept for the history chart (GAME_DESIGN section 10, day history). */
 export const HISTORY_DAYS = 30

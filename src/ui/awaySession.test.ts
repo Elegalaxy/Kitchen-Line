@@ -46,11 +46,11 @@ describe('away pay in the session', () => {
     const storage = fakeStorage(restaurant())
     const clock = { t: T0 + 9 * HOUR }
     const first = start(storage, clock)
-    expect(first.session.awayReport).toMatchObject({ shifts: 4, total: 32000, hasBranches: false })
-    expect(first.session.store.getState().money).toBe(restaurant().money + 32000)
+    expect(first.session.awayReport).toMatchObject({ shifts: 4, total: 24000, hasBranches: false })
+    expect(first.session.store.getState().money).toBe(restaurant().money + 24000)
     const second = start(storage, clock)
     expect(second.session.awayReport).toBeNull()
-    expect(second.session.store.getState().money).toBe(restaurant().money + 32000)
+    expect(second.session.store.getState().money).toBe(restaurant().money + 24000)
   })
 
   it('pays nothing at the stall, with a corrupt save or in a dev session', () => {
@@ -71,11 +71,11 @@ describe('away pay in the session', () => {
     page.hide()
     clock.t = T0 + 4 * HOUR
     page.show()
-    expect(session.awayReport).toMatchObject({ shifts: 2, total: 16000 })
+    expect(session.awayReport).toMatchObject({ shifts: 2, total: 12000 })
     session.clearAway()
     page.show()
     expect(session.awayReport).toBeNull()
-    expect(session.store.getState().money).toBe(restaurant().money + 16000)
+    expect(session.store.getState().money).toBe(restaurant().money + 12000)
   })
 
   it('formats the time away', () => {

@@ -33,9 +33,9 @@ describe('awayShifts', () => {
 })
 
 describe('awayPay', () => {
-  it('pays a fifth of the last day per shift', () => {
-    expect(awayPay(restaurant(40000), 4)).toEqual({ shifts: 4, flagship: 32000, branches: 0, total: 32000 })
-    expect(awayPay(restaurant(10001), 1).total).toBe(2000)
+  it('pays AWAY_PERCENT (15) of the last day per shift', () => {
+    expect(awayPay(restaurant(40000), 4)).toEqual({ shifts: 4, flagship: 24000, branches: 0, total: 24000 })
+    expect(awayPay(restaurant(10001), 1).total).toBe(1500)
   })
   it('pays nothing for a losing day, at the stall and before the first day', () => {
     expect(awayPay(restaurant(-500), 4).total).toBe(0)
@@ -44,9 +44,9 @@ describe('awayPay', () => {
   })
   it('counts open branches only, and the two parts sum to the total', () => {
     const s = restaurant(20000, [{ id: 1, net: 8000 }, { id: 2, net: 4000 }], [1])
-    expect(awayPay(s, 1)).toEqual({ shifts: 1, flagship: 4000, branches: 1600, total: 5600 })
+    expect(awayPay(s, 1)).toEqual({ shifts: 1, flagship: 3000, branches: 1200, total: 4200 })
     const negative = restaurant(20000, [{ id: 1, net: -8000 }])
-    expect(awayPay(negative, 1)).toEqual({ shifts: 1, flagship: 2400, branches: 0, total: 2400 })
+    expect(awayPay(negative, 1)).toEqual({ shifts: 1, flagship: 1800, branches: 0, total: 1800 })
   })
 })
 
@@ -55,7 +55,7 @@ describe('collectAway command', () => {
     const s = restaurant(40000)
     const out = applyCommand(s, DEFS, { type: 'collectAway', shifts: 2 })
     expect(out.result.ok).toBe(true)
-    expect(out.state).toEqual({ ...s, money: s.money + 16000, events: [...s.events, { type: 'awayCollected', tick: s.tick, shifts: 2, cents: 16000 }] })
+    expect(out.state).toEqual({ ...s, money: s.money + 12000, events: [...s.events, { type: 'awayCollected', tick: s.tick, shifts: 2, cents: 12000 }] })
   })
   it('is rejected at the stall, for bad shift counts and when there is nothing to pay', () => {
     const reason = (s: GameState, shifts: number): string | null => {

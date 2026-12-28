@@ -47,10 +47,10 @@ Building happens while service is paused or running. **[provisional: building is
 **[provisional]** (2026-12-28, user approved). Restaurant tier only, and only once a day has been finished.
 
 - One away shift is `AWAY_SHIFT_HOURS` = 2 real hours. At most `AWAY_SHIFT_CAP` = 4 shifts (8 hours) are paid for one absence; a part shift pays nothing.
-- One shift pays `round(AWAY_PERCENT x max(0, flagship profit of the last day + that day's nets of the branches still open))` with `AWAY_PERCENT` = 20, so a full absence pays about four fifths of a day's profit.
+- One shift pays `round(AWAY_PERCENT x max(0, flagship profit of the last day + that day's nets of the branches still open))` with `AWAY_PERCENT` = 15, so a full absence pays about three fifths of a day's profit.
 - Money only: no day, tick, random draw, goal, `totals` or `chainProfit` change. Away income does not count toward goals, profit or franchise points.
 - The time away is counted from the last save (on load) or from the moment the tab was hidden (on return). A negative or unreadable difference pays nothing. Changing the device clock can cheat it; accepted, because it is capped. Every save restarts the clock.
-- Measured (2026-12-28, 20 journey seeds, `--away`: a full absence every 5th day): restaurant end screen median 16 (max 17), chain end screen median 24 (max 26) against 27 (max 31) without, no loss days. The chain target of at least 25 was missed by a day, also after lowering the share from 25 to 20.
+- Measured (2026-12-28, 20 journey seeds, a full absence every 5th day): chain end screen median 26 (max 31) with `--away` against 29 (max 31) without; with `--dining` and `--managers` too, 27 (max 30). No loss days (doc/plans/2026-12-28-balance.md).
 
 ## 5. Back of house: the kitchen grid
 
@@ -374,6 +374,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-28: Balance pass (user request, no **[confirmed]** rule): `AWAY_PERCENT` 20 to 15, so every combination of the new systems reaches the chain end screen at a median of day 26 to 29 (plan doc/plans/2026-12-28-balance.md).
 - 2026-12-28: User approved the "systems" plan, Stage C2: section 8.1 gains local tastes (every branch), branch managers and local menus (they leave **[later]**), provisional numbers. Hashes change only once a branch opens. Plan: `doc/plans/2026-12-28-systems.md`.
 
 - 2026-12-28: User approved the "systems" plan, Stage B: new 6.7 "Dining room and waiters" (provisional; waiters and plants leave **[later]**), the upgrade "More tables" is renamed "Waiting bench" (6.4). Runs without a dining room are byte-identical. Plan: `doc/plans/2026-12-28-systems.md`.
