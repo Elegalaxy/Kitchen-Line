@@ -6,7 +6,7 @@
 // checked once more and, if every restaurant goal is done for the first time, the phase is
 // `won` (the end screen) instead of `summary`. Before the stats are archived, everything still
 // held on the line is thrown away (spoil.ts `clearOvernight`, GAME_DESIGN section 4). Branch nights (nights.ts)
-// are booked into the money and today's stats right before the archive. The day is also added to
+// and then the flagship's rent (overhead.ts) are booked into the money and today's stats right before the archive. The day is also added to
 // `history` (the last HISTORY_DAYS days, for the chart).
 
 import { DAY_PHASE_STARTS, DAY_TICKS, HISTORY_DAYS } from './constants.ts'
@@ -15,6 +15,7 @@ import { reputationOf } from './customers.ts'
 import { dropLeftovers, profitOf } from './economy.ts'
 import { checkChainWin, checkWin, updateGoals } from './goals.ts'
 import { runBranchNights } from './nights.ts'
+import { payOverhead } from './overhead.ts'
 import { clearOvernight } from './spoil.ts'
 import type { DayPhase, Defs, GameState } from './types.ts'
 
@@ -33,6 +34,7 @@ export function endDay(state: GameState, defs: Defs): void {
   closeCatering(state) // GAME_DESIGN 6.5: an order still open is missed; the order is archived in today's stats and removed
   clearOvernight(state, defs) // everything still on the line is thrown away and counts as waste of this day
   runBranchNights(state, defs) // GAME_DESIGN 8.1: each branch's night, before the day is archived and the goals read it
+  payOverhead(state, defs) // GAME_DESIGN 6.6: rent, before the day is archived so its profit is net
   state.prevDay = state.lastDay
   state.lastDay = state.today
   state.totals.days += 1

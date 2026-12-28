@@ -84,7 +84,7 @@ export type PrestigeView = {
   costText: string
   /** What the next tier unlocks, one line each ("4th branch (opening fee $2,000)"); empty at the top tier. */
   unlocks: string[]
-  /** "Branch rent +50%" or "–". */
+  /** "Rent +50%" or "–". */
   challengeText: string
   /** "Franchise points +50%" or "–". */
   bonusText: string
@@ -113,7 +113,7 @@ export function prestigeBadge(state: GameState, defs: Defs, reachedTier = 0): { 
   if (tier === undefined) return note === null ? null : { text: 'Tier 0', tooltip: `Played at tier 0 (${reached?.name} reached). Base game: no rent, points or patience change`, note }
   const tooltip = [
     `Prestige ${tier.name} (tier ${tier.tier})`,
-    `Branch rent +${tier.rentPercent - 100}%`,
+    `Rent +${tier.rentPercent - 100}%`,
     `Franchise points +${tier.pointsPercent - 100}%`,
     ...((tier.patienceDelta ?? 0) === 0 ? [] : [`Customer patience ${tier.patienceDelta}%`]),
     `${tier.ruleSlots} house-rule slots`,
@@ -151,7 +151,7 @@ export function prestigeView(meta: MetaState, defs: Defs): PrestigeView {
     nextText: `Tier ${next.tier} · ${next.name}`,
     costText: `${next.cost} points`,
     unlocks,
-    challengeText: `Branch rent +${next.rentPercent - 100}%`,
+    challengeText: `Rent +${next.rentPercent - 100}%`,
     bonusText: `Franchise points +${next.pointsPercent - 100}%`,
     patienceText: patienceText(next.patienceDelta ?? 0),
     nextName: next.name,

@@ -1,7 +1,7 @@
 // Economy (plan Step 11). Money is integer cents. Money only goes up through sales
 // (`recordSale`); it goes down at the pantries (tick.ts) and on building purchases
-// (commands.ts). Profit for goals is sales minus ingredient cost; building and expansion
-// spending is excluded (plan 2.5).
+// (commands.ts) and for the nightly rent (overhead.ts). Profit for goals is sales minus ingredient
+// cost and rent; building and expansion spending is excluded (plan 2.5).
 
 import type { Building, Customer, DayStats, Defs, DishId, GameState, LostReason } from './types.ts'
 
@@ -13,8 +13,9 @@ export function refundOf(defs: Defs, b: Building): number {
   return def.cost
 }
 
-export function profitOf(stats: Pick<DayStats, 'sales' | 'ingredientCost'>): number {
-  return stats.sales - stats.ingredientCost
+/** A day's profit in cents: sales minus ingredient cost, rent and wages (both absent = 0). */
+export function profitOf(stats: Pick<DayStats, 'sales' | 'ingredientCost' | 'rent'> & { wages?: number }): number {
+  return stats.sales - stats.ingredientCost - (stats.rent ?? 0) - (stats.wages ?? 0)
 }
 
 function dishStats(stats: DayStats, dish: DishId): { served: number; lost: number; sales: number } {

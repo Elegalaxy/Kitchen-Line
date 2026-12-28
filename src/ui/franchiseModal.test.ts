@@ -97,7 +97,7 @@ describe('franchise markup', () => {
   })
 
   it('the rank-up confirm lists Gold customer patience as a key-value row', () => {
-    const props = { tierText: 'Tier 3 · Gold', costText: '80 points', unlocks: [], challengeText: 'Branch rent +75%', bonusText: 'Franchise points +75%', onCancel: noop, onConfirm: noop }
+    const props = { tierText: 'Tier 3 · Gold', costText: '80 points', unlocks: [], challengeText: 'Rent +75%', bonusText: 'Franchise points +75%', onCancel: noop, onConfirm: noop }
     const gold = renderToStaticMarkup(createElement(PrestigeConfirm, { ...props, patienceText: '▼ -20%' }))
     expect(gold).toContain('<dt>Customer patience</dt><dd class="num stat-bad">▼ -20%</dd>')
     expect(renderToStaticMarkup(createElement(PrestigeConfirm, { ...props, patienceText: null }))).not.toContain('Customer patience')

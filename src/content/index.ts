@@ -9,6 +9,7 @@ import { GOALS } from './goals.ts'
 import { ITEMS } from './items.ts'
 import { PERKS } from './perks.ts'
 import { PRESTIGE_TIERS } from './prestige.ts'
+import { FLAGSHIP_RENT } from './rent.ts'
 import { REVIEW_TEMPLATES } from './reviewText.ts'
 import { SEASONS } from './seasons.ts'
 import { STATION_RECIPES } from './recipes.ts'
@@ -27,4 +28,5 @@ export const DEFS: Defs = {
   seasons: SEASONS,
   perks: PERKS,
   prestige: PRESTIGE_TIERS,
+  flagshipRent: FLAGSHIP_RENT,
 }

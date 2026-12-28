@@ -102,7 +102,7 @@ Building happens while service is paused or running. **[provisional: building is
 
 ## 6. Front of house: the tycoon half
 
-First-playable scope is menu, prices, customers, and reviews. **[confirmed]** Seating layout, staff, décor, and rent are **[later]**.
+First-playable scope is menu, prices, customers, and reviews. **[confirmed]** Seating layout, staff, and décor are **[later]**. Rent: see 6.6.
 
 ### 6.1 Menu and prices
 
@@ -161,11 +161,21 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - Pair numbers: `CATERING_PAIR_MODULUS` 2, `CATERING_PAIR_QTY_MIN` 4, `CATERING_PAIR_QTY_MAX` 8 (src/sim/constants.ts, comment "GAME_DESIGN 6.5"). Measurement: see the changelog and `doc/plans/2026-12-17-catering-pairs.md`.
 - Measured (20 journey seeds, scripted player that accepts every offer): 75% of accepted orders completed, catering money 3.2% of restaurant sales, no loss days, mean reputation 4.133 against 4.137, the restaurant end screen a day earlier (median day 16, max 17) and the chain end screen the same at the median (28) but one day later at the maximum (32 against 31). Because of that maximum the scripted player accepts catering only with `--catering`. Update 2026-12-07 (smarter scripted player, no rule or number changed): it declines rice bowl and pumpkin soup offers (their lines cannot fill an order: the rice bowl line is stove-bound, 7 of 28 orders done), runs the accepted dish's line at the fastest pantry interval, and with `--catering` also sets the day's boosted pantry intervals after the branch policy and waits a day to open a branch whose test day earns under $250 (a branch copies the pantry intervals and keeps its opening-day test result). Over 20 journey seeds: 91% of accepted orders completed, 2.7% of restaurant sales, no loss days, reputation 4.14, restaurant end screen median 16 (max 17), chain end screen median 28 and max 31 (no catering 28 / 31). Completion is above and the share below the plan's bands, so it stays opt-in.
 
+### 6.6 Flagship rent
+
+**[provisional]** (2026-12-28, user approved). Restaurant tier only.
+
+- The flagship pays rent every night, starting the night of the upgrade: `FLAGSHIP_RENT` base $20 plus $10 per kitchen expansion owned ($30 at 10 x 8, $40 at 12 x 9, $60 at 16 x 12). It is scaled by the prestige rent percent, like branch rent (8.2).
+- Rent (and later wages) never pushes cash below zero: `paid = min(due, max(0, money))`, so the player can always recover. The day records what was paid.
+- Rent counts in the day's profit, and so in goals 6 and 7, chain goal 3 and franchise earnings. Branch test days exclude it.
+- Numbers in `src/content/rent.ts`. Stall runs are unchanged; restaurant runs change on purpose. Old restaurant saves pay from their next day end.
+- Measured (2026-12-28, 20 journey seeds): restaurant end screen median 17 (max 18), chain end screen median 28 (max 30), no loss days, mean rent $37.58 a restaurant day.
+
 ## 7. Economy
 
 - Money comes from dish sales. Costs are ingredients (charged at the pantry), building purchases, and kitchen expansions. **[provisional]**
 - Catering money (6.5, 2026-12-06): each delivered copy pays the dish's reference price and a completed order pays a bonus on top. It is money in (counted in the day's sales and profit and in goal 7) but not a served customer: it does not count in served, per-dish sales or goal 5. **[provisional]**
-- No wages or loans in the first playable. **[later: staff]** Branches pay rent every night (8.1, provisional); the flagship pays no rent. **[later: flagship rent]**
+- No wages or loans in the first playable. **[later: staff]** Branches pay rent every night (8.1) and so does the flagship at the restaurant tier (6.6). **[provisional]**
 - Bankruptcy: if money runs out, pantries stop emitting until there is cash, so the player can always recover by selling buildings. No game-over in the first playable. **[provisional]**
 
 - Seasonal pantry prices (restaurant tier only, 2026-11-24, section 9): the pantry charge for an ingredient is its base cost times the season's percent, rounded to whole cents; the stall always pays base prices. **[provisional]** With the Fixed-price supplier house rule (8.2, 2026-12-01) every ingredient costs `round(base x 90 / 100)` at both tiers and the season percents are ignored.
@@ -240,7 +250,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 - **Rank up.** In the Franchise modal between runs (after a confirm step) the player can buy the next tier with FP. It is refused when the top tier is reached, when the points are short, or when the current tier has no franchised run yet (a chain must be finished at your current tier first; tier 0 counts any franchised run). Tiers include the lower ones' effects. Stored as `MetaState.prestige` (absent = 0); a run copies it into `GameState.prestige` (only above 0).
 - **Play tier** (user decision 2026-12-17, replaces "No step down"; provisional). The tier reached never goes down, but a run can be played at any tier from 0 up to the one reached. The Franchise modal has a radio group "Play next run at" (each option shows its rent, FP bonus, rule slots, branch limit and, at Gold, the patience change; the reached tier is marked "reached"). The choice is stored as the optional `MetaState.playTier` (absent = the tier reached; ranking up clears it) and every effect follows the played tier: `GameState.prestige` is the played tier, so rent, the FP bonus, the house-rule slots, the branch limit and the Gold patience change all use it; rule picks above the played tier's slots are disabled ("3 slots from Bronze"). The top bar badge shows the played tier and, when lower, a muted "(Silver reached)". Anti-farming holds without new rules: the FP bonus uses the played tier; ranking up needs a franchised run at the current (reached) tier or above, so runs below it never qualify; one seed per run number as before.
-- **Challenge.** Branch rent: `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Gold also has impatient regulars (user decision 2026-12-17, provisional):** every regular customer's patience is `PrestigeTierDef.patienceDelta` = -20% (`scalePercent` after the draw, so no random draw is added or moved; it adds to the restaurant upgrade Music, +25% - 20% = +5%). Food critics keep their own patience (`CRITIC_PATIENCE`, Press pass). Measured with the scripted player (2026-12-17, 20 seeds, 3 runs at Gold, plan doc/plans/2026-12-17-gold-challenge.md): the chain end screen median is 30 / 25 / 24 against 31 / 24 / 24 with rent only and every seed finishes with no loss day, so for the scripted player the effect is within noise (-15 is the same). It applies at every tier of the run (stall, restaurant, branch test days) and is shown next to the rent in the Franchise modal, the end screen and the top bar badge tooltip. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
+- **Challenge.** Branch rent and flagship rent (6.6): `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Gold also has impatient regulars (user decision 2026-12-17, provisional):** every regular customer's patience is `PrestigeTierDef.patienceDelta` = -20% (`scalePercent` after the draw, so no random draw is added or moved; it adds to the restaurant upgrade Music, +25% - 20% = +5%). Food critics keep their own patience (`CRITIC_PATIENCE`, Press pass). Measured with the scripted player (2026-12-17, 20 seeds, 3 runs at Gold, plan doc/plans/2026-12-17-gold-challenge.md): the chain end screen median is 30 / 25 / 24 against 31 / 24 / 24 with rent only and every seed finishes with no loss day, so for the scripted player the effect is within noise (-15 is the same). It applies at every tier of the run (stall, restaurant, branch test days) and is shown next to the rent in the Franchise modal, the end screen and the top bar badge tooltip. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
 - A run at tier 0 has no `prestige` field and is exactly the old game (same `stateHash`). Old saves and meta files load; older builds cannot read files with the new fields.
 - Measured with the scripted player (2026-12-16, 20 seeds, 5 runs per seed, plan section Results): a tier 1 run finishes the chain 0 to +1 day later than the same run number without prestige (median 22 to 23, max 26), a tier 2 run +1, no loss days, and a tier run earns 45 to 57 FP against 37. The harness player ranks up first when it can afford it and never saves points for a tier (Bronze after run 2 or 3, Silver after run 4); it opens no 4th branch before the chain end screen (the opt-in `--fourth-branch` plays on after it; measured 2026-12-17, not worth it, plan section "4th branch").
 
@@ -336,6 +346,8 @@ Resolved on 2026-11-19 (confirmed by the user; details in [plans/2026-11-19-firs
 No open questions remain for the first playable.
 
 ## 14. Changelog
+
+- 2026-12-28: User approved the "systems" plan, Stage C1: new 6.6 "Flagship rent" (flagship rent leaves **[later]**), provisional numbers. Restaurant hashes change on purpose. Plan: `doc/plans/2026-12-28-systems.md`.
 
 - 2026-12-28: User approved the "systems" plan (no **[confirmed]** rule changed): section 4 gains "While you are away" (offline progress leaves **[later]**). Away pay is cash only; runs that never collect are byte-identical. Plan: `doc/plans/2026-12-28-systems.md`.
 

@@ -88,6 +88,7 @@ export function branchDayResult(bp: Blueprint, area: BranchAreaDef, ctx: BranchC
   const testDefs: Defs = {
     ...defs,
     goals: [],
+    flagshipRent: undefined, // the branch pays its site's rent, not the flagship's
     upgrades: [
       {
         id: 'area',

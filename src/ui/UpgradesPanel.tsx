@@ -13,6 +13,7 @@ import { expansionView, upgradeView } from './goalsView.ts'
 import { menuView } from './menuView.ts'
 import { SeasonTagView } from './seasonParts.tsx'
 import { itemCost } from '../sim/season.ts'
+import { flagshipRent, rentAt } from '../sim/overhead.ts'
 import { upgradeRows } from './upgradesView.ts'
 import type { UpgradeRow } from './upgradesView.ts'
 import type { MenuRow } from './menuView.ts'
@@ -109,9 +110,17 @@ export default function UpgradesPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot 
       <section className="panel" aria-label="Restaurant upgrade">
         <h2 className="panel-title">Restaurant</h2>
         {isRestaurant ? (
-          <p className="goal-tier">
-            <span aria-hidden="true">✓</span> Restaurant tier
-          </p>
+          <>
+            <p className="goal-tier">
+              <span aria-hidden="true">✓</span> Restaurant tier
+            </p>
+            <dl className="kv">
+              <div className="kv-row">
+                <dt>Rent per night</dt>
+                <dd className="num">{formatMoney(flagshipRent(state, defs))}</dd>
+              </div>
+            </dl>
+          </>
         ) : (
           <div className="goal-action">
             <button
@@ -144,6 +153,12 @@ export default function UpgradesPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot 
                 <dd className="num">×{TIER_ARRIVAL_FACTOR.restaurant}</dd>
               </div>
               <div className="kv-row">
+                <dt>Rent per night</dt>
+                <dd className="num">
+                  {formatMoney(0)} → {formatMoney(rentAt(state, defs, state.expansion))}
+                </dd>
+              </div>
+              <div className="kv-row">
                 <dt>Fast belts, bigger grids</dt>
                 <dd>Unlocked</dd>
               </div>
@@ -170,6 +185,14 @@ export default function UpgradesPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot 
             <dt>Grid</dt>
             <dd className="num">{exp.size}</dd>
           </div>
+          {isRestaurant && exp.next !== null && (
+            <div className="kv-row">
+              <dt>Rent</dt>
+              <dd className="num">
+                {formatMoney(flagshipRent(state, defs))} → {formatMoney(rentAt(state, defs, state.expansion + 1))} / night
+              </dd>
+            </div>
+          )}
         </dl>
         {exp.next === null ? (
           <p className="goal-reason">The kitchen is fully expanded.</p>

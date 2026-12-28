@@ -111,6 +111,7 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
   if (restaurantDays.length > 0) {
     const perDay = (pick: (d: (typeof allDays)[number]) => number): string => (restaurantDays.reduce((sum, d) => sum + pick(d), 0) / restaurantDays.length).toFixed(1)
     lines.push(`customers lost a restaurant day: ${perDay((d) => d.lostPatience)} patience, ${perDay((d) => d.lostNoMatch)} no match, ${perDay((d) => d.lostFull)} queue full (${restaurantDays.length} days)`)
+    lines.push(`rent a restaurant day (mean): ${formatMoney(Math.round(restaurantDays.reduce((sum, d) => sum + d.rent, 0) / restaurantDays.length))}`)
   }
   const pumpkinDays = allDays.flatMap((d) => (d.pumpkinServed === null ? [] : [d.pumpkinServed]))
   if (pumpkinDays.length > 0) {

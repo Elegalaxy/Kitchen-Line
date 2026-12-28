@@ -238,7 +238,7 @@ describe('franchiseView prestige', () => {
       currentText: 'Tier 0',
       nextText: 'Tier 1 · Bronze',
       costText: '40 points',
-      challengeText: 'Branch rent +25%',
+      challengeText: 'Rent +25%',
       bonusText: 'Franchise points +25%',
       patienceText: null,
       canRank: true,
@@ -294,7 +294,7 @@ describe('franchiseView prestige', () => {
     expect(prestigeBadge(won, DEFS)).toBeNull()
     const b = prestigeBadge({ ...won, prestige: 2 }, DEFS)
     expect(b?.text).toBe('★ Silver')
-    expect(b?.tooltip).toContain('Branch rent +50%')
+    expect(b?.tooltip).toContain('Rent +50%')
     expect(b?.tooltip).toContain('Up to 4 branches')
     expect(b?.tooltip).not.toContain('patience')
     expect(prestigeBadge({ ...won, prestige: 3 }, DEFS)?.tooltip).toContain('Customer patience -20%')

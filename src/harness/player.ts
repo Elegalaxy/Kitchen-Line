@@ -213,6 +213,8 @@ export type DayLog = {
   cateringDeclined: boolean
   /** The accepted catering order's result that day, or null. */
   catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: string; qty: number; delivered: number } } | null
+  /** Cents of flagship rent paid that night (0 at the stall). */
+  rent: number
   /** Cents of away pay collected in this build phase (`away: true`). */
   away: number
   /** What the player bought before the day. */
@@ -912,6 +914,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       trendServed: trend === null ? 0 : (d.byDish[trend]?.served ?? 0),
       sales: d.sales,
       ingredientCost: d.ingredientCost,
+      rent: d.rent ?? 0,
       wasteSpoiled: d.wasteSpoiled,
       wasteOvernight: d.wasteOvernight,
       pumpkinPantryOn,

@@ -108,6 +108,8 @@ export type DayStats = {
   overnightByItem: Record<ItemId, number>
   wasteBinned: number
   wasteDestroyed: number
+  /** Flagship rent paid at the end of this day, cents (GAME_DESIGN 6.6). Absent at the stall and on a day not yet ended. */
+  rent?: number
   /** Drinks sold on top of a dish today and the cents they paid (already in `sales`). Absent until the first drink sells. */
   addOnsSold?: number
   addOnRevenue?: number
@@ -430,6 +432,8 @@ export type Defs = {
   perks?: PerkDef[]
   /** Prestige tiers 1..n (content/prestige.ts). Without them every run is tier 0. */
   prestige?: PrestigeTierDef[]
+  /** Flagship rent per night in cents: `base` plus `perExpansion` per expansion owned (content/rent.ts). Without it there is none. */
+  flagshipRent?: { base: number; perExpansion: number }
 }
 
 /**
