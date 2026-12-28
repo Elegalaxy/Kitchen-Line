@@ -95,6 +95,20 @@ describe('manager', () => {
     expect(back.branches![0].local).toBeUndefined()
     expect(back.branches![0].expected).toEqual(s.branches![0].expected)
   })
+  it('tests the branch without a dish that is switched off', () => {
+    const two: Defs = {
+      ...DEFS,
+      dishes: { ...DEFS.dishes, soup: { id: 'soup', name: 'Soup', emoji: '', refPrice: 300, popularity: 3, startsUnlocked: true, unlockCost: 0 } },
+    }
+    const s = hired()
+    s.branches![0].blueprint.menu.push({ dish: 'soup', price: 300 })
+    const next = must(s, setMenu(s, 100, ['soup']), two)
+    const b = next.branches![0]
+    expect(b.local).toEqual({ off: ['soup'], pricePercent: 100 })
+    expect(b.blueprint.menu.map((m) => m.dish)).toContain('soup')
+    expect(localMenu(b.blueprint, b.local, two).menu.map((m) => m.dish)).toEqual(['fries'])
+    expect(b.expected).toEqual(testBranch(s, two, b.blueprint, two.branchAreas!.find((a) => a.id === b.areaId)!, b.id, b.local))
+  })
   it('keeps the local menu through a refit', () => {
     const s = hired()
     let next = must(s, setMenu(s, 90))

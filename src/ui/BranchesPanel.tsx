@@ -236,9 +236,16 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
   const retest = (card: BranchCardView, what: 'manager' | 'menu', cmd: Parameters<typeof store.dispatch>[0], done: string): void => {
     debugLog('[ui]', what, card.id)
     run({ id: card.id, what }, () => {
+      const testedOn = (): number | undefined => store.getState().branches?.find((b) => b.id === card.id)?.blueprintDay
+      const was = testedOn()
       if (!report(ctx, store.dispatch(cmd))) return
       const after = branchCards(store.getState(), store.defs).find((c) => c.id === card.id)?.expectedNet ?? card.expectedNet
-      ctx.ui.showToast(`${card.name} ${done}: ${signedMoney(card.expectedNet)} → ${signedMoney(after)} / night`, 'info')
+      // A retest on a later day has other customers, so the two figures are not a like-for-like comparison.
+      const change =
+        testedOn() === was
+          ? `${signedMoney(card.expectedNet)} → ${signedMoney(after)} / night`
+          : `${signedMoney(after)} / night. Before: ${signedMoney(card.expectedNet)}, tested on day ${was}`
+      ctx.ui.showToast(`${card.name} ${done}: ${change}`, 'info')
     })
   }
   const toggleManager = (card: BranchCardView): void =>
