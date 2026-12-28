@@ -132,6 +132,22 @@ export function seasonForecast(state: SeasonState, defs: Defs): SeasonForecast |
   }
 }
 
+/** The forecast as a short heading and key-value rows, for the day summary. */
+export function forecastRows(f: SeasonForecast): { title: string; rows: { label: string; value: string }[] } {
+  const popular = (word: 'more' | 'less'): string => {
+    const suffix = ` ${word} popular`
+    return f.tasteChanges.filter((t) => t.endsWith(suffix)).map((t) => t.slice(0, -suffix.length)).join(', ')
+  }
+  const rows = [
+    { label: 'Prices', value: f.costChanges.join(', ') },
+    { label: 'More popular', value: popular('more') },
+    { label: 'Less popular', value: popular('less') },
+    { label: 'In season', value: f.dishes.join(', ') },
+  ].filter((r) => r.value !== '')
+  const when = f.daysLeft === 1 ? 'tomorrow' : `in ${f.daysLeft} days`
+  return { title: `Next: ${f.name} ${f.emoji} from day ${f.startDay} (${when})`, rows }
+}
+
 export type SeasonTag = {
   inSeason: boolean
   /** "In season" or "Out of season, from day N". */

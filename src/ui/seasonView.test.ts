@@ -8,7 +8,7 @@ import { createGame } from '../sim/game.ts'
 import { itemCost } from '../sim/season.ts'
 import type { GameState } from '../sim/types.ts'
 import { menuView } from './menuView.ts'
-import { seasonDetails, seasonEffects, seasonForecast, seasonTag, seasonView } from './seasonView.ts'
+import { forecastRows, seasonDetails, seasonEffects, seasonForecast, seasonTag, seasonView } from './seasonView.ts'
 
 function at(day: number, tier: GameState['tier'] = 'restaurant'): GameState {
   const s = createGame(DEFS, 'seasons-ui')
@@ -57,6 +57,15 @@ describe('seasonForecast', () => {
     expect(f.text).toContain('Next: Autumn 🍂 from day 15 (in 3 days): Potato -25%')
     expect(f.text).toContain('Soup more popular')
     expect(f.text).toContain('Pumpkin soup in season')
+  })
+  it('splits the forecast into a heading and rows', () => {
+    const { title, rows } = forecastRows(seasonForecast(at(12), DEFS)!)
+    expect(title).toBe('Next: Autumn 🍂 from day 15 (in 3 days)')
+    const value = (label: string): string => rows.find((r) => r.label === label)?.value ?? ''
+    expect(value('Prices')).toContain('Potato -25%')
+    expect(value('More popular')).toContain('Soup')
+    expect(value('More popular')).not.toContain('popular')
+    expect(value('In season')).toContain('Pumpkin soup')
   })
   it('says tomorrow on the last day of a season and wraps winter to spring', () => {
     expect(seasonForecast(at(14), DEFS)!.text).toContain('(tomorrow)')

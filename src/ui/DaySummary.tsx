@@ -37,7 +37,7 @@ import { handleModalKeys } from './modalKeys.ts'
 import { pantryPauseView } from './pantryPause.ts'
 import { tutorialView } from './tutorial.ts'
 import { criticSummary, writeUpSummary } from './criticView.ts'
-import { seasonForecast } from './seasonView.ts'
+import { forecastRows, seasonForecast } from './seasonView.ts'
 import { trendSummary } from './trendView.ts'
 
 function Delta({ d }: { d: DeltaView | null }) {
@@ -126,6 +126,7 @@ export default function DaySummary({
   const pantries = pantryPauseView(state)
   const trend = trendSummary(state, defs)
   const forecast = seasonForecast(state, defs)
+  const coming = forecast === null ? null : forecastRows(forecast)
   const critic = criticSummary(state)
   const writeUp = writeUpSummary(state, defs)
   const chain = branchSummary(state, defs)
@@ -208,10 +209,18 @@ export default function DaySummary({
           </p>
         )}
 
-        {forecast !== null && (
-          <p className="sum-trend sum-season">
-            {forecast.text}
-          </p>
+        {coming !== null && (
+          <div className="sum-season">
+            <p className="sum-trend num">{coming.title}</p>
+            <dl className="kv">
+              {coming.rows.map((r) => (
+                <div key={r.label} className="kv-row">
+                  <dt>{r.label}</dt>
+                  <dd className="num">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         )}
 
         {critic !== null && (

@@ -1304,8 +1304,9 @@ kbd {
 
 .orders-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 52px);
-  gap: 6px;
+  /* One row: the chips shrink when there are many slots, so the grid keeps its height. */
+  grid-template-columns: repeat(var(--order-cap, 10), minmax(0, 52px));
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1313,7 +1314,7 @@ kbd {
 
 .order-chip {
   box-sizing: border-box;
-  width: 52px;
+  min-width: 0;
   height: 64px;
   display: flex;
   flex-direction: column;
@@ -2471,6 +2472,15 @@ kbd {
   font-size: 0.8rem;
 }
 
+.sum-season {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+}
+
+.sum-season .sum-trend {
+  margin: 0;
+}
+
 .sum-trend {
   margin: 0 0 8px;
   color: var(--text);
@@ -2558,8 +2568,6 @@ kbd {
   }
 
   .order-chip {
-    width: auto;
-    min-width: 0;
     height: 52px;
     padding: 2px 1px;
   }
@@ -3549,6 +3557,19 @@ kbd {
   margin: 0;
   font-size: 0.8125rem;
   color: var(--text-faint);
+}
+
+.branch-menu summary::before,
+.history-more summary::before {
+  content: '▸';
+  content: '▸' / '';
+  margin-right: 8px;
+}
+
+.branch-menu[open] summary::before,
+.history-more[open] summary::before {
+  content: '▾';
+  content: '▾' / '';
 }
 
 .history-more summary {
