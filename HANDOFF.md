@@ -9,6 +9,7 @@
   - Dining room and waiters (`src/sim/dining.ts`, `src/ui/DiningPanel.tsx`): tables, plants, tips.
   - Branch managers, local tastes and menus (`src/sim/branches.ts`, `BranchesPanel.tsx`).
   - Plan and measurements: `doc/plans/2026-12-28-systems.md`. Rules: `doc/GAME_DESIGN.md`.
+  - One-time introduction notes for the restaurant and chain systems (`src/ui/introNotes.ts`, key `kitchen-line.intro.v1`).
 - **Active Decisions / Constraints:**
   - Away income is cash only; rent counts against goal profit; staff are waiters only; every branch has local tastes (user, 2026-12-28).
   - Balance pass 2026-12-28 (`doc/plans/2026-12-28-balance.md`, 20 seeds): restaurant end day 17, chain median 29 with none of away/dining/managers, 26 to 29 with any mix; no loss days.

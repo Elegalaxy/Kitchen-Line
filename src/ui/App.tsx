@@ -18,6 +18,8 @@ import { attachSound } from './sound/controller.ts'
 import OrdersStrip from './OrdersStrip.tsx'
 import SidePanel from './SidePanel.tsx'
 import { getBrowserStorage } from './persistence.ts'
+import IntroNote from './IntroNote.tsx'
+import { introNote, readSeenIntros, writeSeenIntros } from './introNotes.ts'
 import MetaNotice from './MetaNotice.tsx'
 import SaveNotice from './SaveNotice.tsx'
 import ServiceWarning from './ServiceWarning.tsx'
@@ -54,6 +56,7 @@ export default function App() {
   })
   const [franchiseOpen, setFranchiseOpen] = useState(false)
   const [metaNotice, setMetaNotice] = useState(session.metaNotice)
+  const [seenIntros, setSeenIntros] = useState(() => readSeenIntros(getBrowserStorage()))
   const newGame = (): void => {
     session.newGame()
     const rearm = newGameRearmsGuide(session.meta.runsCompleted)
@@ -155,6 +158,13 @@ export default function App() {
   }, [store, uiStore])
 
   const hint = gridHint(store.defs, ui, snap.state)
+  const intro = introNote(snap.state, store.defs, seenIntros)
+  const dismissIntro = (): void => {
+    if (intro === null) return
+    const next = [...seenIntros, intro.id]
+    setSeenIntros(next)
+    writeSeenIntros(getBrowserStorage(), next)
+  }
 
   return (
     <main className="app">
@@ -164,6 +174,16 @@ export default function App() {
         <ServiceWarning issues={serviceWarning} onCancel={cancelServiceWarning} onOpen={openService} />
       )}
       {metaNotice !== null && <MetaNotice reason={metaNotice} onDismiss={() => setMetaNotice(null)} />}
+      {intro !== null && (
+        <IntroNote
+          note={intro}
+          onDismiss={dismissIntro}
+          onOpen={() => {
+            uiStore.set({ tab: intro.tab })
+            dismissIntro()
+          }}
+        />
+      )}
       {awayReport !== null && <WelcomeBack report={awayReport} onDismiss={session.clearAway} />}
       {awayReport === null && snap.state.phase === 'summary' && (
         <DaySummary state={snap.state} defs={store.defs} onDismiss={dismissSummary}
