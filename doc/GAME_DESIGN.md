@@ -378,7 +378,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
-- 2026-12-28: Pasta line (user-approved plan; 5.2, 5.3, 5.4, 6.1; provisional numbers, no **[confirmed]** rule changed). Boiler ($65, restaurant tier), fresh pasta, spaghetti and mac and cheese. Runs that never unlock them are unchanged; no save version bump. Plan: `doc/plans/2026-12-28-pasta.md`.
+- 2026-12-28: Pasta line (user-approved plan; 5.2, 5.3, 5.4, 6.1; provisional numbers, no **[confirmed]** rule changed). Boiler ($65, restaurant tier), fresh pasta, spaghetti and mac and cheese. Runs that never unlock them are unchanged; no save version bump. Measured with the opt-in `--pasta` over 20 seeds at these prices: restaurant end screen median day 17 (as without), chain end screen median day 30 (29 without), no loss days. Plan: `doc/plans/2026-12-28-pasta.md`.
 - 2026-12-28: Balance pass (user request, no **[confirmed]** rule): `AWAY_PERCENT` 20 to 15, so every combination of the new systems reaches the chain end screen at a median of day 26 to 29 (plan doc/plans/2026-12-28-balance.md).
 - 2026-12-28: User approved the "systems" plan, Stage C2: section 8.1 gains local tastes (every branch), branch managers and local menus (they leave **[later]**), provisional numbers. Hashes change only once a branch opens. Plan: `doc/plans/2026-12-28-systems.md`.
 
