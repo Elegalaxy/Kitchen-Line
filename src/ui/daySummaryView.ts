@@ -6,6 +6,7 @@ import { inSeason } from '../sim/season.ts'
 import type { BottleneckHint } from '../sim/summary.ts'
 import type { DayStats, Defs, GameState, Review } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
+import type { StationEntry } from './stationStats.ts'
 import { junctionText, type SpoilJunction } from './sideLoad.ts'
 
 export type DeltaView = { arrow: '▲' | '▼' | '＝'; text: string; tone: 'good' | 'bad' | 'flat' }
@@ -125,6 +126,33 @@ export function dayTakeaway(
     return { kind: 'waste', text: 'Food was left on the line at close. Try pausing pantries before closing.' }
   }
   return { kind: 'none', text: 'Everyone was served with no spoilage. Keep the setup for another service.' }
+}
+
+/** A boiler working at least this share of service is what limits pasta (GAME_DESIGN 5.4). */
+const BOILER_BUSY_PERCENT = 90
+
+/**
+ * The second-boiler hint: the kitchen has one Boiler, it worked almost the whole service, customers
+ * gave up waiting and a boiled-pasta dish lost some of them. Null otherwise, and null when the
+ * service was not watched from its start (the counts are not saved).
+ */
+export function boilerHint(
+  day: DayStats,
+  buildings: GameState['buildings'],
+  defs: Defs,
+  stats: (id: number) => StationEntry | null,
+): string | null {
+  const boilers = Object.values(buildings).filter((b) => b.kind === 'boiler')
+  if (boilers.length !== 1 || day.lostPatience === 0) return null
+  const entry = stats(boilers[0].id)
+  if (entry === null || entry.day !== day.day || entry.from !== 0 || entry.ticks === 0) return null
+  const busy = Math.round((100 * entry.working) / entry.ticks)
+  if (busy < BOILER_BUSY_PERCENT) return null
+  const boiled = new Set(defs.stationRecipes.filter((r) => r.station === 'boiler').map((r) => r.output))
+  const short = Object.entries(day.byDish).some(
+    ([id, row]) => row.lost > 0 && (defs.dishes[id]?.inputs ?? []).some((input) => boiled.has(input)),
+  )
+  return short ? `Your one Boiler was busy ${busy}% of service. A second Boiler would cook more pasta.` : null
 }
 
 /** "★★★☆☆" for 3 stars (clamped to 0 to 5). */

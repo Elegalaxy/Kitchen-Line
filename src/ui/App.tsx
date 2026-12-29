@@ -193,6 +193,7 @@ export default function App() {
       {awayReport === null && snap.state.phase === 'summary' && (
         <DaySummary state={snap.state} defs={store.defs} onDismiss={dismissSummary}
           onTogglePantries={() => togglePantriesAction(ctx)}
+          stationStats={store.stationStats}
         />
       )}
       {awayReport === null && snap.state.phase === 'won' && !franchiseOpen && (

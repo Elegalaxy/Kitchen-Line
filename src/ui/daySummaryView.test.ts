@@ -11,7 +11,7 @@ import { bottleneckHintOf } from '../sim/summary.ts'
 import { runTicks } from '../sim/tick.ts'
 import type { DayStats, Defs, GameState, Review } from '../sim/types.ts'
 import DaySummary from './DaySummary.tsx'
-import { addOnsView, countDelta, dayTakeaway, idleDishesLabel, moneyDelta, pickReviews, secondsDelta, splitDishRows, starsDelta, starsText } from './daySummaryView.ts'
+import { addOnsView, boilerHint, countDelta, dayTakeaway, idleDishesLabel, moneyDelta, pickReviews, secondsDelta, splitDishRows, starsDelta, starsText } from './daySummaryView.ts'
 import { newGameState } from './store.ts'
 
 describe('dish rows', () => {
@@ -135,6 +135,26 @@ describe('DaySummary placement', () => {
     const html = render(state)
     expect(html).toContain('Customers gave up waiting for Fries.')
     expect(html).toContain('Tutorial: Add Salad in the Menu tab')
+  })
+})
+
+describe('boilerHint', () => {
+  const boiler = (id: number) => ({ id, kind: 'boiler' }) as GameState['buildings'][number]
+  const one = { 1: boiler(1) }
+  const day: DayStats = { ...emptyDayStats(3), lostPatience: 4, byDish: { macAndCheese: { served: 10, lost: 4, sales: 0 } } }
+  const stats = (working: number, from = 0) => () => ({ day: 3, from, out: 0, working, blocked: 0, ticks: 100 })
+
+  it('suggests a second boiler when the only one was busy and pasta was lost', () => {
+    expect(boilerHint(day, one, DEFS, stats(95))).toBe('Your one Boiler was busy 95% of service. A second Boiler would cook more pasta.')
+  })
+
+  it('stays quiet with a free boiler, two boilers, no lost pasta or partial counts', () => {
+    expect(boilerHint(day, one, DEFS, stats(89))).toBeNull()
+    expect(boilerHint(day, { 1: boiler(1), 2: boiler(2) }, DEFS, stats(95))).toBeNull()
+    expect(boilerHint({ ...day, byDish: { fries: { served: 1, lost: 4, sales: 0 } } }, one, DEFS, stats(95))).toBeNull()
+    expect(boilerHint({ ...day, lostPatience: 0 }, one, DEFS, stats(95))).toBeNull()
+    expect(boilerHint(day, one, DEFS, stats(95, 500))).toBeNull()
+    expect(boilerHint(day, one, DEFS, () => null)).toBeNull()
   })
 })
 

@@ -427,7 +427,8 @@ describe('architecture boundaries', () => {
     expect(files.length).toBeGreaterThan(0)
     expect(appLayer).toBe('ui')
     expect(violations, violations.join('\n')).toEqual([])
-  })
+    // Reads every source file, so a slow machine can pass the 5 s default.
+  }, 30_000)
 
   it('bans forbidden sim APIs and cross-layer imports', () => {
     const banned = [

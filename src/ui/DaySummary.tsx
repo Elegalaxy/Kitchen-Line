@@ -15,6 +15,7 @@ import { summarizeDay } from '../sim/summary.ts'
 import type { Defs, GameState, Tier } from '../sim/types.ts'
 import {
   addOnsView,
+  boilerHint,
   countDelta,
   dayTakeaway,
   idleDishesLabel,
@@ -28,6 +29,7 @@ import {
   starsText,
 } from './daySummaryView.ts'
 import { findSpoilJunction, junctionText } from './sideLoad.ts'
+import type { StationEntry } from './stationStats.ts'
 import type { DeltaView } from './daySummaryView.ts'
 import Money from './Money.tsx'
 import { branchSummary, signedMoney } from './branchesView.ts'
@@ -79,11 +81,13 @@ export default function DaySummary({
   defs,
   onDismiss,
   onTogglePantries,
+  stationStats = () => null,
 }: {
   state: GameState
   defs: Defs
   onDismiss: () => void
   onTogglePantries: () => void
+  stationStats?: (id: number) => StationEntry | null
 }) {
   const { lastDay: last, menu, tier, unlocked } = state
   const rep = reputationOf(state)
@@ -134,6 +138,7 @@ export default function DaySummary({
   const teachSalad = guide.steps[guide.current]?.id === 'summary' && !menu.some((entry) => entry.dish === 'salad') &&
     !(takeaway.kind === 'menu-gap' && takeaway.dish === 'salad')
   const reviews = pickReviews(last.reviews)
+  const boiler = boilerHint(last, state.buildings, defs, stationStats)
   const d = sum.deltas
   const dishName = (id: string): string => defs.dishes[id]?.name ?? id
   const stats = new Map(sum.dishes.map((r) => [r.dish, r]))
@@ -189,6 +194,11 @@ export default function DaySummary({
         {junction !== null && takeaway.kind !== 'waste' && (
           <p className="sum-trend">
             <span aria-hidden="true">⚠️</span> {junctionText(defs, junction)}
+          </p>
+        )}
+        {boiler !== null && (
+          <p className="sum-trend num">
+            <span aria-hidden="true">🫖</span> {boiler}
           </p>
         )}
         <p className="sum-note num">
