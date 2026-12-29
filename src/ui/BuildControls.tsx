@@ -1,6 +1,8 @@
 // Rotate and Cancel beside the kitchen grid on phones and coarse pointers. They call the
 // same rotateAction / cancelAction as R and Esc. Hidden on a mouse-and-keyboard desktop
-// so the existing shortcuts stay the way to rotate and leave a tool.
+// so the existing shortcuts stay the way to rotate and leave a tool. With no tool active
+// and a building selected, the same slot holds a jump to the Inspector, which sits below
+// the build palette.
 
 import { cancelAction, pasteAt, rotateAction } from './actions.ts'
 import type { Ctx } from './actions.ts'
@@ -17,8 +19,31 @@ function focusGrid(): void {
   }
 }
 
-export default function BuildControls({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
-  if (!showBuildControls(ui.tool)) return null
+function showInspector(ctx: Ctx): void {
+  ctx.ui.set({ tab: 'build' })
+  // The Build tab may only be mounted by this change.
+  requestAnimationFrame(() => {
+    const panel = document.getElementById('inspector')
+    if (panel === null) return
+    panel.focus({ preventScroll: true })
+    panel.scrollIntoView({ block: 'start' })
+    debugLog('[ui]', 'build controls jump to inspector')
+  })
+}
+
+export default function BuildControls({ ctx, ui, selected = null }: { ctx: Ctx; ui: UiState; selected?: string | null }) {
+  if (!showBuildControls(ui.tool)) {
+    if (selected === null) return null
+    return (
+      <div className="build-controls">
+        <button type="button" className="btn build-ctrl" onClick={() => showInspector(ctx)}>
+          <span>
+            {selected} details <span aria-hidden="true">↓</span>
+          </span>
+        </button>
+      </div>
+    )
+  }
   const placement = isPlacementTool(ui.tool)
   return (
     <div className="build-controls" role="toolbar" aria-label="Build controls">

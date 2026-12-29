@@ -202,7 +202,7 @@ export default function Inspector({
   const recipes = Object.values(defs.dishes).filter((d) => d.inputs !== undefined && snap.state.unlocked.includes(d.id))
   const sellBlocked = removeBlocked(snap.state, b)
   return (
-    <section className="panel" aria-label="Inspector">
+    <section className="panel" aria-label="Inspector" id="inspector" tabIndex={-1}>
       <h2 className="panel-title">Inspector</h2>
       <dl className="kv">
         <Row k="Building">

@@ -87,6 +87,16 @@ describe('build controls', () => {
     expect(renderToStaticMarkup(createElement(BuildControls, { ctx, ui: ctx.ui.get() }))).toBe('')
   })
 
+  it('offers a jump to the selected building only while no tool is active', () => {
+    const ctx = make()
+    const idle = renderToStaticMarkup(createElement(BuildControls, { ctx, ui: ctx.ui.get(), selected: 'Fryer' }))
+    expect(idle).toContain('Fryer details')
+
+    ctx.ui.set({ tool: 'remove' })
+    const sell = renderToStaticMarkup(createElement(BuildControls, { ctx, ui: ctx.ui.get(), selected: 'Fryer' }))
+    expect(sell).not.toContain('details')
+  })
+
   it('Rotate updates facing, a free tile uses it, a tutorial tile keeps the ghost facing, Cancel clears the tool', () => {
     const ctx = make()
     selectTool(ctx, 'belt')

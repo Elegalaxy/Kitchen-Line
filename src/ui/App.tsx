@@ -36,6 +36,8 @@ import WelcomeBack from './WelcomeBack.tsx'
 import { formatMoney } from './format.ts'
 import type { KitChoices } from './franchiseView.ts'
 import { createUiStore, useUi } from './uiState.ts'
+import { isPro } from '../sim/stations.ts'
+import { variantName } from './palette.ts'
 
 function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
@@ -78,6 +80,9 @@ export default function App() {
   }
   const snap = useSnapshot(store)
   const ui = useUi(uiStore)
+  const picked = ui.selectedId === null ? undefined : snap.state.buildings[ui.selectedId]
+  const selectedName =
+    picked === undefined ? null : isPro(picked) ? variantName(store.defs, picked.kind) : store.defs.buildings[picked.kind].name
   const ctx: Ctx = { store, ui: uiStore }
   const awayReport = useSyncExternalStore(session.onAway, () => session.awayReport)
   // A tab that comes back with another dialog open gets a toast instead of a second dialog.
@@ -217,7 +222,7 @@ export default function App() {
             <div className="play-main">
               <GridCanvas store={store} ui={uiStore} />
               <div className="build-controls-slot">
-                <BuildControls ctx={ctx} ui={ui} />
+                <BuildControls ctx={ctx} ui={ui} selected={selectedName} />
               </div>
               <TileInfo state={snap.state} defs={store.defs} ui={ui} />
               <p className="hint">
