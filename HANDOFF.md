@@ -15,4 +15,4 @@
   - With `--pasta`: chain median 30 (29 without); one boiler slightly limits mac and cheese and catering (pasta plan, 2026-12-29); unchanged, players can build two.
   - Perf and long tests can fail when this PC is slow; run them alone. Do not pipe test output through `grep` in a chain that pushes: it hides failures.
   - Work in a worktree; commit and push each finished piece.
-- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is a new idea from the user. To check: the scripted player's kitchen has a belt junction with no merger (9, 3) where fries spoil, which may skew harness numbers.
+- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is a new idea from the user.
