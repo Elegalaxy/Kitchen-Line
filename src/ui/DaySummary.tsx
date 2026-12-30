@@ -29,6 +29,8 @@ import {
   starsText,
 } from './daySummaryView.ts'
 import { findSpoilJunction, junctionText } from './sideLoad.ts'
+import { readBoilerEntry, writeBoilerEntry } from './boilerMemory.ts'
+import { getBrowserStorage } from './persistence.ts'
 import type { StationEntry } from './stationStats.ts'
 import type { DeltaView } from './daySummaryView.ts'
 import Money from './Money.tsx'
@@ -125,6 +127,13 @@ export default function DaySummary({
     })
   }, [last, menu, takeaway])
 
+  // The boiler's counts are not saved with the game, so keep them for a reload of this screen.
+  const boilerId = Object.values(state.buildings).find((b) => b.kind === 'boiler')?.id
+  const live = boilerId === undefined ? null : stationStats(boilerId)
+  useEffect(() => {
+    if (boilerId !== undefined && live !== null) writeBoilerEntry(getBrowserStorage(), { seed: state.seed, tick: state.tick, id: boilerId }, live)
+  })
+
   if (last === null || sum === null || takeaway === null) return null
 
   const pantries = pantryPauseView(state)
@@ -138,7 +147,7 @@ export default function DaySummary({
   const teachSalad = guide.steps[guide.current]?.id === 'summary' && !menu.some((entry) => entry.dish === 'salad') &&
     !(takeaway.kind === 'menu-gap' && takeaway.dish === 'salad')
   const reviews = pickReviews(last.reviews)
-  const boiler = boilerHint(last, state.buildings, defs, stationStats)
+  const boiler = boilerHint(last, state.buildings, defs, (id) => stationStats(id) ?? readBoilerEntry(getBrowserStorage(), { seed: state.seed, tick: state.tick, id }))
   const d = sum.deltas
   const dishName = (id: string): string => defs.dishes[id]?.name ?? id
   const stats = new Map(sum.dishes.map((r) => [r.dish, r]))
