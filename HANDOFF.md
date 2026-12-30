@@ -1,21 +1,18 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, pasta line complete, 2026-12-28)
-- **Current Goal:** The pasta line is built and pushed. Nothing is in progress and no decision is waiting.
+- **Last Updated By:** Claude (UI polish and boiler hint, 2026-12-30)
+- **Current Goal:** Nothing is in progress and no decision is waiting.
 - **Recent Changes & Files Touched:**
-  - Pasta line: Boiler, fresh pasta, spaghetti, mac and cheese; opt-in `--pasta` (`doc/plans/2026-12-28-pasta.md`).
-  - Tools: copy/paste (C/V), Inspector throughput, 30-day profit chart (`doc/plans/2026-12-28-tools.md`).
-  - Offline progress (`src/sim/away.ts`): 15% of last day profit per 2 h away, max 8 h.
-  - Flagship rent (`src/sim/overhead.ts`, `src/content/rent.ts`): $20 + $10 per expansion a night.
-  - Dining room and waiters (`src/sim/dining.ts`, `src/ui/DiningPanel.tsx`): tables, plants, tips.
-  - Branch managers, local tastes and menus (`src/sim/branches.ts`, `BranchesPanel.tsx`).
-  - Plan and measurements: `doc/plans/2026-12-28-systems.md`. Rules: `doc/GAME_DESIGN.md`.
-  - One-time introduction notes for the restaurant and chain systems (`src/ui/introNotes.ts`, key `kitchen-line.intro.v1`).
+  - Day summary suggests a second boiler when the only one was 90%+ busy and pasta was lost (`boilerHint` in `src/ui/daySummaryView.ts`). Not shown after a reload: station counts are not saved.
+  - Phone and touch: "<building> details" button under the grid jumps to the Inspector (`src/ui/BuildControls.tsx`).
+  - Compact Menu tab: details and recipe open from the dish name (`src/ui/MenuPanel.tsx`, `styles.css`).
+  - UI check of all tabs and dialogs at phone and desktop widths; layer-rules test timeout now 30 s.
+  - Earlier: pasta line, tools, offline progress, rent, dining, branch managers (`doc/plans/2026-12-28-*.md`; rules in `doc/GAME_DESIGN.md`).
 - **Active Decisions / Constraints:**
   - Away income is cash only; rent counts against goal profit; staff are waiters only; every branch has local tastes (user, 2026-12-28).
   - Balance pass 2026-12-28 (`doc/plans/2026-12-28-balance.md`, 20 seeds): restaurant end day 17, chain median 29 with none of away/dining/managers, 26 to 29 with any mix; no loss days.
   - Catering pairs, desserts, dining, managers and pasta stay opt-in for the scripted player.
   - With `--pasta`: chain median 30 (29 without); one boiler slightly limits mac and cheese and catering (pasta plan, 2026-12-29); unchanged, players can build two.
-  - Perf tests can fail under load; run them alone.
+  - Perf and long tests can fail when this PC is slow; run them alone. Do not pipe test output through `grep` in a chain that pushes: it hides failures.
   - Work in a worktree; commit and push each finished piece.
-- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is a new idea from the user.
+- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is a new idea from the user. To check: the scripted player's kitchen has a belt junction with no merger (9, 3) where fries spoil, which may skew harness numbers.
