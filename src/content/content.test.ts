@@ -77,7 +77,7 @@ describe('content', () => {
       if (!['fryer', 'stove', 'oven', 'assembler'].includes(b.kind)) expect(b.pro, `${b.kind} has no pro`).toBeUndefined()
     }
     expect(Object.values(DEFS.dishes).filter((d) => d.startsUnlocked).map((d) => d.id)).toEqual(['fries', 'salad'])
-    expect(Object.keys(DEFS.dishes)).toHaveLength(20)
+    expect(Object.keys(DEFS.dishes)).toHaveLength(22)
   })
 
   it('the sim places and refunds with the real defs', () => {
@@ -303,6 +303,36 @@ describe('pasta line', () => {
     expect(placed.result.ok).toBe(true)
     const kit = blueprintOf(placed.state, DEFS)
     expect(starterKitProblem(DEFS, kit, { width: kit.width, height: kit.height })).toBe('not a stall building')
+  })
+})
+
+describe('sushi line', () => {
+  it('cucumber is fresh produce; sliced cucumber and sliced fish spoil like other sliced produce', () => {
+    expect(DEFS.items.cucumber).toMatchObject({ kind: 'raw', cost: 40, spoilTicks: 600 })
+    for (const id of ['slicedCucumber', 'slicedFish']) expect(DEFS.items[id], id).toMatchObject({ kind: 'processed', spoilTicks: 600 })
+  })
+
+  it('the chopper slices cucumber and fish; fish still fries', () => {
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'chopper', input: 'cucumber', output: 'slicedCucumber', ticks: 20 })
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'chopper', input: 'fish', output: 'slicedFish', ticks: 20 })
+    expect(DEFS.stationRecipes).toContainEqual({ station: 'fryer', input: 'fish', output: 'friedFish', ticks: 60 })
+  })
+
+  it('fish sushi and cucumber roll are normal restaurant dishes with no season that go off in 300 ticks', () => {
+    expect(DEFS.dishes.fishSushi).toMatchObject({ refPrice: 1200, popularity: 2, unlockCost: 15000, inputs: ['cookedRice', 'slicedFish'] })
+    expect(DEFS.dishes.cucumberRoll).toMatchObject({ refPrice: 650, popularity: 2, unlockCost: 10000, inputs: ['cookedRice', 'slicedCucumber'] })
+    for (const id of ['fishSushi', 'cucumberRoll']) {
+      const d = DEFS.dishes[id]
+      expect(d.requiresTier, id).toBe('restaurant')
+      expect(d.startsUnlocked, id).toBe(false)
+      expect(d.addOn, id).toBeUndefined()
+      expect(d.season, id).toBeUndefined()
+      expect(isSpoiled(DEFS, { id: 1, type: id, bornTick: 0 }, 299), id).toBe(false)
+      expect(isSpoiled(DEFS, { id: 1, type: id, bornTick: 0 }, 300), id).toBe(true)
+      for (const season of DEFS.seasons ?? []) expect(season.tastePercent[id]).toBeUndefined()
+    }
+    expect(ingredientCostOf('fishSushi')).toBe(180)
+    expect(ingredientCostOf('cucumberRoll')).toBe(70)
   })
 })
 

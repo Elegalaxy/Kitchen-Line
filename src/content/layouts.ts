@@ -273,6 +273,20 @@ export const LAYOUTS: Record<string, Command[]> = {
     recipe('spaghetti'),
     ...exit,
   ],
+  // sushiLine: rice -> stove (cooked rice) -> anchor back; fish -> chopper (slices it) -> second tile back (fish sushi).
+  sushiLine: [
+    first('rice'),
+    at('belt', 1, 2),
+    at('stove', 2, 2),
+    at('belt', 3, 2),
+    pantry(0, 3, 'fish'),
+    at('chopper', 1, 3),
+    at('belt', 2, 3),
+    at('belt', 3, 3),
+    at('assembler', 4, 2),
+    recipe('fishSushi'),
+    ...exit,
+  ],
   // garlicBreadLine: dough -> belt -> oven -> belts -> pass (the oven alone makes the side); fries come down from row y = 0.
   garlicBreadLine: [
     first('dough'),
@@ -310,6 +324,7 @@ export const LAYOUT_SETUP: Record<string, LayoutSetup> = {
   lemonadeLine: { menu: ['fries', 'lemonade'], unlock: ['lemonade'], money: 30000, tier: 'restaurant' },
   pizzaLine: { menu: ['pizza'], unlock: ['pizza'], money: 40000, tier: 'restaurant' },
   pastaLine: { menu: ['spaghetti'], unlock: ['spaghetti'], money: 40000, tier: 'restaurant' },
+  sushiLine: { menu: ['fishSushi'], unlock: ['fishSushi'], money: 40000, tier: 'restaurant' },
   garlicBreadLine: { menu: ['fries', 'garlicBread'], unlock: ['garlicBread'], money: 40000, tier: 'restaurant' },
   dessertLine: { menu: ['fries', 'iceCream'], unlock: ['iceCream'], money: 40000, tier: 'restaurant' },
   fishAndChipsLemonadeLine: {

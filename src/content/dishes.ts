@@ -226,6 +226,30 @@ const list: DishDef[] = [
     inputs: ['pasta', 'cheese'],
     requiresTier: 'restaurant',
   },
+  // Sushi line (GAME_DESIGN 5.4, 6.1): restaurant tier normal dishes on cooked rice. No season. They go off fast (items.ts).
+  // Ingredient cost: fish sushi 180 (rice 30 + fish 150), cucumber roll 70 (rice 30 + cucumber 40).
+  {
+    id: 'fishSushi',
+    name: 'Fish sushi',
+    emoji: '🍣',
+    refPrice: 1200,
+    popularity: 2,
+    startsUnlocked: false,
+    unlockCost: 15000,
+    inputs: ['cookedRice', 'slicedFish'],
+    requiresTier: 'restaurant',
+  },
+  {
+    id: 'cucumberRoll',
+    name: 'Cucumber roll',
+    emoji: '🍙',
+    refPrice: 650,
+    popularity: 2,
+    startsUnlocked: false,
+    unlockCost: 10000,
+    inputs: ['cookedRice', 'slicedCucumber'],
+    requiresTier: 'restaurant',
+  },
 ]
 
 export const DISHES: Record<string, DishDef> = Object.fromEntries(list.map((d) => [d.id, d]))

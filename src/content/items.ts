@@ -12,6 +12,8 @@ const DISH_SPOIL_TICKS = 600
 // Dessert pack (GAME_DESIGN 5.2), provisional: desserts melt in half a dish's shelf life (and under the 450-tick pass drop),
 // so the line has to run close to demand.
 const MELT_SPOIL_TICKS = 300
+// Sushi line (GAME_DESIGN 5.2), provisional: sushi goes off in half a dish's shelf life, so make only what you can sell.
+const SUSHI_SPOIL_TICKS = 300
 
 const list: ItemDef[] = [
   { id: 'potato', name: 'Potato', emoji: '🥔', kind: 'raw', cost: 30 },
@@ -33,6 +35,8 @@ const list: ItemDef[] = [
   { id: 'dough', name: 'Dough', emoji: '🫓', kind: 'raw', cost: 30 },
   // Dessert pack (GAME_DESIGN 5.2): milk is fresh and spoils like produce.
   { id: 'milk', name: 'Milk', emoji: '🥛', kind: 'raw', cost: 40, spoilTicks: FRESH_SPOIL_TICKS },
+  // Sushi line (GAME_DESIGN 5.2): cucumber is fresh and spoils like produce.
+  { id: 'cucumber', name: 'Cucumber', emoji: '🥒', kind: 'raw', cost: 40, spoilTicks: FRESH_SPOIL_TICKS },
 
   { id: 'potatoStrips', name: 'Potato strips', emoji: '🥔', kind: 'processed' },
   {
@@ -56,6 +60,8 @@ const list: ItemDef[] = [
   { id: 'rolledDough', name: 'Rolled dough', emoji: '🫓', kind: 'processed' },
   { id: 'crust', name: 'Crust', emoji: '🥧', kind: 'processed' },
   { id: 'pasta', name: 'Fresh pasta', emoji: '🍜', kind: 'processed' },
+  { id: 'slicedCucumber', name: 'Sliced cucumber', emoji: '🥒', kind: 'processed', spoilTicks: FRESH_SPOIL_TICKS },
+  { id: 'slicedFish', name: 'Sliced fish', emoji: '🐟', kind: 'processed', spoilTicks: FRESH_SPOIL_TICKS },
 
   { id: 'fries', name: 'Fries', emoji: '🍟', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
   { id: 'salad', name: 'Salad', emoji: '🥗', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
@@ -82,6 +88,9 @@ const list: ItemDef[] = [
   // Pasta line (GAME_DESIGN 5.4).
   { id: 'spaghetti', name: 'Spaghetti', emoji: '🍝', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
   { id: 'macAndCheese', name: 'Mac and cheese', emoji: '🫕', kind: 'dish', spoilTicks: DISH_SPOIL_TICKS },
+  // Sushi line (GAME_DESIGN 5.4).
+  { id: 'fishSushi', name: 'Fish sushi', emoji: '🍣', kind: 'dish', spoilTicks: SUSHI_SPOIL_TICKS },
+  { id: 'cucumberRoll', name: 'Cucumber roll', emoji: '🍙', kind: 'dish', spoilTicks: SUSHI_SPOIL_TICKS },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]))

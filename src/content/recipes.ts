@@ -42,4 +42,7 @@ export const STATION_RECIPES: StationRecipe[] = [
   { station: 'freezer', input: 'milk', output: 'iceCream', ticks: FREEZE_TICKS },
   // Pasta line (GAME_DESIGN 5.4): rolled dough boils into fresh pasta; spaghetti and mac and cheese are assembler dishes.
   { station: 'boiler', input: 'rolledDough', output: 'pasta', ticks: BOIL_TICKS },
+  // Sushi line (GAME_DESIGN 5.4): the chopper slices cucumber and fish (fish still fries too); fish sushi and cucumber roll are assembler dishes.
+  { station: 'chopper', input: 'cucumber', output: 'slicedCucumber', ticks: CHOP_TICKS },
+  { station: 'chopper', input: 'fish', output: 'slicedFish', ticks: CHOP_TICKS },
 ]
