@@ -1,8 +1,9 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (boiler hint and waste warnings, 2026-12-30)
-- **Current Goal:** Nothing is in progress and no decision is waiting.
+- **Last Updated By:** Claude (implementer, sushi line complete, 2026-12-31)
+- **Current Goal:** The sushi line is built and pushed. Nothing is in progress and no decision is waiting.
 - **Recent Changes & Files Touched:**
+  - Sushi line: fish sushi, cucumber roll (300-tick shelf life), no new building; opt-in `--sushi` (`doc/plans/2026-12-31-sushi.md`).
   - Day summary suggests a second boiler when the only one was 90%+ busy and pasta was lost; the counts are kept in the browser for a reload (`src/ui/boilerMemory.ts`).
   - Dishes that spoil on the pass are recorded in `DayStats.shelfByItem`: the merger warning ignores them and the summary says more was made than sold.
   - Phone and touch: "<building> details" button under the grid jumps to the Inspector (`src/ui/BuildControls.tsx`).
@@ -12,8 +13,9 @@
 - **Active Decisions / Constraints:**
   - Away income is cash only; rent counts against goal profit; staff are waiters only; every branch has local tastes (user, 2026-12-28).
   - Balance pass 2026-12-28 (`doc/plans/2026-12-28-balance.md`, 20 seeds): restaurant end day 17, chain median 29 with none of away/dining/managers, 26 to 29 with any mix; no loss days.
-  - Catering pairs, desserts, dining, managers and pasta stay opt-in for the scripted player.
+  - Catering pairs, desserts, dining, managers, pasta and sushi stay opt-in for the scripted player.
+  - With `--sushi`: chain median 31 (29 without), 20.2% of restaurant sales, 4.8 sushi spoiled a day; scripted only, not with `--pasta`/`--pizza`.
   - With `--pasta`: chain median 30 (29 without); one boiler slightly limits mac and cheese and catering (pasta plan, 2026-12-29); unchanged, players can build two.
   - Perf and long tests can fail when this PC is slow; run them alone. Do not pipe test output through `grep` in a chain that pushes: it hides failures.
   - Work in a worktree; commit and push each finished piece.
-- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is new content (another food line or restaurant system): it needs the user's direction, then a plan.
+- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only); clicking through the sushi Menu/Inspector in a browser. Next work is a new idea from the user.
