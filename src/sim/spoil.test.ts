@@ -91,6 +91,7 @@ describe('spoilage', () => {
     expect(buildingItems(after.buildings[belt.id]).length).toBe(0)
     expect(after.today.wasteSpoiled).toBe(1)
     expect(after.today.spoiledByItem).toEqual({ slicedTomato: 1 })
+    expect(after.today.shelfByItem).toBeUndefined()
     // (a customer may also arrive and leave in this tick, so only the spoiled events are compared)
     expect(after.events.filter((e) => e.type === 'spoiled')).toEqual([{ type: 'spoiled', tick: 600, x: 3, y: 4, item: 'slicedTomato' }])
     // The event lives only in the tick it happened; the count stays 1.
@@ -205,5 +206,7 @@ describe('spoilage', () => {
     // Two batches equal one batch.
     expect(stateHash(runTicks(runTicks(s, DEFS, 320), DEFS, 330))).toBe(stateHash(a))
     expect(a.today.wasteSpoiled).toBe(2)
+    // Only the dish on the pass counts as shelf waste.
+    expect(a.today.shelfByItem).toEqual({ fries: 1 })
   })
 })

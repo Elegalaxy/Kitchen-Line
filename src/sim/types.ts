@@ -107,6 +107,8 @@ export type DayStats = {
   wasteOvernight: number
   /** Part of `spoiledByItem`: the same overnight items per type. */
   overnightByItem: Record<ItemId, number>
+  /** Part of `spoiledByItem`: dishes that spoiled or were dropped on a pass shelf. Absent until the first one. */
+  shelfByItem?: Record<ItemId, number>
   wasteBinned: number
   wasteDestroyed: number
   /** Flagship rent paid at the end of this day, cents (GAME_DESIGN 6.6). Absent at the stall and on a day not yet ended. */

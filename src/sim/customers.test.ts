@@ -415,6 +415,7 @@ describe('the pass and sales', () => {
     tryInsert(s, DEFS, pass(s), item(5, 'fries'), 3)
     expect(s.today.wasteSpoiled).toBe(1)
     expect(s.today.spoiledByItem['fries']).toBe(1)
+    expect(s.today.shelfByItem).toEqual({ fries: 1 })
     expect(s.events.filter((e) => e.type === 'spoiled')).toHaveLength(1)
     // A salad onto a shelf with room throws nothing away.
     tryInsert(s, DEFS, pass(s), item(6, 'salad'), 3)

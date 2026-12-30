@@ -177,6 +177,12 @@ function dayStats(v: unknown, path: string): void {
   for (const [id, n] of Object.entries(obj(o.overnightByItem, `${path}.overnightByItem`))) {
     int(n, `${path}.overnightByItem.${id}`)
   }
+  // Only present once a dish has spoiled on a pass shelf.
+  if (o.shelfByItem !== undefined) {
+    for (const [id, n] of Object.entries(obj(o.shelfByItem, `${path}.shelfByItem`))) {
+      int(n, `${path}.shelfByItem.${id}`)
+    }
+  }
   // Only present on restaurant days since the flagship pays rent (GAME_DESIGN 6.6).
   if (o.rent !== undefined) int(o.rent, `${path}.rent`)
   // Only present on days with waiters / with a tip (GAME_DESIGN 6.7).

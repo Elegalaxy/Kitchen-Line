@@ -13,7 +13,7 @@
 // pass shelves through the cleanup (the kept dishes keep `bornTick`; `tick` only advances during service).
 
 import { ruleEffects, spoilLife } from './rules.ts'
-import type { Building, Defs, GameState, Item } from './types.ts'
+import type { Building, DayStats, Defs, GameState, Item } from './types.ts'
 
 /** Every item a building holds, in a fixed order. */
 export function buildingItems(b: Building): Item[] {
@@ -103,6 +103,12 @@ function removeSpoiled(b: Building, defs: Defs, tick: number, spoilPercent: numb
   return gone
 }
 
+/** Note that a dish went off on a pass shelf (made faster than it sold), not on the way there. Mutates `day`. */
+export function countShelfSpoil(day: DayStats, type: string): void {
+  const shelf = (day.shelfByItem ??= {})
+  shelf[type] = (shelf[type] ?? 0) + 1
+}
+
 /** Remove all spoiled items from the state. Mutates `state`. */
 export function stepSpoilage(state: GameState, defs: Defs): void {
   const { spoilPercent } = ruleEffects(state, defs)
@@ -112,6 +118,7 @@ export function stepSpoilage(state: GameState, defs: Defs): void {
     for (const item of removeSpoiled(b, defs, state.tick, spoilPercent)) {
       state.today.wasteSpoiled += 1
       state.today.spoiledByItem[item.type] = (state.today.spoiledByItem[item.type] ?? 0) + 1
+      if (b.kind === 'pass') countShelfSpoil(state.today, item.type)
       state.events.push({ type: 'spoiled', tick: state.tick, x: b.x, y: b.y, item: item.type })
     }
   }

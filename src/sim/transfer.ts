@@ -30,6 +30,7 @@ import { buildingAt, neighbor } from './grid.ts'
 import { acceptRouting } from './logistics.ts'
 import { ASSEMBLER_INPUT_CAP, PASS_SHELF_CAP, STATION_INPUT_CAP } from './constants.ts'
 import { passDropAge } from './rules.ts'
+import { countShelfSpoil } from './spoil.ts'
 import type { Building, Defs, Dir, GameState, Item, ItemId, StationRecipe } from './types.ts'
 
 export function opposite(dir: Dir): Dir {
@@ -93,6 +94,7 @@ export function tryInsert(state: GameState, defs: Defs, building: Building, item
           building.shelf.splice(building.shelf.indexOf(oldest), 1)
           state.today.wasteSpoiled += 1
           state.today.spoiledByItem[oldest.type] = (state.today.spoiledByItem[oldest.type] ?? 0) + 1
+          countShelfSpoil(state.today, oldest.type)
           state.events.push({ type: 'spoiled', tick: state.tick, x: building.x, y: building.y, item: oldest.type })
         }
       }

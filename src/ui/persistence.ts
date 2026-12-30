@@ -94,6 +94,7 @@ export function checkAgainstDefs(state: GameState, defs: Defs): string | null {
     if (stats === null) continue
     for (const id of Object.keys(stats.byDish)) checks.push(dish(id, 'day stats'))
     for (const id of Object.keys(stats.spoiledByItem)) checks.push(itemId(id, 'day stats'))
+    for (const id of Object.keys(stats.shelfByItem ?? {})) checks.push(itemId(id, 'day stats'))
     for (const r of stats.reviews) if (r.dish !== null) checks.push(dish(r.dish, 'review'))
   }
   if (defs.goals !== undefined) {

@@ -52,6 +52,13 @@ describe('findSpoilJunction', () => {
     expect(findSpoilJunction(s, DEFS, spoiled({ choppedLettuce: 9 }, { choppedLettuce: 9 }))).toBeNull()
   })
 
+  it('leaves out dishes that spoiled on the pass shelf', () => {
+    const s = build(joined)
+    const day = spoiled({ choppedLettuce: 9 })
+    expect(findSpoilJunction(s, DEFS, { ...day, shelfByItem: { choppedLettuce: 7 } })).toBeNull()
+    expect(findSpoilJunction(s, DEFS, { ...day, shelfByItem: { choppedLettuce: 6 } })).not.toBeNull()
+  })
+
   it('says nothing for a line with no junction, such as a plain corner', () => {
     const s = build([
       { type: 'place', kind: 'pantry', x: 1, y: 2, dir: 1 },

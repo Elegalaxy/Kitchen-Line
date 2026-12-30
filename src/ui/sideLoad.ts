@@ -98,16 +98,17 @@ export function isJunction(state: Layout, x: number, y: number): boolean {
 }
 
 /**
- * The belt to fix after a day with spoilage: the most spoiled item (during service) whose line
- * joins another on a belt, at the junction nearest its source. Null when there is none.
+ * The belt to fix after a day with spoilage: the most spoiled item (during service, short of the
+ * pass: shelf waste is over-supply, not a junction) whose line joins another on a belt, at the
+ * junction nearest its source. Null when there is none.
  */
 export function findSpoilJunction(
   state: Layout,
   defs: Defs,
-  day: Pick<DayStats, 'spoiledByItem' | 'overnightByItem'>,
+  day: Pick<DayStats, 'spoiledByItem' | 'overnightByItem' | 'shelfByItem'>,
 ): SpoilJunction | null {
   const spoiled = Object.entries(day.spoiledByItem)
-    .map(([item, n]) => [item, n - (day.overnightByItem?.[item] ?? 0)] as const)
+    .map(([item, n]) => [item, n - (day.overnightByItem?.[item] ?? 0) - (day.shelfByItem?.[item] ?? 0)] as const)
     .filter(([, n]) => n >= JUNCTION_HINT_MIN_SPOILED)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
   if (spoiled.length === 0) return null
