@@ -16,6 +16,7 @@
   - Catering pairs, desserts, dining, managers, pasta and sushi stay opt-in for the scripted player.
   - With `--sushi`: chain median 31 (29 without), 20.2% of restaurant sales, 4.8 sushi spoiled a day; scripted only, not with `--pasta`/`--pizza`.
   - With `--pasta`: chain median 30 (29 without); one boiler slightly limits mac and cheese and catering (pasta plan, 2026-12-29); unchanged, players can build two.
+  - Customer budget rule stays (user, 2026-12-31): budget follows the first choice, so pricey lines raise "no match" losses (1.7 a restaurant day without sushi, 9.3 with) when cheap dishes like soup leave the menu.
   - Perf and long tests can fail when this PC is slow; run them alone. Do not pipe test output through `grep` in a chain that pushes: it hides failures.
   - Work in a worktree; commit and push each finished piece.
 - **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only); clicking through the sushi Menu/Inspector in a browser. Next work is a new idea from the user.
