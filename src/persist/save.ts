@@ -177,6 +177,8 @@ function dayStats(v: unknown, path: string): void {
   for (const [id, n] of Object.entries(obj(o.overnightByItem, `${path}.overnightByItem`))) {
     int(n, `${path}.overnightByItem.${id}`)
   }
+  // Only present once a customer could not pay for a backup dish.
+  if (o.lostBackup !== undefined) int(o.lostBackup, `${path}.lostBackup`)
   // Only present once a dish has spoiled on a pass shelf.
   if (o.shelfByItem !== undefined) {
     for (const [id, n] of Object.entries(obj(o.shelfByItem, `${path}.shelfByItem`))) {

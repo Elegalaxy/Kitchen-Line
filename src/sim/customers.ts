@@ -159,6 +159,9 @@ export function stepArrivals(state: GameState, defs: Defs): void {
   }
   if (choice === null) {
     recordLoss(state, 'noMatch', first)
+    // For the day summary: the customer had a backup on the menu but could not pay for it.
+    const listed = c.prefs.filter((pref) => state.menu.some((m) => m.dish === pref))
+    if (listed.length > 0 && !listed.includes(first)) state.today.lostBackup = (state.today.lostBackup ?? 0) + 1
     submitRating(state, defs, c, rateLost('noMatch'))
     state.events.push({ type: 'customerLeft', tick: state.tick, id: c.id, reason: 'noMatch', dish: null })
     return

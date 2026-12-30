@@ -3,6 +3,7 @@
 - **Last Updated By:** Claude (implementer, sushi line complete, 2026-12-31)
 - **Current Goal:** The sushi line is built and pushed. Nothing is in progress and no decision is waiting.
 - **Recent Changes & Files Touched:**
+  - Day summary: when most unmatched customers could not pay for a listed backup, it says to keep a cheap main (`DayStats.lostBackup`).
   - Sushi line: fish sushi, cucumber roll (300-tick shelf life), no new building; opt-in `--sushi` (`doc/plans/2026-12-31-sushi.md`).
   - Day summary suggests a second boiler when the only one was 90%+ busy and pasta was lost; the counts are kept in the browser for a reload (`src/ui/boilerMemory.ts`).
   - Dishes that spoil on the pass are recorded in `DayStats.shelfByItem`: the merger warning ignores them and the summary says more was made than sold.
@@ -19,4 +20,4 @@
   - Customer budget rule stays (user, 2026-12-31): budget follows the first choice, so pricey lines raise "no match" losses (1.7 a restaurant day without sushi, 9.3 with) when cheap dishes like soup leave the menu.
   - Perf and long tests can fail when this PC is slow; run them alone. Do not pipe test output through `grep` in a chain that pushes: it hides failures.
   - Work in a worktree; commit and push each finished piece.
-- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only); clicking through the sushi Menu/Inspector in a browser. Next work is a new idea from the user.
+- **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is a new idea from the user.

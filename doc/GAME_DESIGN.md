@@ -382,6 +382,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2026-12-31: The day summary counts unmatched customers whose first choice was off the menu and who could not pay for a listed backup (`lostBackup`, saved with the day); when they are at least half, it suggests keeping a cheap main. No rule or draw changed.
 - 2026-12-31: Sushi line (user-approved plan; 5.2, 5.4, 6.1; provisional numbers, no **[confirmed]** rule changed). Cucumber, sliced cucumber, sliced fish, fish sushi and cucumber roll; both sushi dishes go off in 300 ticks; no new building. Runs that never unlock them are unchanged; no save version bump. Measured with the opt-in `--sushi` over 20 seeds at these prices: restaurant end screen median day 17 (as without), chain end screen median day 31 (29 without), no loss days. Plan: `doc/plans/2026-12-31-sushi.md`.
 - 2026-12-28: User decision (8.1, no **[confirmed]** rule): branch copies keep paused pantries paused (all paused: all run). Branches opened before this keep their copy until refitted.
 - 2026-12-28: Pasta line (user-approved plan; 5.2, 5.3, 5.4, 6.1; provisional numbers, no **[confirmed]** rule changed). Boiler ($65, restaurant tier), fresh pasta, spaghetti and mac and cheese. Runs that never unlock them are unchanged; no save version bump. Measured with the opt-in `--pasta` over 20 seeds at these prices: restaurant end screen median day 17 (as without), chain end screen median day 30 (29 without), no loss days. Plan: `doc/plans/2026-12-28-pasta.md`.

@@ -99,6 +99,8 @@ export type DayStats = {
   lostPatience: number
   lostNoMatch: number
   lostFull: number
+  /** Part of `lostNoMatch`: the first choice was off the menu and every liked dish on it cost too much. Absent until the first one. */
+  lostBackup?: number
   waitTicksTotal: number
   wasteSpoiled: number
   /** Spoiled items today per item type (sums to wasteSpoiled); feeds the summary hint (Step 15). */

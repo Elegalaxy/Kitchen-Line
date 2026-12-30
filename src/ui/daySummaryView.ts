@@ -55,6 +55,14 @@ function noMatchTakeaway(day: DayStats, state: ServedMenu, defs: Defs): Takeaway
   if (!hasMain) {
     return { kind: 'menu-gap', text: `${lead} Put a main dish you can serve on the menu.` }
   }
+  // At least half wanted a dish that is not listed and could not pay for the listed ones they like.
+  const backup = day.lostBackup ?? 0
+  if (backup > 1 && backup * 2 >= day.lostNoMatch) {
+    return {
+      kind: 'price',
+      text: `${lead} ${backup} wanted a dish you don’t list and couldn’t afford your other dishes. Keep a cheap main on the menu.`,
+    }
+  }
 
   // No-match and queue-full losses are booked to first choice; patience is booked to the order.
   // A review can identify a no-match directly. Otherwise only use losses that the other reasons

@@ -71,6 +71,15 @@ describe('day takeaway', () => {
     })
   })
 
+  it('suggests a cheap main when most unmatched customers could not pay for their backup', () => {
+    const day = { lostNoMatch: 5, byDish: { salad: lost(2), soup: lost(4) } }
+    expect(takeaway({ ...day, lostBackup: 3 })).toEqual({
+      kind: 'price',
+      text: '5 customers found no match. 3 wanted a dish you don’t list and couldn’t afford your other dishes. Keep a cheap main on the menu.',
+    })
+    expect(takeaway({ ...day, lostBackup: 2 }).kind).toBe('menu-gap')
+  })
+
   it('suggests a price change for a no-match first choice that was on the menu', () => {
     expect(takeaway({ lostNoMatch: 5, lostPatience: 1, byDish: { fries: lost(6) } })).toEqual({
       kind: 'price', dish: 'fries',
