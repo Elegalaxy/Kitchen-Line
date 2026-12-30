@@ -114,6 +114,12 @@ export function dayTakeaway(
   if (hint?.kind === 'waste') {
     if (junction !== null) return { kind: 'waste', text: junctionText(defs, junction) }
     const item = hint.item === null ? null : (defs.items[hint.item]?.name ?? hint.item)
+    // Mostly on the pass shelf: the line makes more than it sells, rather than losing food on the way.
+    const inService = hint.item === null ? 0 : (day.spoiledByItem[hint.item] ?? 0) - (day.overnightByItem[hint.item] ?? 0)
+    const onShelf = hint.item === null ? 0 : (day.shelfByItem?.[hint.item] ?? 0)
+    if (onShelf * 2 > inService) {
+      return { kind: 'waste', text: `${item} went off on the pass shelf: you made more than you sold. Slow or pause the pantry that supplies it.` }
+    }
     return { kind: 'waste', text: `${item ?? 'Food'} went to waste during service. Try slowing the pantry supply.` }
   }
   if (day.customers === 0) {

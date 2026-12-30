@@ -105,6 +105,10 @@ describe('day takeaway', () => {
   it('distinguishes in-service waste, close, no arrivals, and a clean service', () => {
     expect(takeaway({ served: 6, wasteSpoiled: 2, spoiledByItem: { tomato: 2 } }).text)
       .toBe('Tomato went to waste during service. Try slowing the pantry supply.')
+    expect(takeaway({ served: 6, wasteSpoiled: 9, spoiledByItem: { fries: 9 }, shelfByItem: { fries: 8 } }).text)
+      .toBe('Fries went off on the pass shelf: you made more than you sold. Slow or pause the pantry that supplies it.')
+    expect(takeaway({ served: 6, wasteSpoiled: 9, spoiledByItem: { fries: 9 }, shelfByItem: { fries: 4 } }).text)
+      .toContain('during service')
     expect(takeaway({ served: 6, wasteSpoiled: 2, wasteOvernight: 2 }).text).toContain('pausing pantries before closing')
     expect(takeaway({ served: 5 }).kind).toBe('closing')
     expect(takeaway({ customers: 0 }).text).toContain('No customers arrived. Run another service')
