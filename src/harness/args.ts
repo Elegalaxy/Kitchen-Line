@@ -9,7 +9,7 @@ export const START_LAYOUTS: readonly string[] = ['friesLine', 'friesSaladLine']
 
 export const USAGE = [
   'usage: npm run sim -- --layout <name> --seed <text> --days <1-100> [--menu dish:cents,dish:cents] [--speedtest] [--no-pause]',
-  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--pasta] [--no-pasta] [--dessert] [--no-dessert] [--away] [--dining] [--no-dining] [--managers] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--start-tier <1-8>] [--no-starterkit | --starterkit-only] [--rule <id>] [--no-prestige]] [--rule-compare] [--spend-compare]',
+  '       npm run sim -- --journey [--seeds <1-200>] [--cautious] [--no-throttle] [--no-upgrades] [--no-pass2] [--no-pro] [--no-trend] [--no-seasonal] [--drinks] [--no-drinks] [--catering] [--no-catering] [--pizza] [--pizza-for-soup] [--no-pizza] [--pasta] [--no-pasta] [--sushi] [--no-sushi] [--dessert] [--no-dessert] [--away] [--dining] [--no-dining] [--managers] [--fryer auto|always|never] [--no-chain] [--start-layout <name>] [--starve-critics] [--max-days <1-100>] [--example <n>] [--no-pause] [--meta [--runs <2-5>] [--start-tier <1-8>] [--no-starterkit | --starterkit-only] [--rule <id>] [--no-prestige]] [--rule-compare] [--spend-compare]',
   '       npm run sim -- --list',
   '  --menu       dishes on the menu with prices in cents (fries:300,salad:450); default: the layout menu',
   '  --no-pause   pause all pantries for the last 400 ticks of each day and resume them next morning by default; this turns it off',
@@ -31,6 +31,7 @@ export const USAGE = [
   '  --pizza      journey: after every other line and upgrade, buy the 14x11 grid and build the pizza line (oven pack); pizza takes the 6th menu slot outside autumn',
   '  --pizza-for-soup  journey: like --pizza, but the soup leaves the menu all year (its pantry is paused) so pizza is on the menu in autumn too (measured variant, oven plan Step 5)',
   '  --pasta      journey: after every other line and upgrade, buy the 14x11 grid and build the boiler lines for spaghetti and mac and cheese (pasta line; not with --pizza; off by default)',
+  '  --sushi      journey: after every other line and upgrade, buy the 14x11 grid and build the lines for fish sushi and the cucumber roll (sushi line; not with --pizza or --pasta; off by default)',
   '  --dessert    journey: after every other project (and pizza when on), build the freezer line and keep ice cream on the menu (dessert pack; off by default, see the dessert plan verdict)',
   '  --no-dessert journey: no dessert line (the default; byte-identical to runs before the dessert pack)',
   '  --no-pizza   journey: no pizza line (the default until the oven plan measurement decides; byte-identical to runs before the oven pack)',
@@ -64,7 +65,7 @@ export type FryerMode = 'auto' | 'always' | 'never'
 
 export type CliOptions =
   | { mode: 'list' }
-  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; pizzaForSoup: boolean; pasta: boolean; dessert: boolean; away: boolean; dining: boolean; managers: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; prestige: boolean; startTier: number; fourthBranch: boolean; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
+  | { mode: 'journey'; seeds: number; cautious: boolean; throttle: boolean; upgrades: boolean; pass2: boolean; pro: boolean; trend: boolean; seasonal: boolean; drinks: boolean; catering: boolean; pizza: boolean; pizzaForSoup: boolean; pasta: boolean; sushi: boolean; dessert: boolean; away: boolean; dining: boolean; managers: boolean; fryer: FryerMode; chain: boolean; maxDays: number; example: number; pause: boolean; meta: boolean; runs: number; prestige: boolean; startTier: number; fourthBranch: boolean; starterKit: boolean; kitOnly: boolean; rule: string | null; ruleCompare: boolean; spendCompare: boolean; startLayout: string | null; starveCritics: boolean }
   | { mode: 'run'; layout: string; seed: string; days: number; menu: MenuEntry[] | undefined; speedtest: boolean; pause: boolean }
 
 export type ParseResult = { ok: true; options: CliOptions } | { ok: false; error: string }
@@ -109,6 +110,7 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
   let pizza = false
   let pizzaForSoup = false
   let pasta = false
+  let sushi = false
   let dessert = false
   let away = false
   let dining = false
@@ -151,6 +153,8 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     else if (arg === '--pizza') pizza = true
     else if (arg === '--pasta') pasta = true
     else if (arg === '--no-pasta') pasta = false
+    else if (arg === '--sushi') sushi = true
+    else if (arg === '--no-sushi') sushi = false
     else if (arg === '--dessert') dessert = true
     else if (arg === '--no-dessert') dessert = false
     else if (arg === '--away') away = true
@@ -253,8 +257,10 @@ export function parseArgs(argv: readonly string[], defs: Defs, layouts: readonly
     if (spendCompare && !chain) return bad('--spend-compare needs the chain (remove --no-chain)')
     if (spendCompare && (meta || ruleCompare)) return bad('--spend-compare runs on its own (remove --meta and --rule-compare)')
     if (pasta && pizza) return bad('--pasta cannot be combined with --pizza (both lines use the same tiles)')
+    if (sushi && pizza) return bad('--sushi cannot be combined with --pizza (both lines use the same tiles)')
+    if (sushi && pasta) return bad('--sushi cannot be combined with --pasta (both lines use the same tiles)')
     if (example > seeds) return bad(`--example ${example} is beyond --seeds ${seeds}`)
-    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, pizzaForSoup, pasta, dessert, away, dining, managers, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, prestige, startTier, fourthBranch, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
+    return { ok: true, options: { mode: 'journey', seeds, cautious, throttle, upgrades, pass2, pro, trend, seasonal, drinks, catering, pizza, pizzaForSoup, pasta, sushi, dessert, away, dining, managers, fryer, chain, maxDays: maxDays ?? (chain ? 60 : 40), example, pause, meta, runs, prestige, startTier, fourthBranch, starterKit, kitOnly, rule, ruleCompare, spendCompare, startLayout, starveCritics } }
   }
   if (layout === undefined) return bad('--layout is required')
   if (seed === undefined) return bad('--seed is required')

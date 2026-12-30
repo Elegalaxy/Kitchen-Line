@@ -42,6 +42,7 @@ if (options.mode === 'list') {
     pizza: options.pizza,
     pizzaForSoup: options.pizzaForSoup,
     pasta: options.pasta,
+    sushi: options.sushi,
     dessert: options.dessert,
     away: options.away,
     dining: options.dining,
@@ -51,7 +52,7 @@ if (options.mode === 'list') {
     starveCritics: options.starveCritics,
     fourthBranch: options.fourthBranch,
   }
-  const header = `[journey] ${options.cautious ? 'cautious' : 'efficient'} player, shared-line pantry interval ${interval}, second fryer ${options.fryer}, pantry pause ${options.pause ? 'on' : 'off'}, upgrades ${options.upgrades ? 'on' : 'off'}, second pass ${options.pass2 ? 'on' : 'off'}, pro fryer ${options.pro ? 'on' : 'off'}, trend supply ${options.trend ? 'on' : 'off'}, seasonal ${options.seasonal ? 'on' : 'off'}, drinks ${options.drinks ? 'on' : 'off'}${options.catering ? ', catering on' : ''}${options.pizza ? (options.pizzaForSoup ? ', pizza replaces soup' : ', pizza on') : ''}${options.pasta ? ', pasta on' : ''}${options.dessert ? ', dessert on' : ''}${options.away ? ', away pay on' : ''}${options.dining ? ', dining on' : ''}${options.managers ? ', managers on' : ''}${options.chain ? ', chain on' : ''}${options.startLayout === null ? '' : `, start layout ${options.startLayout}`}${options.starveCritics ? ', critics starved' : ''}, ${options.seeds} seeds, max ${options.maxDays} days`
+  const header = `[journey] ${options.cautious ? 'cautious' : 'efficient'} player, shared-line pantry interval ${interval}, second fryer ${options.fryer}, pantry pause ${options.pause ? 'on' : 'off'}, upgrades ${options.upgrades ? 'on' : 'off'}, second pass ${options.pass2 ? 'on' : 'off'}, pro fryer ${options.pro ? 'on' : 'off'}, trend supply ${options.trend ? 'on' : 'off'}, seasonal ${options.seasonal ? 'on' : 'off'}, drinks ${options.drinks ? 'on' : 'off'}${options.catering ? ', catering on' : ''}${options.pizza ? (options.pizzaForSoup ? ', pizza replaces soup' : ', pizza on') : ''}${options.pasta ? ', pasta on' : ''}${options.sushi ? ', sushi on' : ''}${options.dessert ? ', dessert on' : ''}${options.away ? ', away pay on' : ''}${options.dining ? ', dining on' : ''}${options.managers ? ', managers on' : ''}${options.chain ? ', chain on' : ''}${options.startLayout === null ? '' : `, start layout ${options.startLayout}`}${options.starveCritics ? ', critics starved' : ''}, ${options.seeds} seeds, max ${options.maxDays} days`
   const printBlock = (results: JourneyResult[]): void => {
     for (const line of formatJourneyTable(results)) console.log(line)
     for (const line of formatFryerLoad(results)) console.log(line)

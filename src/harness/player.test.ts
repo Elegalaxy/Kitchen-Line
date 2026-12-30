@@ -287,7 +287,7 @@ describe('pizza project (oven pack)', () => {
     expect(new Set(mine).size).toBe(mine.length)
     const shared: string[] = []
     for (const p of projects) {
-      if (p.id === 'pizza' || p.id === 'spaghetti' || p.id === 'macAndCheese') continue // pasta is never built with pizza
+      if (['pizza', 'spaghetti', 'macAndCheese', 'fishSushi', 'cucumberRoll'].includes(p.id)) continue // pasta and sushi are never built with pizza
       for (const t of tilesOf(p.cmds)) if (mine.includes(t)) shared.push(`${p.id}:${t}`)
     }
     expect(shared).toEqual(['fries2:9,3'])
@@ -333,7 +333,7 @@ describe('pasta projects (pasta line)', () => {
     expect(new Set(mine).size).toBe(mine.length)
     const shared: string[] = []
     for (const p of projects) {
-      if (isPasta(p.id) || p.id === 'pizza') continue
+      if (isPasta(p.id) || ['pizza', 'fishSushi', 'cucumberRoll'].includes(p.id)) continue
       for (const t of tilesOf(p.cmds)) if (mine.includes(t)) shared.push(`${p.id}:${t}`)
     }
     expect(shared).toEqual(['fries2:9,3'])
@@ -357,6 +357,44 @@ describe('pasta projects (pasta line)', () => {
     expect(r.days.some((d) => d.bought.includes('macAndCheese'))).toBe(true)
     expect(r.days.some((d) => (d.pasta?.spaghetti ?? 0) > 0)).toBe(true)
     expect(r.days.some((d) => (d.pasta?.macAndCheese ?? 0) > 0)).toBe(true)
+  }, 120_000)
+})
+
+describe('sushi projects (sushi line)', () => {
+  const tilesOf = (cmds: ReturnType<typeof projectList>[number]['cmds']): string[] =>
+    cmds.flatMap((c) => (c.type === 'place' ? footprint(c.kind, c.x, c.y, c.dir).map((t) => `${t.x},${t.y}`) : []))
+
+  it('share only the pass belt (9,3) with the second fryer line (pizza and pasta aside) and fit the 14x11 grid', () => {
+    const projects = projectList()
+    const isSushi = (id: string): boolean => id === 'fishSushi' || id === 'cucumberRoll'
+    const mine = projects.filter((p) => isSushi(p.id)).flatMap((p) => tilesOf(p.cmds))
+    expect(new Set(mine).size).toBe(mine.length)
+    const shared: string[] = []
+    for (const p of projects) {
+      if (isSushi(p.id) || ['pizza', 'spaghetti', 'macAndCheese'].includes(p.id)) continue
+      for (const t of tilesOf(p.cmds)) if (mine.includes(t)) shared.push(`${p.id}:${t}`)
+    }
+    expect(shared).toEqual(['fries2:9,3'])
+    for (const t of mine) {
+      const [x, y] = t.split(',').map(Number)
+      expect(x).toBeLessThan(14)
+      expect(y).toBeLessThan(11)
+    }
+  })
+
+  it('is off unless asked for: the default run never puts sushi on the menu', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 4 })
+    expect(r.state.unlocked).not.toContain('fishSushi')
+    expect(r.days.every((d) => d.sushi === null)).toBe(true)
+  })
+
+  it('builds both lines and sells both dishes', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 40, sushi: true, chain: true, drinks: true })
+    expect(r.failures).toEqual([])
+    expect(r.days.some((d) => d.bought.includes('fishSushi'))).toBe(true)
+    expect(r.days.some((d) => d.bought.includes('cucumberRoll'))).toBe(true)
+    expect(r.days.some((d) => (d.sushi?.fishSushi ?? 0) > 0)).toBe(true)
+    expect(r.days.some((d) => (d.sushi?.cucumberRoll ?? 0) > 0)).toBe(true)
   }, 120_000)
 })
 

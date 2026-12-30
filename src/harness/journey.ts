@@ -159,6 +159,27 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
         `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((revenue * 100) / sales).toFixed(1)}%)`,
     )
   }
+  // Sushi (sushi plan): only printed when sushi was on the menu.
+  const sushiDays = allDays.flatMap((d) => (d.sushi === null ? [] : [d.sushi]))
+  if (sushiDays.length > 0) {
+    const seeds = results.filter((r) => r.days.some((d) => d.sushi !== null)).length
+    const restaurant = allDays.filter((d) => d.tier === 'restaurant')
+    const revenue = sushiDays.reduce((sum, x) => sum + x.sales, 0)
+    const sales = restaurant.reduce((sum, d) => sum + d.sales, 0)
+    const sold = (key: 'fishSushi' | 'cucumberRoll'): string => {
+      const v = sushiDays.map((x) => x[key]).filter((n) => n > 0)
+      return v.length === 0 ? 'never sold' : `${v.length} days, a day median ${median(v)}, max ${Math.max(...v)}`
+    }
+    const perDay = (key: 'spoiled' | 'spoiledOnPass' | 'leftAtClose' | 'ingredients'): string => (sushiDays.reduce((sum, x) => sum + x[key], 0) / sushiDays.length).toFixed(1)
+    lines.push(
+      `sushi on the menu: ${sushiDays.length} days in ${seeds} of ${results.length} seeds; fish sushi ${sold('fishSushi')}; cucumber roll ${sold('cucumberRoll')}; ` +
+        `${formatMoney(revenue)} of ${formatMoney(sales)} restaurant sales (${sales === 0 ? '-' : ((revenue * 100) / sales).toFixed(1)}%)`,
+    )
+    lines.push(
+      `sushi spoiled a day: ${perDay('spoiled')} dishes in service (${perDay('spoiledOnPass')} on the pass shelf), ${perDay('leftAtClose')} left at close, ` +
+        `${perDay('ingredients')} fish and cucumber pieces`,
+    )
+  }
   // Dessert (dessert plan): only printed when a dessert was on the menu, so runs without it print what they always did.
   const dessertDays = allDays.flatMap((d) => (d.dessert === null ? [] : [d.dessert]))
   if (dessertDays.length > 0) {

@@ -84,6 +84,12 @@
 // (10,3) that side-loads the pass belt (9,3). Then mac and cheese: assembler (12,4) with a cheese pantry (13,5), back into the same merger.
 // Six dish slots are too few, so once both are built the soup leaves the menu and its pantry (0,3) is paused; in autumn the pumpkin soup takes
 // a slot, mac and cheese is left off and its cheese pantry is paused. `pasta: false` or absent changes nothing (byte-identical).
+// Sushi (2026-12-31, `sushi: true`, sushi plan; not with `pizza` or `pasta`, which use the same tiles): built like pasta, when every dish line,
+// restaurant upgrade and the second pass are in. First fish sushi: rice pantry (11,10), belt (11,9), stove (11,8) and a splitter (11,7) that shares
+// the cooked rice between two assemblers, fish pantry (11,6) and chopper (11,5), assembler (10,4) into a merger (10,3) on the pass belt (9,3).
+// Then the cucumber roll: assembler (12,4), cucumber chopper (13,5) and pantry (13,6), back into the same merger. The menu follows pasta: once
+// both are built the soup leaves it and its pantry is paused; in autumn the cucumber roll is left off and its pantry is paused.
+// `sushi: false` or absent changes nothing (byte-identical).
 // Managers (2026-12-28, `managers: true`, GAME_DESIGN 8.1): after the chain policy the player hires a manager at each branch without
 // one (cash above the reserve), runs the test day at every local price level on the state as it is and applies the best one when it is
 // not the standard 100% (the $50 fee, reserve kept). No dish is switched off. Absent or false changes nothing.
@@ -113,7 +119,7 @@ import { applyLayout } from '../sim/layout.ts'
 import { LAYOUTS, LAYOUT_SETUP } from '../content/layouts.ts'
 import { resumeAfterDay, runServiceDay } from './pausePolicy.ts'
 import { criticArrivalTick, criticDay } from '../sim/critic.ts'
-import type { Command, Defs, Dir, GameState, MetaState, SimEvent } from '../sim/types.ts'
+import type { Command, DayStats, Defs, Dir, GameState, MetaState, SimEvent } from '../sim/types.ts'
 
 /** Stress test `starveCritics`: pantries stop this many ticks before the critic arrives and stay stopped this long after. */
 const STARVE_LEAD_TICKS = 300
@@ -169,6 +175,8 @@ export type PlayerOptions = {
   pizzaForSoup?: boolean
   /** Build the two pasta lines (boiler) once everything else is built and keep spaghetti and mac and cheese on the menu. Default false; the CLI turns it on only with `--pasta`. */
   pasta?: boolean
+  /** Build the two sushi lines once everything else is built and keep fish sushi and the cucumber roll on the menu. Default false; the CLI turns it on only with `--sushi`. */
+  sushi?: boolean
   /** Build the ice cream line (dessert pack) after every other project and list ice cream. Default false; the CLI turns it on only with `--dessert`. */
   dessert?: boolean
   /** Collect a full away absence (all shifts, GAME_DESIGN 4) at the start of every AWAY_EVERY_DAYS-th day. Default false. */
@@ -219,6 +227,12 @@ export type DayLog = {
   pizza: { served: number; sales: number } | null
   /** Spaghetti and mac and cheese sold today and their sales in cents when either is on the menu; null otherwise. */
   pasta: { spaghetti: number; macAndCheese: number; sales: number } | null
+  /**
+   * Fish sushi and cucumber rolls sold today and their sales in cents when either is on the menu; null otherwise. `spoiled` and `leftAtClose` are
+   * sushi dishes gone off in service and binned at close, `spoiledOnPass` the part of `spoiled` that went off on a pass shelf, `ingredients` the
+   * cucumber, fish and slices gone off in service.
+   */
+  sushi: { fishSushi: number; cucumberRoll: number; sales: number; spoiled: number; spoiledOnPass: number; leftAtClose: number; ingredients: number } | null
   /** Desserts sold on top of a dish that day, their cents (already in `sales`), ice cream that melted in service and what was binned at close; null when no dessert is on the menu. */
   dessert: { sold: number; revenue: number; melted: number; leftAtClose: number } | null
   /** The food critic's result that day (restaurant tier, GAME_DESIGN 9) or null; the scripted player ignores critics. */
@@ -546,9 +560,62 @@ const MAC: Project = {
   ],
 }
 
+/** Pantry intervals of the sushi lines: one rice pantry feeds both dishes, so it runs twice as fast as each topping. */
+const SUSHI_RICE_INTERVAL = 40
+const SUSHI_TOPPING_INTERVAL = 80
+const SUSHI_RICE_PANTRY: [number, number] = [11, 10]
+const SUSHI_FISH_PANTRY: [number, number] = [11, 6]
+const SUSHI_CUCUMBER_PANTRY: [number, number] = [13, 6]
+
+/** Fish sushi and the shared cooked rice supply (header), east of the second fryer column on the 14x11 grid. */
+const FISH_SUSHI: Project = {
+  id: 'fishSushi',
+  dish: 'fishSushi',
+  minWidth: 14,
+  minHeight: 11,
+  needs: ['pass2', 'sandwich'],
+  cmds: [
+    place('belt', 9, 3, 0),
+    place('merger', 10, 3, 3),
+    place('assembler', 10, 4, 0),
+    recipeAt(10, 4, 'fishSushi'),
+    place('belt', 10, 5, 0),
+    place('belt', 10, 6, 0),
+    place('belt', 10, 7, 0),
+    place('splitter', 11, 7, 0),
+    place('stove', 11, 8, 0),
+    place('belt', 11, 9, 0),
+    place('pantry', ...SUSHI_RICE_PANTRY, 0, 'rice'),
+    place('chopper', 11, 5, 0),
+    place('pantry', ...SUSHI_FISH_PANTRY, 0, 'fish'),
+    ...throttle(SUSHI_RICE_INTERVAL, [SUSHI_RICE_PANTRY]),
+    ...throttle(SUSHI_TOPPING_INTERVAL, [SUSHI_FISH_PANTRY]),
+  ],
+}
+/** Cucumber roll: the second assembler, fed by the splitter's right side. */
+const CUCUMBER_ROLL: Project = {
+  id: 'cucumberRoll',
+  dish: 'cucumberRoll',
+  minWidth: 14,
+  minHeight: 11,
+  needs: ['fishSushi'],
+  cmds: [
+    place('belt', 11, 3, 3),
+    place('belt', 12, 3, 3),
+    place('assembler', 12, 4, 0),
+    recipeAt(12, 4, 'cucumberRoll'),
+    place('belt', 12, 5, 0),
+    place('belt', 12, 6, 0),
+    place('belt', 12, 7, 0),
+    place('chopper', 13, 5, 0),
+    place('pantry', ...SUSHI_CUCUMBER_PANTRY, 0, 'cucumber'),
+    ...throttle(SUSHI_TOPPING_INTERVAL, [SUSHI_CUCUMBER_PANTRY]),
+  ],
+}
+
 /** Every build project of the script with its default arguments, for the tile-collision test. */
 export function projectList(): Project[] {
-  return [...priority(80), PASS2, fries2(80, true), pumpkin(80), LEMONADE, PIZZA, SPAGHETTI, MAC, DESSERT]
+  return [...priority(80), PASS2, fries2(80, true), pumpkin(80), LEMONADE, PIZZA, SPAGHETTI, MAC, FISH_SUSHI, CUCUMBER_ROLL, DESSERT]
 }
 
 /** Pantry interval of a slowed line on the day its dish trends. */
@@ -733,13 +800,32 @@ function pastaPantries(run: Run, built: Set<string>): void {
   }
 }
 
+/** Sushi pantries run while their dish is on the menu; the soup pantry stays paused once both sushi dishes are built. */
+function sushiPantries(run: Run, built: Set<string>): void {
+  if (!built.has('fishSushi')) return
+  if (built.has('cucumberRoll')) {
+    const soup = pantryAt(run.state, 0, 3)
+    if (soup !== undefined && soup.paused !== true) send(run, { type: 'configure', x: 0, y: 3, paused: true }, 'season')
+  }
+  const on = (dish: string): boolean => run.state.menu.some((m) => m.dish === dish)
+  const wanted: [[number, number], boolean][] = [
+    [SUSHI_RICE_PANTRY, on('fishSushi') || on('cucumberRoll')],
+    [SUSHI_FISH_PANTRY, on('fishSushi')],
+    [SUSHI_CUCUMBER_PANTRY, on('cucumberRoll')],
+  ]
+  for (const [[x, y], running] of wanted) {
+    const b = pantryAt(run.state, x, y)
+    if (b !== undefined && (b.paused === true) === running) send(run, { type: 'configure', x, y, paused: !running }, 'season')
+  }
+}
+
 function syncMenu(run: Run, built: Set<string>, forSoup: boolean): void {
   const cap = run.state.tier === 'restaurant' ? 6 : 4
   const autumn = currentSeason(run.state, run.defs)?.id === 'autumn'
   // Pizza comes last: it takes the 6th slot outside autumn; in autumn the pumpkin soup (when built) is ahead of it and keeps the slot.
-  const base = (forSoup && built.has('pizza')) || built.has('macAndCheese') ? MENU_ORDER.filter((d) => d !== 'soup') : MENU_ORDER
-  // Pasta (never with pizza) comes last too: spaghetti before mac and cheese.
-  const last = ['pizza', 'spaghetti', 'macAndCheese']
+  const base = (forSoup && built.has('pizza')) || built.has('macAndCheese') || built.has('cucumberRoll') ? MENU_ORDER.filter((d) => d !== 'soup') : MENU_ORDER
+  // Pasta (never with pizza) comes last too: spaghetti before mac and cheese. So does sushi (with neither): fish sushi before the cucumber roll.
+  const last = ['pizza', 'spaghetti', 'macAndCheese', 'fishSushi', 'cucumberRoll']
   const order = autumn ? [...base, 'pumpkinSoup', ...last] : [...base, ...last]
   const want = order.filter((d) => built.has(d)).slice(0, cap)
   // Drinks have their own menu cap (2) and come after the dishes.
@@ -811,6 +897,21 @@ function managerPolicy(run: Run, bought: string[], reserve: number): void {
 /** `away`: a full absence is collected on every day whose number is a multiple of this. */
 const AWAY_EVERY_DAYS = 5
 
+/** The sushi figures of one finished day (see DayLog.sushi). */
+function sushiLog(d: DayStats): NonNullable<DayLog['sushi']> {
+  const inService = (ids: string[]): number => ids.reduce((sum, id) => sum + (d.spoiledByItem[id] ?? 0) - (d.overnightByItem[id] ?? 0), 0)
+  const dishes = ['fishSushi', 'cucumberRoll']
+  return {
+    fishSushi: d.byDish['fishSushi']?.served ?? 0,
+    cucumberRoll: d.byDish['cucumberRoll']?.served ?? 0,
+    sales: dishes.reduce((sum, id) => sum + (d.byDish[id]?.sales ?? 0), 0),
+    spoiled: inService(dishes),
+    spoiledOnPass: dishes.reduce((sum, id) => sum + (d.shelfByItem?.[id] ?? 0), 0),
+    leftAtClose: dishes.reduce((sum, id) => sum + (d.overnightByItem[id] ?? 0), 0),
+    ingredients: inService(['fish', 'slicedFish', 'cucumber', 'slicedCucumber']),
+  }
+}
+
 export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): JourneyResult {
   const cautious = opts.cautious === true
   const maxDays = opts.maxDays ?? 40
@@ -822,6 +923,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
   const usePizza = opts.pizza === true && usePass2
   const useDessert = opts.dessert === true
   const usePasta = opts.pasta === true && usePass2 && !usePizza
+  const useSushi = opts.sushi === true && usePass2 && !usePizza && !usePasta
   const forSoup = usePizza && opts.pizzaForSoup === true
   let proFryer = false
   let proFryerDay: number | null = null
@@ -988,6 +1090,18 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
         if (tryBuild(p, bought) === 'built') spent = true
       }
     }
+    // Sushi (opt-in): the last dish lines, on the same terms as pasta.
+    if (
+      useSushi &&
+      run.state.tier === 'restaurant' &&
+      PRIORITY.every((p) => built.has(p.id)) &&
+      (opts.upgrades === false || UPGRADE_ORDER.every((id) => run.state.upgrades?.includes(id) === true))
+    ) {
+      for (const p of [FISH_SUSHI, CUCUMBER_ROLL]) {
+        if (cautious && spent) break
+        if (tryBuild(p, bought) === 'built') spent = true
+      }
+    }
     // Dessert (opt-in): the very last project, after pizza when pizza is on and after the lemonade line when drinks are on.
     if (
       useDessert &&
@@ -996,6 +1110,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       (opts.upgrades === false || UPGRADE_ORDER.every((id) => run.state.upgrades?.includes(id) === true)) &&
       (!usePizza || built.has('pizza')) &&
       (!usePasta || built.has('macAndCheese')) &&
+      (!useSushi || built.has('cucumberRoll')) &&
       (!useDrinks || built.has('lemonade')) &&
       !(cautious && spent)
     ) {
@@ -1005,6 +1120,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
     syncMenu(run, built, forSoup)
     pizzaPantries(run, built, forSoup)
     pastaPantries(run, built)
+    sushiPantries(run, built)
     // Catering: accept an offer the dish line can fill (restaurant tier; the offer follows the menu, so this comes after syncMenu).
     const offer = useCatering ? cateringOffer(run.state, defs) : null
     // A two-dish order needs both lines able to fill it (GAME_DESIGN 6.5); either dish being a known weak line declines the offer.
@@ -1094,6 +1210,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
             sales: (d.byDish['spaghetti']?.sales ?? 0) + (d.byDish['macAndCheese']?.sales ?? 0),
           }
         : null,
+      sushi: run.state.menu.some((m) => m.dish === 'fishSushi' || m.dish === 'cucumberRoll') ? sushiLog(d) : null,
       dessert: run.state.menu.some((m) => run.defs.dishes[m.dish]?.dessert === true)
         ? {
             sold: dessertSold,
