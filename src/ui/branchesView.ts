@@ -161,6 +161,8 @@ export type BranchCardView = {
   retestReason: string | null
   /** The day of the stored test result, with its season when the game has seasons. */
   lastTestedText: string
+  /** Says the season has changed since the stored test result, else null. */
+  seasonHint: string | null
   /** What closing pays back. */
   closeRefundText: string
   closeReason: string | null
@@ -193,6 +195,7 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
     const cost = refitCost(state, defs, b)
     const expected = b.expected.profit - rent - wageOf(b)
     const season = currentSeason(state, defs, b.blueprintDay)
+    const now = currentSeason(state, defs)
     return {
       id: b.id,
       name: area?.name ?? b.areaId,
@@ -210,6 +213,7 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
       retestFeeText: formatMoney(BRANCH_RETEST_FEE),
       retestReason: branchReason(retestProblem(state, b.id), BRANCH_RETEST_FEE),
       lastTestedText: season === null ? `Day ${b.blueprintDay}` : `Day ${b.blueprintDay} · ${season.name}`,
+      seasonHint: season === null || now === null || season.id === now.id ? null : `Now ${now.name}: a retest may change the result`,
       closeRefundText: formatMoney(closeRefund(b)),
       closeReason: branchReason(closeProblem(state, b.id), 0),
       budgetText: `${area?.budgetPercent ?? 100}%`,

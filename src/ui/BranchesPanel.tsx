@@ -148,6 +148,7 @@ function BranchCard({ card, state, defs, busy, pending, onManager, onMenu, onRef
           </dd>
         </div>
       </dl>
+      {card.seasonHint !== null && <p className="franchise-book rent-hint">{card.seasonHint}</p>}
       <Tastes tastes={card.tastes} />
       {card.rentHint !== null && <p className="franchise-book rent-hint">{card.rentHint}</p>}
       <button

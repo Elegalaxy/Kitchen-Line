@@ -6,6 +6,7 @@ import type { GameState } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
 import { branchCards, branchKpis, branchReason, branchSummary, nextSiteView, rentHint, signedMoney } from './branchesView.ts'
 import { scaledRent } from '../sim/prestige.ts'
+import { SEASON_DAYS } from '../sim/constants.ts'
 import type { Defs } from '../sim/types.ts'
 
 function withBranch(): GameState {
@@ -86,6 +87,16 @@ describe('branchesView retest', () => {
     const seasons: Defs = { ...DEFS, seasons: [{ id: 'spring', name: 'Spring', emoji: '', costPercent: {}, tastePercent: {}, branchPercent: 100 }] }
     const s = withBranch()
     expect(branchCards(s, seasons)[0].lastTestedText).toBe(`Day ${s.day} · Spring`)
+  })
+
+  it('hints at a retest once the season has changed', () => {
+    const season = (id: string, name: string) => ({ id, name, emoji: '', costPercent: {}, tastePercent: {}, branchPercent: 100 })
+    const seasons: Defs = { ...DEFS, seasons: [season('spring', 'Spring'), season('summer', 'Summer'), season('autumn', 'Autumn'), season('winter', 'Winter')] }
+    const s = withBranch()
+    expect(branchCards(s, seasons)[0].seasonHint).toBeNull()
+    expect(branchCards({ ...s, day: s.day + SEASON_DAYS }, seasons)[0].seasonHint).toBe('Now Summer: a retest may change the result')
+    // The same season a year later is not a change.
+    expect(branchCards({ ...s, day: s.day + 4 * SEASON_DAYS }, seasons)[0].seasonHint).toBeNull()
   })
 })
 

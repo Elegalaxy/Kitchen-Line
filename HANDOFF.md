@@ -3,7 +3,7 @@
 - **Last Updated By:** Claude (implementer, branch Retest button, 2027-01-01)
 - **Current Goal:** The branch Retest button is built and pushed. Nothing is in progress and no decision is waiting.
 - **Recent Changes & Files Touched:**
-  - Branches tab: "Retest" ($50, once a day) reruns a branch's test day with its own kitchen, plus a "Last tested" row (`retestBranch` in `src/sim/commands.ts`, `BranchesPanel.tsx`, `branchesView.ts`; GAME_DESIGN 8.1). The scripted player does not use it.
+  - Branches tab: "Retest" ($50, once a day) reruns a branch's test day with its own kitchen, plus a "Last tested" row and a "Now <season>" hint once the season has changed (`retestBranch` in `src/sim/commands.ts`, `BranchesPanel.tsx`, `branchesView.ts`; GAME_DESIGN 8.1). The scripted player does not use it.
   - Day summary: when most unmatched customers could not pay for a listed backup, it says to keep a cheap main (`DayStats.lostBackup`).
   - Sushi line: fish sushi, cucumber roll (300-tick shelf life), no new building; opt-in `--sushi` (`doc/plans/2026-12-31-sushi.md`).
   - Day summary suggests a second boiler when the only one was 90%+ busy and pasta was lost; the counts are kept in the browser for a reload (`src/ui/boilerMemory.ts`).
