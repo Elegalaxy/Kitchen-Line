@@ -1,8 +1,8 @@
 // View helper for the Branches tab (GAME_DESIGN 8.1): the KPI row, the next-site card and one card per
-// branch. Disabled reasons come from the sim's own checks (openBranchProblem, refitProblem, closeProblem), so
+// branch. Disabled reasons come from the sim's own checks (openBranchProblem, refitProblem, retestProblem, closeProblem), so
 // the buttons and the commands cannot disagree. Pure, unit-tested.
 
-import { BRANCH_MAX, BRANCH_MENU_FEE, BRANCH_OPEN_FEES, MANAGER_WAGE } from '../sim/constants.ts'
+import { BRANCH_MAX, BRANCH_MENU_FEE, BRANCH_OPEN_FEES, BRANCH_RETEST_FEE, MANAGER_WAGE } from '../sim/constants.ts'
 import { branchBlueprintOf, keptPausedPantries, sameBlueprint } from '../sim/blueprint.ts'
 import { profitOf } from '../sim/economy.ts'
 import {
@@ -16,9 +16,11 @@ import {
   openBranchProblem,
   refitCost,
   refitProblem,
+  retestProblem,
   wageOf,
 } from '../sim/branches.ts'
 import { branchMaxOf, prestigeOf, rentPercentOf, scaledRent, tierDef } from '../sim/prestige.ts'
+import { currentSeason } from '../sim/season.ts'
 import type { BranchAreaDef, BranchPricePercent, Defs, DishId, GameState, RejectReason } from '../sim/types.ts'
 import { formatMoney, reasonText } from './format.ts'
 import { moneyDelta } from './daySummaryView.ts'
@@ -155,6 +157,10 @@ export type BranchCardView = {
   badge: string
   refitCostText: string
   refitReason: string | null
+  retestFeeText: string
+  retestReason: string | null
+  /** The day of the stored test result, with its season when the game has seasons. */
+  lastTestedText: string
   /** What closing pays back. */
   closeRefundText: string
   closeReason: string | null
@@ -186,6 +192,7 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
     const upToDate = sameBlueprint(b.blueprint, bp)
     const cost = refitCost(state, defs, b)
     const expected = b.expected.profit - rent - wageOf(b)
+    const season = currentSeason(state, defs, b.blueprintDay)
     return {
       id: b.id,
       name: area?.name ?? b.areaId,
@@ -200,6 +207,9 @@ export function branchCards(state: GameState, defs: Defs): BranchCardView[] {
       badge: upToDate ? 'Up to date' : 'Flagship changed',
       refitCostText: formatMoney(cost),
       refitReason: branchReason(refitProblem(state, defs, b.id), cost),
+      retestFeeText: formatMoney(BRANCH_RETEST_FEE),
+      retestReason: branchReason(retestProblem(state, b.id), BRANCH_RETEST_FEE),
+      lastTestedText: season === null ? `Day ${b.blueprintDay}` : `Day ${b.blueprintDay} · ${season.name}`,
       closeRefundText: formatMoney(closeRefund(b)),
       closeReason: branchReason(closeProblem(state, b.id), 0),
       budgetText: `${area?.budgetPercent ?? 100}%`,

@@ -9,10 +9,10 @@
 // destroyed waste. A building placed during service warms up for WARMUP_TICKS (belts
 // do not). setMenu, setPrice and unlockRecipe work in the build phase only ('Menu is locked
 // during service' during service, 'wrong phase' in summary / won). upgradeTier, buyExpansion
-// (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch, closeBranch, setManager and setBranchMenu (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
+// (Step 16), buyUpgrade (restaurant upgrades), openBranch, refitBranch, retestBranch, closeBranch, setManager and setBranchMenu (chain stage, branches.ts) are build phase only too; dismissSummary also leaves the `won` end screen
 // ("Keep playing"). After every accepted command the goals are re-checked (goals.ts).
 
-import { BRANCH_MENU_FEE, AWAY_SHIFT_CAP, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WAITER_MAX, WARMUP_TICKS } from './constants.ts'
+import { BRANCH_MENU_FEE, BRANCH_RETEST_FEE, AWAY_SHIFT_CAP, DESSERT_MENU_CAP, DRINK_MENU_CAP, MENU_CAP, SIDE_MENU_CAP, START_INGREDIENT, TIER_RANK, TUTORIAL_HELP_CAP, UPGRADE_COST, WAITER_MAX, WARMUP_TICKS } from './constants.ts'
 import { awayPay } from './away.ts'
 import { setCatering } from './catering.ts'
 import { placeDiningProblem } from './dining.ts'
@@ -42,6 +42,7 @@ import {
   profitable,
   refitCost,
   refitProblem,
+  retestProblem,
   testBranch,
   branchMenuProblem,
   managerProblem,
@@ -414,7 +415,7 @@ function openBranch(state: GameState, defs: Defs, cmd: Command): ApplyOutcome {
   return { state: next, result: { ok: true } }
 }
 
-/** What a retest of an open branch changes (a refit, a local menu or its removal). */
+/** What a retest of an open branch changes (a refit, a paid retest, a local menu or its removal). */
 type Retest = {
   blueprint: Blueprint
   local: BranchLocal | undefined
@@ -464,6 +465,21 @@ function refitBranch(state: GameState, defs: Defs, cmd: Extract<Command, { type:
     cost,
     mustProfit: true,
     event: { type: 'branchRefit', tick: state.tick, id: branch.id, cost },
+  })
+}
+
+/** Pay to run branch `id`'s test day again today: same blueprint, local menu and manager; only the result changes. */
+function retestForFee(state: GameState, defs: Defs, cmd: Extract<Command, { type: 'retestBranch' }>): ApplyOutcome {
+  const why = retestProblem(state, cmd.id)
+  const branch = branchById(state, cmd.id)
+  if (why !== null || branch === undefined) return reject(state, cmd, why ?? 'no such branch')
+  return retestBranch(state, defs, cmd, branch, {
+    blueprint: branch.blueprint,
+    local: branch.local,
+    manager: branch.manager === true,
+    cost: BRANCH_RETEST_FEE,
+    mustProfit: true,
+    event: { type: 'branchRetest', tick: state.tick, id: branch.id, cost: BRANCH_RETEST_FEE },
   })
 }
 
@@ -673,6 +689,8 @@ function dispatchCommand(state: GameState, defs: Defs, cmd: Command): ApplyOutco
       return openBranch(state, defs, cmd)
     case 'refitBranch':
       return refitBranch(state, defs, cmd)
+    case 'retestBranch':
+      return retestForFee(state, defs, cmd)
     case 'closeBranch':
       return closeBranch(state, cmd)
     case 'setManager':

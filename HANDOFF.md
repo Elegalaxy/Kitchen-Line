@@ -1,8 +1,9 @@
 # Project Handoff State
 
-- **Last Updated By:** Claude (implementer, sushi line complete, 2026-12-31)
-- **Current Goal:** The sushi line is built and pushed. Nothing is in progress and no decision is waiting.
+- **Last Updated By:** Claude (implementer, branch Retest button, 2027-01-01)
+- **Current Goal:** The branch Retest button is built and pushed. Nothing is in progress and no decision is waiting.
 - **Recent Changes & Files Touched:**
+  - Branches tab: "Retest" ($50, once a day) reruns a branch's test day with its own kitchen, plus a "Last tested" row (`retestBranch` in `src/sim/commands.ts`, `BranchesPanel.tsx`, `branchesView.ts`; GAME_DESIGN 8.1). The scripted player does not use it.
   - Day summary: when most unmatched customers could not pay for a listed backup, it says to keep a cheap main (`DayStats.lostBackup`).
   - Sushi line: fish sushi, cucumber roll (300-tick shelf life), no new building; opt-in `--sushi` (`doc/plans/2026-12-31-sushi.md`).
   - Day summary suggests a second boiler when the only one was 90%+ busy and pasta was lost; the counts are kept in the browser for a reload (`src/ui/boilerMemory.ts`).
@@ -18,7 +19,7 @@
   - With `--sushi`: chain median 31 (29 without), 20.2% of restaurant sales, 4.8 sushi spoiled a day; scripted only, not with `--pasta`/`--pizza`.
   - With `--pasta`: chain median 30 (29 without); one boiler slightly limits mac and cheese and catering (pasta plan, 2026-12-29); unchanged, players can build two.
   - Customer budget rule stays (user, 2026-12-31): budget follows the first choice, so pricey lines raise "no match" losses (1.7 a restaurant day without sushi, 9.3 with) when cheap dishes like soup leave the menu.
-  - Weak sushi branch night ($33.38): seed 3's first branch was tested on winter day 22 with no soup listed (31 of 95 unmatched) and the result stays until a refit; no rule changed (2027-01-01).
+  - Weak sushi branch night ($33.38): seed 3's first branch was tested on winter day 22 with no soup listed (31 of 95 unmatched) and the result stays until a refit or a Retest (2027-01-01).
   - Perf and long tests can fail when this PC is slow; run them alone. Do not pipe test output through `grep` in a chain that pushes: it hides failures.
   - Work in a worktree; commit and push each finished piece.
 - **Exact Next Step:** No work is queued. Not tried: touch gestures on a real device; the hidden-tab return path (tests only). Next work is a new idea from the user.

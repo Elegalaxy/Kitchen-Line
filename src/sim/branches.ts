@@ -12,7 +12,7 @@
 // popularity and `budgetPercent` joins the synthetic upgrade's budget effect. A local menu (`localMenu`) is
 // applied to a copy of the blueprint; the branch keeps the pure flagship copy.
 // The rest of the file is the chain-stage rules the commands share with the UI: the fixed next site, the costs,
-// the refund for closing and the reasons `openBranch` / `refitBranch` / `closeBranch` would be rejected (the
+// the refund for closing and the reasons `openBranch` / `refitBranch` / `retestBranch` / `closeBranch` would be rejected (the
 // cheap ones; the test day adds 'branch would lose money'). The opening fee and the next site follow the OPEN
 // branches only, so closing one frees its slot and its area. The nightly booking is in nights.ts.
 
@@ -23,6 +23,7 @@ import {
   BRANCH_MENU_PRICE_PERCENTS,
   BRANCH_OPEN_FEES,
   BRANCH_REFIT_FEE,
+  BRANCH_RETEST_FEE,
   CLOSING_SOON_TICKS,
   DAY_TICKS,
   MANAGER_WAGE,
@@ -240,6 +241,16 @@ export function refitProblem(state: GameState, defs: Defs, id: unknown): RejectR
   if (sameBlueprint(branch.blueprint, branchBlueprintOf(state, defs))) return 'blueprint unchanged'
   if (state.money < refitCost(state, defs, branch)) return 'cannot afford'
   return null
+}
+
+/** Why `retestBranch` of `id` would be rejected right now without running the test day, or null. */
+export function retestProblem(state: GameState, id: unknown): RejectReason | null {
+  const why = chainProblem(state)
+  if (why !== null) return why
+  const branch = branchById(state, id)
+  if (branch === undefined) return 'no such branch'
+  if (branch.blueprintDay === state.day) return 'already tested today'
+  return state.money < BRANCH_RETEST_FEE ? 'cannot afford' : null
 }
 
 /** Why `closeBranch` of `id` would be rejected right now, or null. */

@@ -1,6 +1,6 @@
 // Branches tab (GAME_DESIGN 8.1, chain stage): KPI row, the next site with its cost and one primary
-// "Open branch" button, and one card per branch with a secondary "Refit" button and a "Close" button that asks
-// first (CloseBranchConfirm). The test day that opens or refits a branch takes about half a second, so the
+// "Open branch" button, and one card per branch with secondary "Refit" and "Retest" buttons and a "Close" button that
+// asks first (CloseBranchConfirm). The test day that opens, refits or retests a branch takes about half a second, so the
 // panel first shows a busy state, yields one frame so it paints, and only then dispatches the command. Reasons
 // are shown under the buttons; closing is only blocked for reasons that also block refitting (not between days,
 // chain locked), so the Close button points at the same reason line.
@@ -19,7 +19,7 @@ import { debugLog } from './debug.ts'
 import type { Snapshot } from './store.ts'
 import type { BranchPricePercent, Defs, DishId, GameState } from '../sim/types.ts'
 
-type Pending = 'open' | { id: number; what: 'refit' | 'manager' | 'menu' } | null
+type Pending = 'open' | { id: number; what: 'refit' | 'retest' | 'manager' | 'menu' } | null
 
 function Tastes({ tastes }: { tastes: TasteView[] }) {
   return (
@@ -99,13 +99,15 @@ type CardProps = {
   onManager: () => void
   onMenu: (off: DishId[], percent: BranchPricePercent) => void
   onRefit: () => void
+  onRetest: () => void
   onClose: (button: HTMLButtonElement) => void
 }
 
-function BranchCard({ card, state, defs, busy, pending, onManager, onMenu, onRefit, onClose }: CardProps) {
+function BranchCard({ card, state, defs, busy, pending, onManager, onMenu, onRefit, onRetest, onClose }: CardProps) {
   const doing = pending !== null && pending !== 'open' && pending.id === card.id ? pending.what : null
   const disabled = busy || card.refitReason !== null
   const reasonId = `refit-reason-${card.id}`
+  const retestReasonId = `retest-reason-${card.id}`
   return (
     <li className="branch-card">
       <div className="branch-head">
@@ -120,6 +122,10 @@ function BranchCard({ card, state, defs, busy, pending, onManager, onMenu, onRef
         <div className="kv-row">
           <dt>Expected per night</dt>
           <dd className="num">{card.expectedText}</dd>
+        </div>
+        <div className="kv-row">
+          <dt>Last tested</dt>
+          <dd className="num">{card.lastTestedText}</dd>
         </div>
         <div className="kv-row">
           <dt>Last night</dt>
@@ -181,6 +187,20 @@ function BranchCard({ card, state, defs, busy, pending, onManager, onMenu, onRef
       <p id={reasonId} className="pal-reason">
         {card.refitReason === null ? '' : `⚠ ${card.refitReason}`}
       </p>
+      <button type="button" className="btn branch-btn" disabled={busy || card.retestReason !== null} aria-describedby={retestReasonId} onClick={onRetest}>
+        <span className="btn-main">
+          {doing === 'retest' ? (
+            'Running a test day…'
+          ) : (
+            <>
+              Retest <span className="num">{card.retestFeeText}</span>
+            </>
+          )}
+        </span>
+      </button>
+      <p id={retestReasonId} className="pal-reason">
+        {card.retestReason === null ? '' : `⚠ ${card.retestReason}`}
+      </p>
       <button
         type="button"
         className="btn-danger branch-close"
@@ -234,7 +254,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
   }
 
   /** A command that may rerun the branch's test day: the toast shows the expected net before and after. */
-  const retest = (card: BranchCardView, what: 'manager' | 'menu', cmd: Parameters<typeof store.dispatch>[0], done: string): void => {
+  const retest = (card: BranchCardView, what: 'retest' | 'manager' | 'menu', cmd: Parameters<typeof store.dispatch>[0], done: string): void => {
     debugLog('[ui]', what, card.id)
     run({ id: card.id, what }, () => {
       const testedOn = (): number | undefined => store.getState().branches?.find((b) => b.id === card.id)?.blueprintDay
@@ -249,6 +269,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
       ctx.ui.showToast(`${card.name} ${done}: ${change}`, 'info')
     })
   }
+  const retestNow = (card: BranchCardView): void => retest(card, 'retest', { type: 'retestBranch', id: card.id }, 'retested')
   const toggleManager = (card: BranchCardView): void =>
     retest(card, 'manager', { type: 'setManager', id: card.id, hired: !card.managed }, card.managed ? 'manager dismissed' : 'manager hired')
   const applyMenu = (card: BranchCardView, off: DishId[], pricePercent: BranchPricePercent): void =>
@@ -375,6 +396,7 @@ export default function BranchesPanel({ ctx, snap, onFranchise }: { ctx: Ctx; sn
                 busy={busy}
                 pending={pending}
                 onRefit={() => refit(c)}
+                onRetest={() => retestNow(c)}
                 onClose={(button) => askClose(c, button)}
               />
             ))}

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { blueprintOf } from './blueprint.ts'
-import { closeProblem, closeRefund, nextArea, nextBranchId, openBranchCost, openBranchProblem, refitCost } from './branches.ts'
+import { closeProblem, closeRefund, nextArea, nextBranchId, openBranchCost, openBranchProblem, refitCost, testBranch } from './branches.ts'
 import { applyCommand } from './commands.ts'
 import { chainReady, DEFS, must } from './chainKit.ts'
 import {
@@ -13,6 +13,7 @@ import {
   BRANCH_NOISE_PERCENT,
   BRANCH_OPEN_FEES,
   BRANCH_REFIT_FEE,
+  BRANCH_RETEST_FEE,
 } from './constants.ts'
 import { stateHash } from './hash.ts'
 import { branchNet, nightNoisePercent } from './nights.ts'
@@ -138,6 +139,60 @@ describe('refitBranch', () => {
     s = must(s, { type: 'place', kind: 'belt', x: 1, y: 4, dir: 1 })
     s.money = BRANCH_REFIT_FEE
     expect(reasonOf(s, { type: 'refitBranch', id: 1 })).toBe('cannot afford')
+  })
+})
+
+describe('retestBranch', () => {
+  const RETEST: Command = { type: 'retestBranch', id: 1 }
+
+  /** A branch opened the day before, with a stored result no test day would give. */
+  function aged(): GameState {
+    const s = must(chainReady(), OPEN)
+    s.day += 1
+    s.branches![0].expected = { profit: 99_999_999, sales: 0, served: 0, customers: 0 }
+    return s
+  }
+
+  it('charges the fee and replaces the expectation and test day, not the blueprint', () => {
+    const s = must(aged(), { type: 'place', kind: 'belt', x: 1, y: 4, dir: 1 }) // the flagship differs now
+    const branch = s.branches![0]
+    const area = DEFS.branchAreas!.find((a) => a.id === branch.areaId)!
+    const next = must(s, RETEST)
+    expect(s.money - next.money).toBe(BRANCH_RETEST_FEE)
+    expect(next.branches![0].expected).toEqual(testBranch(s, DEFS, branch.blueprint, area, branch.id))
+    expect(next.branches![0].blueprint).toEqual(branch.blueprint)
+    expect(next.branches![0].blueprintDay).toBe(s.day)
+    expect(next.branches![0].refits).toBe(0)
+    expect(next.rng).toEqual(s.rng)
+    expect(next.events.at(-1)).toEqual({ type: 'branchRetest', tick: s.tick, id: 1, cost: BRANCH_RETEST_FEE })
+  })
+
+  it('keeps the local menu and the manager', () => {
+    let s = must(must(chainReady(), OPEN), { type: 'setManager', id: 1, hired: true })
+    s = must(s, { type: 'setBranchMenu', id: 1, off: [], pricePercent: 110 })
+    s.day += 1
+    const branch = s.branches![0]
+    const area = DEFS.branchAreas!.find((a) => a.id === branch.areaId)!
+    const next = must(s, RETEST)
+    expect(next.branches![0].manager).toBe(true)
+    expect(next.branches![0].local).toEqual(branch.local)
+    expect(next.branches![0].expected).toEqual(testBranch(s, DEFS, branch.blueprint, area, branch.id, branch.local))
+  })
+
+  it('each rejection charges nothing', () => {
+    const rejected = (s: GameState, cmd: Command, defs: Defs = DEFS): RejectReason | null => {
+      const out = applyCommand(s, defs, cmd)
+      expect(out.state).toBe(s)
+      return out.result.ok ? null : out.result.reason
+    }
+    expect(rejected({ ...aged(), won: false }, RETEST)).toBe('chain locked')
+    expect(rejected({ ...aged(), phase: 'service' }, RETEST)).toBe('wrong phase')
+    expect(rejected(aged(), { type: 'retestBranch', id: 9 })).toBe('no such branch')
+    expect(rejected(must(chainReady(), OPEN), RETEST)).toBe('already tested today')
+    expect(rejected(must(aged(), RETEST), RETEST)).toBe('already tested today')
+    expect(rejected({ ...aged(), money: BRANCH_RETEST_FEE - 1 }, RETEST)).toBe('cannot afford')
+    const pricey: Defs = { ...DEFS, branchAreas: DEFS.branchAreas?.map((a) => ({ ...a, rent: 10_000_000 })) }
+    expect(rejected(aged(), RETEST, pricey)).toBe('branch would lose money')
   })
 })
 

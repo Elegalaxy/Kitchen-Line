@@ -173,6 +173,7 @@ export type RejectReason =
   | 'branch limit'
   | 'no such branch'
   | 'blueprint unchanged'
+  | 'already tested today'
   | 'branch would lose money'
   | 'no manager'
   | 'menu unchanged'
@@ -214,6 +215,7 @@ export type SimEvent =
   | { type: 'won'; tick: number }
   | { type: 'branchOpened'; tick: number; id: number; areaId: string; cost: number }
   | { type: 'branchRefit'; tick: number; id: number; cost: number }
+  | { type: 'branchRetest'; tick: number; id: number; cost: number }
   | { type: 'managerSet'; tick: number; id: number; hired: boolean }
   | { type: 'branchMenuSet'; tick: number; id: number; cost: number }
   | { type: 'branchClosed'; tick: number; id: number; areaId: string; refund: number }
@@ -647,6 +649,8 @@ export type Command =
   | { type: 'openBranch' }
   /** Copy the current flagship kitchen to branch `id` again. */
   | { type: 'refitBranch'; id: number }
+  /** Run branch `id`'s test day again with the kitchen it has (build phase, once a day, for a fee). */
+  | { type: 'retestBranch'; id: number }
   /** Close branch `id` (build phase): part of its kitchen value comes back, the opening fee does not. */
   | { type: 'closeBranch'; id: number }
   /** Chain stage: hire or dismiss a branch manager (8.1). */

@@ -68,6 +68,27 @@ describe('branchesView', () => {
   })
 })
 
+describe('branchesView retest', () => {
+  it('shows the fee, the last test day and why a retest is unavailable', () => {
+    const s = withBranch()
+    const [today] = branchCards(s, DEFS)
+    expect(today.retestFeeText).toBe('$50.00')
+    expect(today.retestReason).toBe('Already tested today: try again tomorrow')
+    expect(today.lastTestedText).toBe(`Day ${s.day}`)
+    const later = { ...s, day: s.day + 1 }
+    expect(branchCards(later, DEFS)[0].retestReason).toBeNull()
+    expect(branchCards(later, DEFS)[0].lastTestedText).toBe(`Day ${s.day}`)
+    expect(branchCards({ ...later, money: 0 }, DEFS)[0].retestReason).toBe('Needs $50.00')
+    expect(branchCards({ ...later, phase: 'service' }, DEFS)[0].retestReason).toContain('Only between days')
+  })
+
+  it('names the season of the test day when the game has seasons', () => {
+    const seasons: Defs = { ...DEFS, seasons: [{ id: 'spring', name: 'Spring', emoji: '', costPercent: {}, tastePercent: {}, branchPercent: 100 }] }
+    const s = withBranch()
+    expect(branchCards(s, seasons)[0].lastTestedText).toBe(`Day ${s.day} · Spring`)
+  })
+})
+
 describe('branchesView close', () => {
   it('shows the refund and blocks closing outside the build phase with the refit reason', () => {
     const s = withBranch()
