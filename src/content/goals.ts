@@ -4,7 +4,7 @@
 // (building and expansion spending is excluded). Totals only grow at day end, so the profit
 // of a day in progress is added while service is open.
 
-import { CHAIN_GOAL_BRANCHES, GOAL_DISH_SALES } from '../sim/constants.ts'
+import { CHAIN_GOAL_BRANCHES, GOAL_DISH_SALES, REGULAR_MAX_HEARTS } from '../sim/constants.ts'
 import { reputationOf } from '../sim/customers.ts'
 import { profitOf } from '../sim/economy.ts'
 import type { DayStats, GameState, GoalDef, GoalProgress } from '../sim/types.ts'
@@ -31,6 +31,11 @@ export const RESTAURANT_TOTAL_PROFIT_TARGET = 500000
 export const CHAIN_TOTAL_PROFIT_TARGET = 500000
 /** Cents ($1,000 in one day: flagship profit plus the branch nets of that day). Was $1,200: three of 20 journey seeds then needed 40+ days (plan 2026-11-24-chain, steps 7/8). */
 export const CHAIN_DAY_TARGET = 100000
+
+/** Optional regulars goals (GAME_DESIGN 6.8, provisional): regulars won, days in a row, regulars at full hearts. */
+export const REGULARS_WIN_TARGET = 3
+export const REGULARS_STREAK_TARGET = 5
+export const REGULARS_HEARTS_TARGET = 5
 
 function count(current: number, target: number): GoalProgress {
   return { done: current >= target, current: Math.min(current, target), target }
@@ -142,6 +147,11 @@ function chainDay(state: GameState): GoalProgress {
   }
 }
 
+/** The regulars goals are judged at day end only (phase `summary`), when the night's changes are in. */
+function atDayEnd(state: GameState, current: number, target: number): GoalProgress {
+  return { done: state.phase === 'summary' && current >= target, current: Math.min(current, target), target }
+}
+
 const dollars = (cents: number): string => `$${(cents / 100).toLocaleString('en-US')}`
 
 export const GOALS: GoalDef[] = [
@@ -220,5 +230,26 @@ export const GOALS: GoalDef[] = [
     label: `Earn ${dollars(CHAIN_DAY_TARGET)} in one day across the chain`,
     unit: 'cents',
     check: chainDay,
+  },
+  {
+    id: 'regulars-3',
+    tier: 'regulars',
+    label: `Win ${REGULARS_WIN_TARGET} regulars`,
+    unit: 'count',
+    check: (s) => atDayEnd(s, s.regulars?.length ?? 0, REGULARS_WIN_TARGET),
+  },
+  {
+    id: 'regulars-streak',
+    tier: 'regulars',
+    label: `Keep every regular happy ${REGULARS_STREAK_TARGET} days in a row`,
+    unit: 'count',
+    check: (s) => atDayEnd(s, s.lastDay?.regularStreak ?? 0, REGULARS_STREAK_TARGET),
+  },
+  {
+    id: 'regulars-hearts',
+    tier: 'regulars',
+    label: `Have ${REGULARS_HEARTS_TARGET} regulars at ${REGULAR_MAX_HEARTS} hearts`,
+    unit: 'count',
+    check: (s) => atDayEnd(s, s.regulars?.filter((r) => r.hearts >= REGULAR_MAX_HEARTS).length ?? 0, REGULARS_HEARTS_TARGET),
   },
 ]

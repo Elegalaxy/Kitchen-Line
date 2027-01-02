@@ -1,4 +1,4 @@
-// Goals tab: the stall checklist and the restaurant checklist, and the chain checklist once the restaurant end screen was seen. Buying the tier, a bigger
+// Goals tab: the stall checklist and the restaurant checklist, the optional regulars checklist at the restaurant tier, and the chain checklist once the restaurant end screen was seen. Buying the tier, a bigger
 // kitchen or a recipe happens on the Upgrades tab. A done goal shows a check mark and the
 // word "Done" (never colour alone). Restaurant goals stay greyed until the tier upgrade. The day
 // history chart (HistoryPanel.tsx) is at the bottom.
@@ -52,6 +52,7 @@ export default function GoalsPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) 
   const stall = goalRows(state, defs, 'stall')
   const restaurant = goalRows(state, defs, 'restaurant')
   const chain = goalRows(state, defs, 'chain')
+  const regulars = goalRows(state, defs, 'regulars')
   const doneCount = (rows: GoalRow[]): number => rows.filter((r) => r.done).length
 
   return (
@@ -84,6 +85,18 @@ export default function GoalsPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) 
             <p className="goal-reason">🔒 Unlocks after the restaurant upgrade on the Upgrades tab ({formatMoney(UPGRADE_COST)}).</p>
           )}
           {state.won && <p className="goal-tier">🏆 Ready to expand: all goals done.</p>}
+        </section>
+      )}
+
+      {isRestaurant && regulars.length > 0 && (
+        <section className="panel" aria-label="Regulars goals">
+          <h2 className="panel-title goal-title">
+            <span>Regulars goals (optional)</span>
+            <span className="num goal-total">
+              {doneCount(regulars)} / {regulars.length}
+            </span>
+          </h2>
+          <GoalList rows={regulars} locked={false} />
         </section>
       )}
 

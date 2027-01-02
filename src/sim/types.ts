@@ -13,8 +13,11 @@ export type Dir = 0 | 1 | 2 | 3
 export type ItemId = string
 export type DishId = string
 export type Tier = 'stall' | 'restaurant'
-/** Goal groups: the tiers plus the chain stage (GAME_DESIGN 8.1), which has no tier of its own (`state.won` opens it). */
-export type GoalTier = Tier | 'chain'
+/**
+ * Goal groups: the tiers plus the chain stage (GAME_DESIGN 8.1), which has no tier of its own (`state.won` opens it),
+ * and the optional regulars goals (6.8, restaurant tier), which trigger no end screen.
+ */
+export type GoalTier = Tier | 'chain' | 'regulars'
 export type Item = { id: number; type: ItemId; bornTick: number }
 
 export type BuildingKind =

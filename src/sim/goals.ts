@@ -4,7 +4,8 @@
 // watched; restaurant goals only once the tier is restaurant. It runs at the end of every
 // service tick and at day end. `checkWin` runs at day end: when every restaurant goal is
 // done and the end screen has not shown yet, `won` is set and the phase becomes `won`
-// (once only: `won` stays true after "Keep playing"). Chain goals (GAME_DESIGN 8.1) are watched once `won` is set;
+// (once only: `won` stays true after "Keep playing"). The optional regulars goals (6.8) are watched at the restaurant
+// tier and no end screen reads them. Chain goals (GAME_DESIGN 8.1) are watched once `won` is set;
 // `checkChainWin` triggers the "Chain built" end screen the same way (`chainWon`).
 
 import { UPGRADE_COST } from './constants.ts'
@@ -25,7 +26,7 @@ export function updateGoals(state: GameState, defs: Defs): void {
   if (goals === undefined) return
   for (const g of goals) {
     if (state.goalsDone.includes(g.id)) continue
-    if (g.tier === 'restaurant' && state.tier !== 'restaurant') continue
+    if ((g.tier === 'restaurant' || g.tier === 'regulars') && state.tier !== 'restaurant') continue
     if (g.tier === 'chain' && !state.won) continue // the chain stage opens after the restaurant end screen
     if (g.check(state).done) {
       state.goalsDone.push(g.id)

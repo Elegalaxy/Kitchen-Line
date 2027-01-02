@@ -102,3 +102,21 @@ describe('goalsView', () => {
     expect(rows[0]).toMatchObject({ text: '0 / 3', pct: 0, done: false })
   })
 })
+
+describe('regulars goal rows', () => {
+  it('counts each optional goal', () => {
+    const s = createGame(DEFS, 'v')
+    s.tier = 'restaurant'
+    s.phase = 'summary'
+    s.regulars = [
+      { id: 1, name: 'Mia', dish: 'fries', hearts: 5 },
+      { id: 2, name: 'Leo', dish: 'soup', hearts: 2 },
+    ]
+    expect(goalRows(s, DEFS, 'regulars').map((r) => [r.id, r.text, r.done])).toEqual([
+      ['regulars-3', '2 / 3', false],
+      ['regulars-streak', '0 / 5', false],
+      ['regulars-hearts', '1 / 5', false],
+    ])
+    expect(goalStage(s, DEFS).tier).toBe('restaurant')
+  })
+})

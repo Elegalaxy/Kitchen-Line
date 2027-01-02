@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from '../sim/commands.ts'
 import { createGame } from '../sim/game.ts'
+import { checkWin, updateGoals } from '../sim/goals.ts'
 import type { GameState } from '../sim/types.ts'
 import { CHAIN_DAY_TARGET, CHAIN_TOTAL_PROFIT_TARGET, RESTAURANT_TOTAL_PROFIT_TARGET } from './goals.ts'
 import { DEFS } from './index.ts'
@@ -256,5 +257,56 @@ describe('chain goals', () => {
     exact.phase = 'build'
     expect(goal('chain-day').check(exact).done).toBe(false)
     expect(goal('chain-day').check(fresh()).done).toBe(false)
+  })
+})
+
+describe('regulars goals (optional, GAME_DESIGN 6.8)', () => {
+  const regulars = (n: number, hearts = 2) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `n${i}`, dish: 'fries', hearts }))
+  /** A finished restaurant day, as the goals see it at day end. */
+  const evening = (): GameState => ({ ...fresh(), tier: 'restaurant', phase: 'summary' })
+
+  it('are three, in their own group', () => {
+    expect((DEFS.goals ?? []).filter((g) => g.tier === 'regulars').map((g) => g.id)).toEqual(['regulars-3', 'regulars-streak', 'regulars-hearts'])
+  })
+
+  it('win 3 regulars: 2 is not done, 3 is, but not in the middle of a day', () => {
+    const s = evening()
+    s.regulars = regulars(2)
+    expect(goal('regulars-3').check(s)).toMatchObject({ done: false, current: 2, target: 3 })
+    s.regulars = regulars(3)
+    expect(goal('regulars-3').check(s).done).toBe(true)
+    s.phase = 'service'
+    expect(goal('regulars-3').check(s).done).toBe(false)
+  })
+
+  it('5 happy days in a row: a streak of 4 is not done, 5 is', () => {
+    const s = evening()
+    s.lastDay = { ...s.today, regularStreak: 4 }
+    expect(goal('regulars-streak').check(s)).toMatchObject({ done: false, current: 4, target: 5 })
+    s.lastDay = { ...s.today, regularStreak: 5 }
+    expect(goal('regulars-streak').check(s).done).toBe(true)
+    s.phase = 'service'
+    expect(goal('regulars-streak').check(s).done).toBe(false)
+  })
+
+  it('5 regulars at 5 hearts: 4 at full hearts is not done, 5 is', () => {
+    const s = evening()
+    s.regulars = [...regulars(4, 5), ...regulars(1, 4)]
+    expect(goal('regulars-hearts').check(s)).toMatchObject({ done: false, current: 4, target: 5 })
+    s.regulars = regulars(5, 5)
+    expect(goal('regulars-hearts').check(s).done).toBe(true)
+    s.phase = 'service'
+    expect(goal('regulars-hearts').check(s).done).toBe(false)
+  })
+
+  it('are not needed for the restaurant end screen, and are not recorded at the stall', () => {
+    const s = evening()
+    s.goalsDone = (DEFS.goals ?? []).filter((g) => g.tier === 'stall' || g.tier === 'restaurant').map((g) => g.id)
+    checkWin(s, DEFS)
+    expect(s.won).toBe(true)
+    expect(s.goalsDone.some((id) => id.startsWith('regulars'))).toBe(false)
+    const stall: GameState = { ...evening(), tier: 'stall', regulars: regulars(5, 5) }
+    updateGoals(stall, DEFS)
+    expect(stall.goalsDone.some((id) => id.startsWith('regulars'))).toBe(false)
   })
 })

@@ -94,6 +94,12 @@ describe('readSavedGame / writeSavedGame', () => {
     expect(checkAgainstDefs(s, DEFS)).toBeNull()
   })
 
+  it('loads a save that has the regulars goals done', () => {
+    const s = busy()
+    s.goalsDone = ['regulars-3', 'regulars-streak', 'regulars-hearts']
+    expect(readSavedGame(fakeStorage({ [SAVE_KEY]: serializeSave(s, 'x') }), DEFS).kind).toBe('loaded')
+  })
+
   it('rejects an unknown dish anywhere in the regulars', () => {
     const s = busy()
     const visit = { id: 1, name: 'Mia', dish: 'ghostDish', result: 'home' as const, tip: 0, hearts: 1 }
