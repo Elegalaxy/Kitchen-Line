@@ -41,6 +41,7 @@ import { handleModalKeys } from './modalKeys.ts'
 import { pantryPauseView } from './pantryPause.ts'
 import { tutorialView } from './tutorial.ts'
 import { criticSummary, writeUpSummary } from './criticView.ts'
+import { regularSummaryRows, regularTips } from './regularsView.ts'
 import { forecastRows, seasonForecast } from './seasonView.ts'
 import { trendSummary } from './trendView.ts'
 
@@ -157,6 +158,8 @@ export default function DaySummary({
   const { active, idle } = splitDishRows(dishIds, stats)
   const addOns = addOnsView(last, state.menu, defs)
   const catering = cateringSummaryRow(last, defs)
+  const regulars = regularSummaryRows(last, defs)
+  const tipped = regularTips(last)
 
   return (
     <div className="modal-backdrop">
@@ -262,6 +265,7 @@ export default function DaySummary({
             <dl className="sum-kv">
               <Row k="Sales" v={<Money cents={sum.sales} />} />
               {last.tips !== undefined && <Row k="Tips (in sales)" v={<Money cents={last.tips} />} />}
+              {tipped > 0 && <Row k="Regulars' tips (in sales)" v={<Money cents={tipped} />} />}
               <Row k="Ingredient cost" v={<Money cents={sum.ingredientCost} />} />
               {last.rent !== undefined && <Row k="Rent" v={<Money cents={last.rent} />} />}
               {last.wages !== undefined && <Row k="Wages" v={<Money cents={last.wages} />} />}
@@ -351,6 +355,19 @@ export default function DaySummary({
             )}
           </section>
         </div>
+
+        {regulars.length > 0 && (
+          <section aria-labelledby="sum-regulars">
+            <h3 id="sum-regulars" className="panel-title">
+              Regulars
+            </h3>
+            <dl className="sum-kv sum-regulars">
+              {regulars.map((r) => (
+                <Row key={r.key} k={r.label} v={r.text} />
+              ))}
+            </dl>
+          </section>
+        )}
 
         {chain !== null && (
           <section aria-labelledby="sum-branches">

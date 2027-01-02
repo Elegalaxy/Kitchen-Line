@@ -9,6 +9,7 @@ import { priceBounds, priceProblem } from '../sim/menu.ts'
 import type { Defs, DishDef, DishId, GameState } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
 import { parseDollars } from './money.ts'
+import { favouriteOf } from './regularsView.ts'
 import { seasonTag } from './seasonView.ts'
 import type { SeasonTag } from './seasonView.ts'
 
@@ -72,6 +73,8 @@ export type MenuRow = {
   cost: number
   /** Raw ingredient cost at base prices (equals `cost` without seasons). */
   baseCost: number
+  /** The regular whose favourite this is, or null. */
+  favourite: string | null
   /** Season tag of a seasonal dish, or null. */
   season: SeasonTag | null
   /** Warning when the dish is on the menu out of season, or null. */
@@ -145,6 +148,7 @@ export function menuView(
       refPrice: d.refPrice,
       cost,
       baseCost: baseCostOf(d.id),
+      favourite: favouriteOf(state, d.id),
       season,
       seasonWarning:
         entry !== undefined && season !== null && !season.inSeason ? `Out of season: no orders until day ${season.fromDay}` : null,

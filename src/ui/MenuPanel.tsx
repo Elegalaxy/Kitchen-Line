@@ -30,6 +30,7 @@ import { centsToInput } from './money.ts'
 import { CostArrow, SeasonTagView } from './seasonParts.tsx'
 import { costTitle, seasonEffects, seasonView } from './seasonView.ts'
 import { recipeSteps } from './recipeView.ts'
+import RegularsSection from './RegularsSection.tsx'
 import type { RecipeStep } from './recipeView.ts'
 import type { Snapshot } from './store.ts'
 import { trendView } from './trendView.ts'
@@ -178,6 +179,12 @@ function Row({
             {trending && (
               <span className="trend-tag" title={`In demand today: ${TREND_WEIGHT_FACTOR}x taste weight${rules.trendBonusPercent > 0 ? `, sells for ${rules.trendBonusPercent}% extra` : ''}`}>
                 <span aria-hidden="true">🔥</span> Trend
+              </span>
+            )}
+            {row.favourite !== null && (
+              <span className="trend-tag regular-tag">
+                <span aria-hidden="true">♥ {row.favourite}</span>
+                <span className="sr-only">favourite of {row.favourite}</span>
               </span>
             )}
           </span>
@@ -418,6 +425,7 @@ export default function MenuPanel({ ctx, snap }: { ctx: Ctx; snap: Snapshot }) {
         {lockedLeft ? ' Locked dishes are on the Upgrades tab.' : ''}
       </p>
       <CateringSection ctx={ctx} snap={snap} />
+      <RegularsSection state={snap.state} defs={defs} />
       {season !== null && (
         <div className="season-banner">
           <p className="season-title num">

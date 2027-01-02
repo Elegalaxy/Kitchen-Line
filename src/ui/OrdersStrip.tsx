@@ -6,7 +6,7 @@
 // narrow screens keep ten to a row, and the critic tag keeps only its star. Phones show no slots outside service,
 // so the grid sits higher while building; during service they drop the note line from view, which
 // keeps the shift at opening small and the height fixed all day. An accepted catering order shows as a chip on the title row
-// (icon plus text when done or missed, never colour alone), so it adds no height. Read-only: nothing here is clickable.
+// (icon plus text when done or missed, never colour alone), so it adds no height. A regular's chip carries a heart and the name (phones keep the heart). Read-only: nothing here is clickable.
 
 import type { CSSProperties } from 'react'
 import type { Customer, Defs, GameState } from '../sim/types.ts'
@@ -15,6 +15,7 @@ import { formatMoney } from './format.ts'
 import { cateringChip } from './cateringView.ts'
 import { criticBadge } from './criticView.ts'
 import { orderColumns, ordersNote, patienceLeft, patienceLevel } from './orders.ts'
+import { regularBadge } from './regularsView.ts'
 
 const TICKS_PER_SECOND = 10
 
@@ -22,19 +23,26 @@ function secondsLeft(c: Pick<Customer, 'arriveTick' | 'patience'>, tick: number)
   return Math.max(0, Math.ceil((c.arriveTick + c.patience - tick) / TICKS_PER_SECOND))
 }
 
-function Chip({ c, tick, defs }: { c: Customer; tick: number; defs: Defs }) {
+function Chip({ c, tick, defs, regulars }: { c: Customer; tick: number; defs: Defs; regulars: GameState['regulars'] }) {
   const dish = defs.dishes[c.dish]
   const name = dish?.name ?? c.dish
   const frac = patienceLeft(c, tick)
   const level = patienceLevel(frac)
   const secs = secondsLeft(c, tick)
   const badge = criticBadge(c)
-  const label = `${badge === null ? '' : 'Food critic: '}${name} order, ${formatMoney(c.price)}, ${secs} seconds of patience left`
+  const regular = regularBadge(c, regulars)
+  const who = badge !== null ? 'Food critic: ' : regular !== null ? `Regular ${regular}: ` : ''
+  const label = `${who}${name} order, ${formatMoney(c.price)}, ${secs} seconds of patience left`
   return (
-    <li className={`order-chip order-${level}${badge === null ? '' : ' order-critic'}`} aria-label={label} title={label}>
+    <li className={`order-chip order-${level}${badge === null ? '' : ' order-critic'}${regular === null ? '' : ' order-regular'}`} aria-label={label} title={label}>
       {badge !== null && (
         <span className="order-critic-badge" aria-hidden="true">
           ★<span className="order-critic-word"> {badge}</span>
+        </span>
+      )}
+      {regular !== null && (
+        <span className="order-regular-badge" aria-hidden="true">
+          ♥<span className="order-critic-word"> {regular}</span>
         </span>
       )}
       <span className="order-glyph" aria-hidden="true">
@@ -74,7 +82,7 @@ export default function OrdersStrip({ state, defs }: { state: GameState; defs: D
           c === null ? (
             <li key={`empty-${i}`} className="order-chip order-empty" aria-label="Empty slot" />
           ) : (
-            <Chip key={c.id} c={c} tick={state.tick} defs={defs} />
+            <Chip key={c.id} c={c} tick={state.tick} defs={defs} regulars={state.regulars} />
           ),
         )}
       </ul>

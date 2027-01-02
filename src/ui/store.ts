@@ -247,7 +247,7 @@ export function newGameState(defs: Defs, layout: string | null, seed = 'kitchen-
 /**
  * Dev-only shortcut (`?cheat=<name>`, honoured under `import.meta.env.DEV` only) to reach goal
  * states without playing for days: `progress` (goals part way), `goals` (all stall goals done,
- * $1,000), `restaurant` (upgraded, $1,000), `won` (the end screen), `chain` (the restaurant end screen seen, build phase: the Branches tab opens; combine with `?layout=friesLine`), `chainsummary` (two branches, the day summary), `chainwon` (the Chain built end screen). Unknown names are ignored. The separate dev param `?prestige=0..3` (session.ts `applyDevPrestige`) starts the run at that prestige tier with a meta that can rank up, e.g. `?layout=friesSaladLine&cheat=chainwon&prestige=2` opens the end screen, then Franchise shows the Prestige section.
+ * $1,000), `restaurant` (upgraded, $1,000), `won` (the end screen), `chain` (the restaurant end screen seen, build phase: the Branches tab opens; combine with `?layout=friesLine`), `chainsummary` (two branches, the day summary), `chainwon` (the Chain built end screen), `regulars` (the `restaurant` cheat plus three regulars with 1, 3 and 5 hearts, the third one's soup off the menu). Unknown names are ignored. The separate dev param `?prestige=0..3` (session.ts `applyDevPrestige`) starts the run at that prestige tier with a meta that can rank up, e.g. `?layout=friesSaladLine&cheat=chainwon&prestige=2` opens the end screen, then Franchise shows the Prestige section.
  */
 export function applyCheat(defs: Defs, state: GameState, name: string): GameState {
   const next = structuredClone(state)
@@ -270,6 +270,16 @@ export function applyCheat(defs: Defs, state: GameState, name: string): GameStat
       next.totals = { served: 120, profit: 31000, days: 5 }
       next.money = 100000
       return next
+    case 'regulars': {
+      const restaurant = applyCheat(defs, state, 'restaurant')
+      // Ids far above the day number, so a regular won later (id = its day) cannot collide.
+      restaurant.regulars = [
+        { id: 101, name: 'Mia', dish: 'fries', hearts: 1 },
+        { id: 102, name: 'Noah', dish: 'salad', hearts: 3 },
+        { id: 103, name: 'Ava', dish: 'soup', hearts: 5 },
+      ]
+      return restaurant
+    }
     case 'won':
       next.goalsDone = [...ids('stall'), ...ids('restaurant')]
       next.tier = 'restaurant'

@@ -3,7 +3,16 @@
 // dismissed is a per-browser preference (not part of the save). Numbers come from the rules, so
 // the text cannot drift from the game. Pure apart from the storage passed in.
 
-import { AWAY_PERCENT, AWAY_SHIFT_CAP, AWAY_SHIFT_HOURS, MANAGER_WAGE, WAITER_WAGE } from '../sim/constants.ts'
+import {
+  AWAY_PERCENT,
+  AWAY_SHIFT_CAP,
+  AWAY_SHIFT_HOURS,
+  MANAGER_WAGE,
+  REGULAR_JOIN_FIVE_STARS,
+  REGULAR_MAX_HEARTS,
+  REGULAR_TIP_PER_HEART,
+  WAITER_WAGE,
+} from '../sim/constants.ts'
 import { flagshipRent } from '../sim/overhead.ts'
 import type { Defs, GameState } from '../sim/types.ts'
 import { formatMoney } from './format.ts'
@@ -61,6 +70,10 @@ export function introNote(
         {
           label: 'Time away',
           text: `Every ${AWAY_SHIFT_HOURS} h away pays ${AWAY_PERCENT}% of your last day's profit, up to ${AWAY_SHIFT_HOURS * AWAY_SHIFT_CAP} h.`,
+        },
+        {
+          label: 'Regulars',
+          text: `Serve ${REGULAR_JOIN_FIVE_STARS} five-star plates of one dish in a day to win one. Happy visits tip up to ${formatMoney(REGULAR_TIP_PER_HEART * REGULAR_MAX_HEARTS)}. Listed on the Menu tab.`,
         },
       ],
       tab: 'upgrades',
