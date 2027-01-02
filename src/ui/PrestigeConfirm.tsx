@@ -21,7 +21,7 @@ export default function PrestigeConfirm({
   unlocks: string[]
   challengeText: string
   bonusText: string
-  /** The next tier's change to regular customers' patience ("▼ -20%"), or null. */
+  /** The next tier's change to ordinary customers' patience ("▼ -20%"), or null. */
   patienceText: string | null
   onCancel: () => void
   onConfirm: () => void

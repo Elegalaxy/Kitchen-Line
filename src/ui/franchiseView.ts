@@ -88,7 +88,7 @@ export type PrestigeView = {
   challengeText: string
   /** "Franchise points +50%" or "–". */
   bonusText: string
-  /** "▼ -20%" when the next tier changes regular customers' patience (Gold), else null. The label "Customer patience" is in the row. */
+  /** "▼ -20%" when the next tier changes ordinary customers' patience (Gold), else null. The label "Customer patience" is in the row. */
   patienceText: string | null
   /** Name of the next tier, or null at the top. */
   nextName: string | null

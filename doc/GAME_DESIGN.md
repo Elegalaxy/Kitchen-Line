@@ -2,7 +2,7 @@
 
 Living design document. Source of truth for rules, numbers, and first-playable scope. The portfolio brief is [docs/ideas/kitchen-line.md](../../docs/ideas/kitchen-line.md).
 
-Last updated: 2026-11-24
+Last updated: 2027-01-02
 
 Every rule is tagged:
 
@@ -133,6 +133,8 @@ First-playable scope is menu, prices, customers, and reviews. **[confirmed]** A 
 - Seating is abstract in the first playable: a fixed capacity of waiting orders (provisional: 6 at the stall). **[provisional]**
 - Ready dish at a full queue (user decision 2026-12-18): a customer whose chosen dish is ready on a pass is served at once even when the queue is full. A copy counts as ready only if the customers already waiting for that dish leave it over. **[provisional]**
 
+- Regulars (restaurant tier, 6.8): returning customers with one favourite dish, on top of the random arrivals. **[provisional]**
+
 ### 6.3 Reviews and reputation
 
 - Each served or lost customer leaves a rating from wait time, price versus their budget, and whether they got a dish they wanted. **[provisional]**
@@ -193,6 +195,62 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - Numbers in `src/content/dining.ts` (room, costs) and `src/sim/constants.ts`.
 - Measured (2026-12-28, 20 journey seeds, `--dining`): a day with waiters pays $107.78 tips against $43.21 wages (net $64.57; target $30 to $80), tips are 13.2% of flagship sales (8 to 15%), 6.2 patience losses a restaurant day (at most 6.5), restaurant end screen median 17 (max 18), no loss days. **Missed:** chain end screen median 29 (max 32) against 28 (max 30) without the dining room. No tuning (either plan step would break the tip targets or add to the cost); the scripted player furnishes only with `--dining`.
 
+### 6.8 Regulars
+
+**[provisional]** (2027-01-02, user approved). Restaurant tier only. A dish served well enough wins a **regular**: a named customer who comes every day for that one dish. The menu choice it adds: is this dish worth keeping on, at this price, every day? At most 5 regulars, one per dish, against 6 menu slots. Numbers in `src/sim/constants.ts` (comment "GAME_DESIGN 6.8").
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `REGULAR_MAX` | 5 | Regulars at most; never two for the same dish |
+| `REGULAR_JOIN_FIVE_STARS` | 8 | 5-star plates of one dish in one day to win its regular |
+| `REGULAR_START_HEARTS` / `REGULAR_MAX_HEARTS` | 2 / 5 | |
+| `REGULAR_TIP_PER_HEART` | 100 cents | A happy visit tips $1 per heart held before the visit |
+| `REGULAR_HAPPY_STARS` | 4 | Stars for a happy visit |
+| `REGULAR_PATIENCE` | 300 ticks | Lowest normal patience. Scaled like other customers (Music +25%, Gold -20%) |
+| `REGULAR_BUDGET_PERCENT` | 130 | Of the reference price, then scaled by Nice plates |
+| `REGULAR_ARRIVE_FROM` / `REGULAR_ARRIVE_SPAN` | 240 / 1500 | Arrival tick 240 to 1739, so every visit ends before closing |
+| `REGULAR_ID_OFFSET` | 2,000,000,000 | Customer id = offset + regular id |
+| `REGULAR_STREAK_MIN` | 3 | Regulars needed for a day to count toward the streak |
+
+- **Joining** (day end, at most one a night): candidates are menu dishes with at least 8 five-star plates from ordinary customers that day and no regular yet. The one with the most plates wins; ties go to menu order. Critics, regulars, add-ons and seasonal dishes never count. No chance roll.
+- **Visiting** (every day from the next one), at a tick picked by a hash of the seed, the regular and the day: no random stream.
+
+| What happens | Hearts | Money | Rating |
+| --- | --- | --- | --- |
+| Served, 4 or 5 stars ("happy") | +1, max 5 | Menu price + $1 per heart | As normal |
+| Served, 3 stars or fewer ("unhappy") | No change | Menu price | As normal |
+| Patience runs out ("lost") | -1 | None | 1 star, as normal |
+| Dish off the menu, or price above budget ("home") | -1 | None | None. Not counted as a customer |
+
+- A regular orders only the favourite, ignores the queue cap like the critic, and has no priority at the pass.
+- At 0 hearts the regular leaves at day end and the place is free.
+- Without Nice plates, a price above 117% of reference costs a star and a price above 130% keeps them home.
+- **Streak:** a day counts when there were at least 3 regulars before the night's changes and every one had a happy visit. Any other day resets it to 0.
+
+| System | Effect |
+| --- | --- |
+| Stall tier | No effect; byte-identical |
+| Reputation | A visit is one ordinary rating, no extra weight |
+| Trends | Favourites ignore the trend. Trendsetter pays its bonus on a regular's sale; the tip is not multiplied |
+| Critics | No effect on critic days, timing or choice. A critic is still served first. A Press pass write-up pays on a regular's sale |
+| Seasons | Seasonal dishes never win a regular; season taste percents do not affect visits |
+| Dining room | Its tip applies as for any customer, in addition |
+| Add-ons | A regular can take one like any customer |
+| Catering | No rule effect; the order still gets what walk-ins leave |
+| Goals | A visit counts as a customer and a sale (goals 5 and 6); tips count as profit (goal 7) |
+| Branches | No effect; branches have no regulars and test-day results are identical |
+| Franchise | Regulars do not carry over. Tips only count through run earnings |
+| Gold | The -20% patience applies |
+| Away income | No visits, no heart loss. The payout follows the last day's profit, which includes tips |
+
+**Optional goals** (group "Regulars"; they trigger no end screen and pay no cash):
+
+| Id | Label | Unit | Done |
+| --- | --- | --- | --- |
+| `regulars-3` | Win 3 regulars | count | At day end |
+| `regulars-streak` | Keep every regular happy 5 days in a row | count | At day end |
+| `regulars-hearts` | Have 5 regulars at 5 hearts | count | At day end |
+
 ## 7. Economy
 
 - Money comes from dish sales. Costs are ingredients (charged at the pantry), building purchases, and kitchen expansions. **[provisional]**
@@ -210,6 +268,8 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 - Chain of branches: **[provisional]**, see 8.1 (user decision 2026-11-24). Franchise comes after it. **[later]**
 - Franchise prestige: sell the chain and restart. **[confirmed as the long-term structure; the slice built so far (starting-state perks, a free recipe book, a three-slot library of saved kitchens and, since 2026-12-01, rule perks with two slots per run) is [provisional], see 8.2]**
 - The first playable ends at the restaurant tier with a "you're ready to expand" end screen, which is now the midpoint: after "Keep playing" the chain stage (8.1) opens. **[provisional]**
+
+- Optional goals (2027-01-02): a "Regulars" group (6.8) that is not needed for any end screen. **[provisional]**
 
 ### 8.1 Chain stage
 
@@ -286,7 +346,7 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 
 - **Rank up.** In the Franchise modal between runs (after a confirm step) the player can buy the next tier with FP. It is refused when the top tier is reached, when the points are short, or when the current tier has no franchised run yet (a chain must be finished at your current tier first; tier 0 counts any franchised run). Tiers include the lower ones' effects. Stored as `MetaState.prestige` (absent = 0); a run copies it into `GameState.prestige` (only above 0).
 - **Play tier** (user decision 2026-12-17, replaces "No step down"; provisional). The tier reached never goes down, but a run can be played at any tier from 0 up to the one reached. The Franchise modal has a radio group "Play next run at" (each option shows its rent, FP bonus, rule slots, branch limit and, at Gold, the patience change; the reached tier is marked "reached"). The choice is stored as the optional `MetaState.playTier` (absent = the tier reached; ranking up clears it) and every effect follows the played tier: `GameState.prestige` is the played tier, so rent, the FP bonus, the house-rule slots, the branch limit and the Gold patience change all use it; rule picks above the played tier's slots are disabled ("3 slots from Bronze"). The top bar badge shows the played tier and, when lower, a muted "(Silver reached)". Anti-farming holds without new rules: the FP bonus uses the played tier; ranking up needs a franchised run at the current (reached) tier or above, so runs below it never qualify; one seed per run number as before.
-- **Challenge.** Branch rent and flagship rent (6.6): `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Gold also has impatient regulars (user decision 2026-12-17, provisional):** every regular customer's patience is `PrestigeTierDef.patienceDelta` = -20% (`scalePercent` after the draw, so no random draw is added or moved; it adds to the restaurant upgrade Music, +25% - 20% = +5%). Food critics keep their own patience (`CRITIC_PATIENCE`, Press pass). Measured with the scripted player (2026-12-17, 20 seeds, 3 runs at Gold, plan doc/plans/2026-12-17-gold-challenge.md): the chain end screen median is 30 / 25 / 24 against 31 / 24 / 24 with rent only and every seed finishes with no loss day, so for the scripted player the effect is within noise (-15 is the same). It applies at every tier of the run (stall, restaurant, branch test days) and is shown next to the rent in the Franchise modal, the end screen and the top bar badge tooltip. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
+- **Challenge.** Branch rent and flagship rent (6.6): `round(rent x rentPercent / 100)` (8.1). Goal targets are unchanged. **Gold also has impatient ordinary customers (user decision 2026-12-17, provisional):** every ordinary customer's patience is `PrestigeTierDef.patienceDelta` = -20% (`scalePercent` after the draw, so no random draw is added or moved; it adds to the restaurant upgrade Music, +25% - 20% = +5%). Food critics keep their own patience (`CRITIC_PATIENCE`, Press pass). Measured with the scripted player (2026-12-17, 20 seeds, 3 runs at Gold, plan doc/plans/2026-12-17-gold-challenge.md): the chain end screen median is 30 / 25 / 24 against 31 / 24 / 24 with rent only and every seed finishes with no loss day, so for the scripted player the effect is within noise (-15 is the same). It applies at every tier of the run (stall, restaurant, branch test days) and is shown next to the rent in the Franchise modal, the end screen and the top bar badge tooltip. **Bonus.** The FP formula gains the 5th part "Prestige bonus" = `floor(base x (pointsPercent - 100) / 100)` where `base` is the sum of the four parts; the maximum becomes 85 (tier 3: 49 + 36).
 - A run at tier 0 has no `prestige` field and is exactly the old game (same `stateHash`). Old saves and meta files load; older builds cannot read files with the new fields.
 - Measured with the scripted player (2026-12-16, 20 seeds, 5 runs per seed, plan section Results): a tier 1 run finishes the chain 0 to +1 day later than the same run number without prestige (median 22 to 23, max 26), a tier 2 run +1, no loss days, and a tier run earns 45 to 57 FP against 37. The harness player ranks up first when it can afford it and never saves points for a tier (Bronze after run 2 or 3, Silver after run 4); it opens no 4th branch before the chain end screen (the opt-in `--fourth-branch` plays on after it; measured 2026-12-17, not worth it, plan section "4th branch").
 
@@ -343,6 +403,8 @@ Measured with the scripted player (20 seeds, run 2, one rule given free; table a
 
 - Day history (2026-12-28, user decision). **[provisional]** The game keeps the last 30 finished days (day, profit, customers served, customers, reputation at the end of the day) in the save and shows them on the Goals tab as a profit chart with a table. It is a record only: no rule reads it and it is left out of the state hash. Saves from before it start with an empty history.
 
+- Regulars (6.8, provisional): the Menu tab lists them with hearts, next tip and status; the dish row and the order strip mark the favourite; the day summary has a "Regulars" section. Hearts use the good colour and always come with a number. **[provisional]**
+
 ## 11. Tech
 
 - TypeScript, React, and Vite, the same stack as trading-sim. React for menus and panels; a canvas renderer (PixiJS or plain Canvas 2D, planner's choice) for the grid. **[confirmed]**
@@ -383,6 +445,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2027-01-02: Regulars (6.8; user-approved plan, provisional numbers, no **[confirmed]** rule changed). At the restaurant tier a dish served well wins a returning customer with hearts and tips, plus three optional goals. Stall runs are byte-identical; restaurant runs change on purpose. No save version bump, no random draw. Plan: `doc/plans/2027-01-02-regulars.md`.
 - 2027-01-01: On phones, the critic and closing notices stay pinned at the bottom, and the page now scrolls in the area above them so buttons and stats stay clear, including mid-scroll. UI only.
 - 2027-01-01: User-approved Retest button (8.1, provisional number, no **[confirmed]** rule): for `BRANCH_RETEST_FEE` = $50 a branch reruns its test day with its own blueprint, local menu and manager. Runs that never retest are unchanged; the scripted player does not use it; no save version bump.
 - 2026-12-31: The day summary counts unmatched customers whose first choice was off the menu and who could not pay for a listed backup (`lostBackup`, saved with the day); when they are at least half, it suggests keeping a cheap main. No rule or draw changed.
@@ -408,7 +471,7 @@ No open questions remain for the first playable.
 
 - 2026-12-17: Play tier (8.2; user decision, provisional, no **[confirmed]** rule). A run can be played below the tier reached (radio group in the Franchise modal, `MetaState.playTier`); reverses "no step down". Plan: doc/plans/2026-12-17-play-tier.md.
 
-- 2026-12-17: Gold challenge (8.2; user decision, provisional number, no **[confirmed]** rule). Gold regulars have 20% less patience (`patienceDelta` -20), on top of 175% rent. Reverses the 2026-12-16 "challenge is branch rent only". Plan: doc/plans/2026-12-17-gold-challenge.md.
+- 2026-12-17: Gold challenge (8.2; user decision, provisional number, no **[confirmed]** rule). Ordinary customers at Gold have 20% less patience (`patienceDelta` -20), on top of 175% rent. Reverses the 2026-12-16 "challenge is branch rent only". Plan: doc/plans/2026-12-17-gold-challenge.md.
 
 - 2026-12-20: User decision (6.2, provisional number, no **[confirmed]** rule): a dessert is taken by 100 of 100 customers who can afford it (was 80). Only runs with a dessert on the menu change.
 - 2026-12-19: User decision (8.1, 8.2, provisional number, no **[confirmed]** rule): the 4th branch opening fee drops from $4,000 to $2,000 so it pays back faster. Only runs that open a 4th branch change.

@@ -502,7 +502,7 @@ export type PrestigeTierDef = {
   pointsPercent: number
   ruleSlots: number
   branchMax: number
-  /** Percent change of regular customers' patience at this tier (Gold -20, GAME_DESIGN 8.2); absent = 0. */
+  /** Percent change of ordinary customers' patience at this tier (Gold -20, GAME_DESIGN 8.2); absent = 0. */
   patienceDelta?: number
 }
 

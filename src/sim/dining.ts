@@ -84,7 +84,7 @@ export function placeDiningProblem(state: GameState, defs: Defs, piece: DiningPi
   return null
 }
 
-/** The tip in cents on top of the menu price: happy regulars only; never critics (catering has no customer). */
+/** The tip in cents on top of the menu price: happy ordinary customers (regulars included) only; never critics (catering has no customer). */
 export function tipFor(state: Pick<GameState, 'tier' | 'dining'>, defs: Defs, customer: Customer, stars: number): number {
   if (customer.critic === true || stars < TIP_MIN_STARS || state.dining === undefined) return 0
   return Math.round((customer.price * diningView(state, defs).tipPercent) / 100)
