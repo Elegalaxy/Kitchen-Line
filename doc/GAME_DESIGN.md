@@ -383,6 +383,7 @@ No open questions remain for the first playable.
 
 ## 14. Changelog
 
+- 2027-01-01: On phones, the critic and closing notices stay pinned at the bottom, and the page now scrolls in the area above them so buttons and stats stay clear, including mid-scroll. UI only.
 - 2027-01-01: User-approved Retest button (8.1, provisional number, no **[confirmed]** rule): for `BRANCH_RETEST_FEE` = $50 a branch reruns its test day with its own blueprint, local menu and manager. Runs that never retest are unchanged; the scripted player does not use it; no save version bump.
 - 2026-12-31: The day summary counts unmatched customers whose first choice was off the menu and who could not pay for a listed backup (`lostBackup`, saved with the day); when they are at least half, it suggests keeping a cheap main. No rule or draw changed.
 - 2026-12-31: Sushi line (user-approved plan; 5.2, 5.4, 6.1; provisional numbers, no **[confirmed]** rule changed). Cucumber, sliced cucumber, sliced fish, fish sushi and cucumber roll; both sushi dishes go off in 300 ticks; no new building. Runs that never unlock them are unchanged; no save version bump. Measured with the opt-in `--sushi` over 20 seeds at these prices: restaurant end screen median day 17 (as without), chain end screen median day 31 (29 without), no loss days. Plan: `doc/plans/2026-12-31-sushi.md`.

@@ -3260,10 +3260,11 @@ kbd {
   display: none;
 }
 
-/* Phones: no reserved row. The slot takes no height and its cue is pinned to the bottom of the
-   screen, so nothing shifts when it appears, it is seen wherever the page is scrolled, and the top
-   bar, goals and orders stay free. The page gains room below its last control while a cue shows.
-   The slot stays mounted, so the live region still announces the cue. */
+/* Phones: no reserved row in the top bar. The slot takes no height and its cue is pinned to the
+   bottom of the screen. While a cue shows, .app is the scroll container and ends above a reserved
+   band, so buttons and stats are never under the cue, including mid-scroll. The top bar, goals
+   and orders stay put when the cue appears. The slot stays mounted, so the live region still
+   announces the cue. */
 @media (max-width: 600px) {
   .closing-slot {
     order: 1;
@@ -3284,12 +3285,19 @@ kbd {
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
   }
 
-  html:has(.closing-slot > div:not(.cue-hidden)) {
-    scroll-padding-bottom: 160px;
+  /* Lock the window so only .app scrolls, and keep its box above the pinned cue. */
+  html:has(.closing-slot > div:not(.cue-hidden)),
+  body:has(.closing-slot > div:not(.cue-hidden)) {
+    height: 100%;
+    overflow: hidden;
   }
 
   .app:has(.closing-slot > div:not(.cue-hidden)) {
-    padding-bottom: 160px;
+    height: calc(100dvh - 160px);
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-padding-bottom: 16px;
   }
 
   /* A toast sits above the cue instead of on it. */

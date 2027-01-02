@@ -115,6 +115,24 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
       return tileAt(px, py, applied.tile, s.width, s.height)
     }
     const screenPoint = (e: PointerEvent): ScreenPoint => ({ x: e.clientX, y: e.clientY })
+    // Phones with a cue make .app the scroller; otherwise the window is the page scroller.
+    const pageScroller = (from: Element): HTMLElement | Window => {
+      const app = from.closest('.app')
+      if (app instanceof HTMLElement) {
+        const oy = getComputedStyle(app).overflowY
+        if (oy === 'auto' || oy === 'scroll') return app
+      }
+      return window
+    }
+    const pageScrollTop = (from: Element): number => {
+      const scroller = pageScroller(from)
+      return scroller instanceof HTMLElement ? scroller.scrollTop : window.scrollY
+    }
+    const scrollPageTo = (from: Element, x: number, y: number): void => {
+      const scroller = pageScroller(from)
+      if (scroller instanceof HTMLElement) scroller.scrollTop = y
+      else window.scrollTo(x, y)
+    }
 
     // Only the belt and copy tools turn native touch panning off (styles.css, data-draw).
     const syncTouchAction = (): void => {
@@ -165,16 +183,19 @@ export default function GridCanvas({ store, ui }: { store: GameStore; ui: UiStor
           ui.set({ drag: null })
           ui.setCursor(null, false)
           return
-        case 'panStart':
-          panBase = { left: wrap.scrollLeft, top: wrap.scrollTop, pageX: window.scrollX, pageY: window.scrollY }
+        case 'panStart': {
+          const pageY = pageScrollTop(wrap)
+          panBase = { left: wrap.scrollLeft, top: wrap.scrollTop, pageX: window.scrollX, pageY }
+          debugLog('[canvas]', 'pan start', { pageY, scroller: pageScroller(wrap) instanceof HTMLElement ? 'app' : 'window' })
           return
+        }
         case 'pan': {
           // The grid scrolls first; what it cannot take goes to the page.
           const x = splitPan(effect.dx, panBase.left, wrap.scrollWidth - wrap.clientWidth)
           const y = splitPan(effect.dy, panBase.top, wrap.scrollHeight - wrap.clientHeight)
           wrap.scrollLeft = x.inner
           wrap.scrollTop = y.inner
-          window.scrollTo(panBase.pageX + x.rest, panBase.pageY + y.rest)
+          scrollPageTo(wrap, panBase.pageX + x.rest, panBase.pageY + y.rest)
           return
         }
       }

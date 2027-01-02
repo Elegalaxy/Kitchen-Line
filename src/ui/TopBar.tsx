@@ -1,8 +1,8 @@
 // Top bar: day, money, reputation (4.2★ with a change arrow since the day started), clock, phase badge, day bar, the "Open for service" button (build
 // phase only) and the speed segmented control (pause / 1x / 2x / 4x). The closing and critic cues share a
 // live region: a reserved row on wide screens; on phones they are pinned to the bottom of the screen
-// and shrink to a short form after a few seconds; a tap on the text switches between the two (the
-// full text is always read out). On narrow
+// above a reserved band so the page never scrolls under them, and shrink to a short form after a
+// few seconds; a tap on the text switches between the two (the full text is always read out). On narrow
 // desktop windows the season, trend and pause texts shorten (CSS `.compact-hide`, still read out);
 // narrower still (and on phones) self-explanatory labels and "for service" go too (`.tight-hide`).
 // The three `.topbar-group`s are the phone rows; wider screens flow their items as one bar.
@@ -50,7 +50,7 @@ export default function TopBar({ ctx, store, snap, run, reachedTier = 0, onNewGa
   const critic = criticNotice(s, ctx.store.defs)
   const rules = runRuleLines(s, ctx.store.defs)
   const prestige = prestigeBadge(s, ctx.store.defs, reachedTier)
-  // Phones only (CSS): the cue covers content, so the critic notice can be closed and both cues shrink.
+  // Phones only (CSS): the cue sits in a reserved bottom band, and the critic notice can be closed and both cues shrink.
   const [hiddenCue, setHiddenCue] = useState<string | null>(null)
   const criticKey = critic === null ? null : criticCueKey(s.day, critic)
   const closingCue = useShrunk(closing.active ? `closing:${s.day}` : null)
