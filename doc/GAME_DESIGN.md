@@ -251,6 +251,8 @@ Bought once each in the build phase, restaurant tier only. **[provisional]** Thi
 | `regulars-streak` | Keep every regular happy 5 days in a row | count | At day end |
 | `regulars-hearts` | Have 5 regulars at 5 hearts | count | At day end |
 
+**Measured** (2027-01-02, 20 seeds, scripted player): restaurant end screen median day 17 (17 before regulars), chain end screen day 27 (29 before), 25 to 28 with away, dining and managers in any mix tried. Tips $18.18 a restaurant day (2.7% of sales), mean reputation 4.19, no loss days. By default all 20 seeds win 3 regulars, 17 reach the streak goal and 20 the hearts goal; no regular ever leaves. Full table in `doc/plans/2027-01-02-regulars.md`.
+
 ## 7. Economy
 
 - Money comes from dish sales. Costs are ingredients (charged at the pantry), building purchases, and kitchen expansions. **[provisional]**

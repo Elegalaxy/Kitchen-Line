@@ -250,6 +250,11 @@ export type DayLog = {
   catering: { dish: string; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: string; qty: number; delivered: number } } | null
   /** Cents of flagship rent paid that night (0 at the stall). */
   rent: number
+  /**
+   * Regulars (GAME_DESIGN 6.8): how many there are after the night, today's visits (served, gave up, stayed home), who
+   * left and joined (counts), their tips in cents (already in `sales`) and the happy streak. Null on a day without any.
+   */
+  regulars: { count: number; served: number; lost: number; home: number; left: number; joined: number; tips: number; streak: number } | null
   /** Cents of tips that day (already in `sales`) and of waiter wages that night. */
   tips: number
   wages: number
@@ -912,6 +917,22 @@ function sushiLog(d: DayStats): NonNullable<DayLog['sushi']> {
   }
 }
 
+/** The regulars' figures of one finished day (see DayLog.regulars); `count` is the number after the night. */
+function regularsLog(d: DayStats, count: number): DayLog['regulars'] {
+  const visits = d.regulars ?? []
+  if (count === 0 && visits.length === 0) return null
+  return {
+    count,
+    served: visits.filter((v) => v.result === 'happy' || v.result === 'unhappy').length,
+    lost: visits.filter((v) => v.result === 'lost').length,
+    home: visits.filter((v) => v.result === 'home').length,
+    left: visits.filter((v) => v.hearts === 0).length,
+    joined: d.regularJoined === undefined ? 0 : 1,
+    tips: visits.reduce((sum, v) => sum + v.tip, 0),
+    streak: d.regularStreak ?? 0,
+  }
+}
+
 export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): JourneyResult {
   const cautious = opts.cautious === true
   const maxDays = opts.maxDays ?? 40
@@ -1196,6 +1217,7 @@ export function runJourney(defs: Defs, seed: string, opts: PlayerOptions = {}): 
       sales: d.sales,
       ingredientCost: d.ingredientCost,
       rent: d.rent ?? 0,
+      regulars: regularsLog(d, run.state.regulars?.length ?? 0),
       tips: d.tips ?? 0,
       wages: d.wages ?? 0,
       wasteSpoiled: d.wasteSpoiled,

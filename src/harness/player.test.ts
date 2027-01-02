@@ -441,3 +441,21 @@ describe('dessert project (dessert pack)', () => {
   }, 60000)
 })
 
+
+describe('regulars (GAME_DESIGN 6.8)', () => {
+  it('logs the visits, joins and tips of a restaurant run and prints one line', () => {
+    const r = runJourney(DEFS, 'journey-1', { maxDays: 14 })
+    const stall = r.days.filter((d) => d.tier === 'stall')
+    expect(stall.every((d) => d.regulars === null)).toBe(true)
+    const logs = r.days.flatMap((d) => (d.regulars === null ? [] : [d.regulars]))
+    const sum = (key: 'served' | 'joined' | 'tips' | 'left'): number => logs.reduce((n, x) => n + x[key], 0)
+    expect(sum('joined')).toBeGreaterThan(0)
+    expect(sum('served')).toBeGreaterThan(0)
+    expect(sum('tips')).toBeGreaterThan(0)
+    expect(logs[logs.length - 1].count).toBe(sum('joined') - sum('left'))
+    expect(r.failures).toEqual([])
+    const lines = formatJourneyTable([r]).filter((l) => l.startsWith('regulars:'))
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('regulars-3 in 1 of 1 seeds')
+  })
+})

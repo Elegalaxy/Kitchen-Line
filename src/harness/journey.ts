@@ -125,6 +125,22 @@ export function formatJourneyTable(results: JourneyResult[]): string[] {
         `net ${mean(tips - wages)}; tips ${sales === 0 ? '-' : ((tips * 100) / sales).toFixed(1)}% of flagship sales`,
     )
   }
+  // Regulars (GAME_DESIGN 6.8): only printed when there was one, so stall-only runs print what they always did.
+  const regularDays = restaurantDays.flatMap((d) => (d.regulars === null ? [] : [d.regulars]))
+  if (regularDays.length > 0) {
+    const total = (key: 'served' | 'lost' | 'home' | 'joined' | 'left' | 'tips'): number => regularDays.reduce((sum, x) => sum + x[key], 0)
+    const sales = restaurantDays.reduce((sum, d) => sum + d.sales, 0)
+    const goal = (id: string): string => {
+      const st = stat(results.map((r) => (r.upgradeDay === null || (r.goalDay[id] ?? null) === null ? null : (r.goalDay[id] as number) - r.upgradeDay)))
+      return st === null ? `${id} in 0 of ${results.length} seeds` : `${id} in ${st.n} of ${results.length} seeds, ${st.median} days after the upgrade (max ${st.max})`
+    }
+    lines.push(
+      `regulars: tips ${formatMoney(Math.round(total('tips') / restaurantDays.length))} a restaurant day (${sales === 0 ? '-' : ((total('tips') * 100) / sales).toFixed(1)}% of sales); ` +
+        `visits ${total('served')} served, ${total('lost')} lost, ${total('home')} stayed home; ${total('joined')} joined, ${total('left')} left; ` +
+        `mean reputation ${(restaurantDays.reduce((sum, d) => sum + d.rep, 0) / restaurantDays.length).toFixed(2)}; ` +
+        ['regulars-3', 'regulars-streak', 'regulars-hearts'].map(goal).join('; '),
+    )
+  }
   const pumpkinDays = allDays.flatMap((d) => (d.pumpkinServed === null ? [] : [d.pumpkinServed]))
   if (pumpkinDays.length > 0) {
     const seeds = results.filter((r) => r.days.some((d) => d.pumpkinServed !== null)).length
