@@ -90,12 +90,16 @@ export function checkAgainstDefs(state: GameState, defs: Defs): string | null {
     checks.push(dish(c.dish, `customer ${c.id}`))
     for (const pref of c.prefs) checks.push(dish(pref, `customer ${c.id}`))
   }
+  for (const r of state.regulars ?? []) checks.push(dish(r.dish, `regular ${r.id}`))
   for (const stats of [state.today, state.lastDay, state.prevDay]) {
     if (stats === null) continue
     for (const id of Object.keys(stats.byDish)) checks.push(dish(id, 'day stats'))
     for (const id of Object.keys(stats.spoiledByItem)) checks.push(itemId(id, 'day stats'))
     for (const id of Object.keys(stats.shelfByItem ?? {})) checks.push(itemId(id, 'day stats'))
     for (const r of stats.reviews) if (r.dish !== null) checks.push(dish(r.dish, 'review'))
+    for (const id of Object.keys(stats.fiveStar ?? {})) checks.push(dish(id, 'day stats'))
+    for (const v of stats.regulars ?? []) checks.push(dish(v.dish, 'regular visit'))
+    if (stats.regularJoined !== undefined) checks.push(dish(stats.regularJoined.dish, 'new regular'))
   }
   if (defs.goals !== undefined) {
     const known = new Set(defs.goals.map((g) => g.id))

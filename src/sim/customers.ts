@@ -26,6 +26,9 @@
 // taste weight (popularity x percent / 100). The weights are floats; still one draw per liked dish, same order.
 // A food critic (critic.ts, restaurant tier, some days) joins `waiting` at a hash-chosen dinner-rush tick, after the
 // arrivals step, with no random draw; matching serves a critic before others who ordered the same dish.
+// Regulars (regulars.ts, restaurant tier) arrive after the critic at hash-chosen ticks, with no random draw and no
+// queue cap; they have no priority at the pass. Their visit result and tip, and the 5-star plates that win one, are
+// booked here.
 // Restaurant upgrades (upgrades.ts) scale the arrival chance, budget and patience and add waiting places.
 // Within a tick this runs after the buildings update (so a dish pushed onto the shelf this
 // tick can be sold this tick) and before `tick` and `dayTick` advance. At day end,
@@ -58,6 +61,7 @@ import { recordAddOn, recordLoss, recordSale } from './economy.ts'
 import { hashText } from './fnv.ts'
 import { addOnGroup } from './menu.ts'
 import type { AddOnGroup } from './menu.ts'
+import { noteFiveStar, regularLost, regularServed, stepRegulars } from './regulars.ts'
 import { rateLost, rateServed, submitRating } from './reviews.ts'
 import { nextFloat, nextInt, pickWeighted } from './rng.ts'
 import { writeUpPay } from './rules.ts'
@@ -203,6 +207,7 @@ function expirePatience(state: GameState, defs: Defs): void {
   const staying: Customer[] = []
   for (const c of state.waiting) {
     if (state.tick - c.arriveTick >= c.patience) {
+      regularLost(state, c)
       recordLoss(state, 'patience', c.dish)
       submitRating(state, defs, c, rateLost('patience'))
       state.events.push({ type: 'customerLeft', tick: state.tick, id: c.id, reason: 'patience', dish: c.dish })
@@ -276,7 +281,9 @@ function matchShelf(state: GameState, defs: Defs): void {
       const [customer] = state.waiting.splice(at, 1)
       const rating = rateServed(customer, state.tick - customer.arriveTick)
       const tip = tipFor(state, defs, customer, rating.stars) // GAME_DESIGN 6.7: served tables
-      recordSale(state, customer, trendBonus(state, defs, customer.dish, customer.price) + writeUpPay(state, defs, customer.price) + tip)
+      noteFiveStar(state, defs, customer, rating.stars)
+      const regularTip = regularServed(state, customer, rating.stars) // GAME_DESIGN 6.8; kept apart from `today.tips`
+      recordSale(state, customer, trendBonus(state, defs, customer.dish, customer.price) + writeUpPay(state, defs, customer.price) + tip + regularTip)
       if (tip > 0) state.today.tips = (state.today.tips ?? 0) + tip
       submitRating(state, defs, customer, rating)
       served.push(customer)
@@ -291,6 +298,7 @@ export function stepCustomers(state: GameState, defs: Defs): void {
   expirePatience(state, defs)
   stepArrivals(state, defs)
   stepCritic(state, defs)
+  stepRegulars(state, defs)
   matchShelf(state, defs)
   stepCatering(state)
 }

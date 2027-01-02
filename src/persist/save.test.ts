@@ -751,3 +751,58 @@ describe('branch manager and local menu', () => {
     expect(bad((b) => (b.local.off = [1]))).toBe(false)
   })
 })
+
+describe('regulars (GAME_DESIGN 6.8)', () => {
+  /** A restaurant mid-service with a regular waiting and every new field set. */
+  function withRegulars(): GameState {
+    const s: GameState = { ...createGame(DEFS, 'save-regulars'), tier: 'restaurant', day: 9, phase: 'service' }
+    s.regulars = [{ id: 7, name: 'Mia', dish: 'fries', hearts: 2 }]
+    s.waiting = [{ id: 2_000_000_007, arriveTick: 5, prefs: ['fries'], budget: 390, patience: 300, dish: 'fries', price: 300, regular: 7 }]
+    s.today.fiveStar = { fries: 3 }
+    s.today.regulars = [{ id: 7, name: 'Mia', dish: 'fries', result: 'happy', stars: 5, tip: 200, hearts: 3 }]
+    s.today.regularJoined = { id: 8, name: 'Leo', dish: 'soup' }
+    s.today.regularStreak = 2
+    return s
+  }
+
+  type Env = { state: Record<string, unknown> }
+  const first = (e: Env): Record<string, unknown> => (e.state.regulars as Record<string, unknown>[])[0]
+  const today = (e: Env): Record<string, unknown> => e.state.today as Record<string, unknown>
+  const visit = (e: Env): Record<string, unknown> => (today(e).regulars as Record<string, unknown>[])[0]
+
+  it('round-trips mid-service with a regular waiting', () => {
+    const s = withRegulars()
+    const loaded = roundTrip(s)
+    expect(loaded).toEqual(s)
+    expect(stateHash(loaded)).toBe(stateHash(s))
+  })
+
+  it('loads a restaurant save without any of the fields', () => {
+    const s: GameState = { ...createGame(DEFS, 'before'), tier: 'restaurant' }
+    expect(roundTrip(s)).not.toHaveProperty('regulars')
+  })
+
+  it('rejects each damaged field with its path', () => {
+    const s = withRegulars()
+    const reject = (edit: (e: Env) => void, path: string) => expectRejected(damaged(s, edit), path)
+    reject((e) => (e.state.regulars = 'Mia'), 'state.regulars')
+    reject((e) => (e.state.regulars = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: 'A', dish: `d${i}`, hearts: 1 }))), 'state.regulars')
+    reject((e) => (e.state.regulars = [first(e), { ...first(e), dish: 'soup' }]), 'state.regulars[1].id')
+    reject((e) => (e.state.regulars = [first(e), { ...first(e), id: 9 }]), 'state.regulars[1].dish')
+    reject((e) => (first(e).id = 0), 'state.regulars[0].id')
+    reject((e) => (first(e).name = ''), 'state.regulars[0].name')
+    reject((e) => (first(e).dish = ''), 'state.regulars[0].dish')
+    reject((e) => (first(e).hearts = 6), 'state.regulars[0].hearts')
+    reject((e) => (first(e).hearts = -1), 'state.regulars[0].hearts')
+    reject((e) => ((e.state.waiting as Record<string, unknown>[])[0].regular = 'Mia'), 'state.waiting[0].regular')
+    reject((e) => (today(e).fiveStar = { fries: 1.5 }), 'state.today.fiveStar.fries')
+    reject((e) => (visit(e).result = 'gone'), 'state.today.regulars[0].result')
+    reject((e) => (visit(e).stars = 0), 'state.today.regulars[0].stars')
+    reject((e) => (visit(e).stars = 6), 'state.today.regulars[0].stars')
+    reject((e) => (visit(e).tip = -1), 'state.today.regulars[0].tip')
+    reject((e) => (visit(e).hearts = 6), 'state.today.regulars[0].hearts')
+    reject((e) => (visit(e).name = 3), 'state.today.regulars[0].name')
+    reject((e) => (today(e).regularJoined = { id: 8, name: 'Leo' }), 'state.today.regularJoined.dish')
+    reject((e) => (today(e).regularStreak = -1), 'state.today.regularStreak')
+  })
+})

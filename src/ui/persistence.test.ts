@@ -93,6 +93,22 @@ describe('readSavedGame / writeSavedGame', () => {
     }
     expect(checkAgainstDefs(s, DEFS)).toBeNull()
   })
+
+  it('rejects an unknown dish anywhere in the regulars', () => {
+    const s = busy()
+    const visit = { id: 1, name: 'Mia', dish: 'ghostDish', result: 'home' as const, tip: 0, hearts: 1 }
+    const edits: ((x: GameState) => void)[] = [
+      (x) => void (x.regulars = [{ id: 1, name: 'Mia', dish: 'ghostDish', hearts: 2 }]),
+      (x) => void (x.today.regulars = [visit]),
+      (x) => void (x.today.regularJoined = { id: 1, name: 'Mia', dish: 'ghostDish' }),
+      (x) => void (x.today.fiveStar = { ghostDish: 1 }),
+    ]
+    for (const edit of edits) {
+      const copy = structuredClone(s)
+      edit(copy)
+      expect(checkAgainstDefs(copy, DEFS)).toContain('ghostDish')
+    }
+  })
 })
 
 describe('createAutosaver', () => {

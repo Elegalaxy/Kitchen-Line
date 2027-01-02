@@ -14,6 +14,7 @@ import { FLAGSHIP_RENT } from './rent.ts'
 import { REVIEW_TEMPLATES } from './reviewText.ts'
 import { SEASONS } from './seasons.ts'
 import { STATION_RECIPES } from './recipes.ts'
+import { REGULAR_NAMES } from './regularNames.ts'
 import { UPGRADES } from './upgrades.ts'
 
 export const DEFS: Defs = {
@@ -31,4 +32,5 @@ export const DEFS: Defs = {
   prestige: PRESTIGE_TIERS,
   flagshipRent: FLAGSHIP_RENT,
   dining: DINING,
+  regularNames: REGULAR_NAMES,
 }

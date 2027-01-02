@@ -38,6 +38,9 @@ const DINING_WIDTH = 6
 const DINING_HEIGHT = 4
 const DINING_DOOR = { x: 0, y: 1 }
 const DINING_WAITER_MAX = 3
+/** Same as REGULAR_MAX and REGULAR_MAX_HEARTS in sim/constants.ts (persist imports no sim values). */
+const MAX_REGULARS = 5
+const MAX_HEARTS = 5
 /** Prestige tier bound (GAME_DESIGN 8.2): persist cannot see the defs, so this only bounds a hostile file. */
 const MAX_PRESTIGE = 8
 
@@ -148,6 +151,53 @@ function review(v: unknown, path: string): void {
   oneOf(o.reason, `${path}.reason`, REASONS)
 }
 
+function hearts(v: unknown, path: string): void {
+  if (int(v, path) > MAX_HEARTS) bad(path, `expected an integer from 0 to ${MAX_HEARTS}`)
+}
+
+/** A regular's identity: `id` is the day they joined. */
+function regularId(o: Obj, path: string): void {
+  int(o.id, `${path}.id`, 1)
+  str(o.name, `${path}.name`)
+  str(o.dish, `${path}.dish`)
+}
+
+/** The regulars (GAME_DESIGN 6.8): at most five, no id or dish twice. */
+function regulars(v: unknown, path: string): void {
+  const ids = new Set<unknown>()
+  const dishes = new Set<unknown>()
+  arr(v, path, MAX_REGULARS).forEach((r, i) => {
+    const at = `${path}[${i}]`
+    const o = obj(r, at)
+    regularId(o, at)
+    hearts(o.hearts, `${at}.hearts`)
+    if (ids.has(o.id)) bad(`${at}.id`, `duplicates regular ${String(o.id)}`)
+    if (dishes.has(o.dish)) bad(`${at}.dish`, `duplicates the favourite of another regular`)
+    ids.add(o.id)
+    dishes.add(o.dish)
+  })
+}
+
+/** The regulars' part of a day's stats. */
+function regularStats(o: Obj, path: string): void {
+  if (o.fiveStar !== undefined) {
+    for (const [id, n] of Object.entries(obj(o.fiveStar, `${path}.fiveStar`))) int(n, `${path}.fiveStar.${id}`)
+  }
+  if (o.regulars !== undefined) {
+    arr(o.regulars, `${path}.regulars`, MAX_REGULARS).forEach((v, i) => {
+      const at = `${path}.regulars[${i}]`
+      const e = obj(v, at)
+      regularId(e, at)
+      oneOf(e.result, `${at}.result`, ['happy', 'unhappy', 'lost', 'home'])
+      if (e.stars !== undefined && int(e.stars, `${at}.stars`, 1) > 5) bad(`${at}.stars`, 'expected 1 to 5')
+      int(e.tip, `${at}.tip`)
+      hearts(e.hearts, `${at}.hearts`)
+    })
+  }
+  if (o.regularJoined !== undefined) regularId(obj(o.regularJoined, `${path}.regularJoined`), `${path}.regularJoined`)
+  if (o.regularStreak !== undefined) int(o.regularStreak, `${path}.regularStreak`, 1)
+}
+
 function dayStats(v: unknown, path: string): void {
   const o = obj(v, path)
   int(o.day, `${path}.day`, 1)
@@ -198,6 +248,7 @@ function dayStats(v: unknown, path: string): void {
     for (const k of ['served', 'lost', 'sales']) int(e[k], `${path}.byDish.${id}.${k}`)
   }
   arr(o.reviews, `${path}.reviews`).forEach((r, i) => review(r, `${path}.reviews[${i}]`))
+  regularStats(o, path)
   // Only present once branches exist (the chain stage): each branch's night, net after rent.
   if (o.branches !== undefined) {
     arr(o.branches, `${path}.branches`, MAX_BRANCHES).forEach((b, i) => {
@@ -238,6 +289,7 @@ function customer(v: unknown, path: string): void {
   str(o.dish, `${path}.dish`)
   int(o.price, `${path}.price`)
   if (o.critic !== undefined && o.critic !== true) bad(`${path}.critic`, 'expected true')
+  if (o.regular !== undefined) int(o.regular, `${path}.regular`, 1)
 }
 
 /** Validates one building; returns its footprint tiles (anchor first). */
@@ -484,6 +536,7 @@ function validateState(v: unknown): GameState {
     }
   }
   if (s.dining !== undefined) dining(s.dining, 'state.dining')
+  if (s.regulars !== undefined) regulars(s.regulars, 'state.regulars')
   if (s.chainProfit !== undefined) int(s.chainProfit, 'state.chainProfit', Number.MIN_SAFE_INTEGER)
   if (s.chainWon !== undefined && s.chainWon !== true) bad('state.chainWon', 'expected true')
   arr(s.events, 'state.events').forEach((e, i) => {

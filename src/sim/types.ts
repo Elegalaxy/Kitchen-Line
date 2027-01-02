@@ -87,6 +87,24 @@ export type Customer = {
   price: number
   /** True for the food critic (critic.ts): higher standards, rating weighted. Absent for everyone else. */
   critic?: true
+  /** The `Regular.id` when this is a regular (regulars.ts). Absent for everyone else. */
+  regular?: number
+}
+
+/** A returning customer with one favourite dish (GAME_DESIGN 6.8). `id` is the day they joined (one a night). */
+export type Regular = { id: number; name: string; dish: DishId; hearts: number }
+
+/** One regular's visit today; `hearts` is the count after it. */
+export type RegularVisit = {
+  id: number
+  name: string
+  dish: DishId
+  result: 'happy' | 'unhappy' | 'lost' | 'home'
+  /** Only when served. */
+  stars?: number
+  /** Cents. */
+  tip: number
+  hearts: number
 }
 
 export type DayStats = {
@@ -128,6 +146,14 @@ export type DayStats = {
   catering?: { dish: DishId; qty: number; delivered: number; done: boolean; revenue: number; second?: { dish: DishId; qty: number; delivered: number } }
   /** The food critic's result today (critic.ts); absent on days without a critic or before the critic is resolved. */
   critic?: { stars: number; served: boolean; dish: DishId | null }
+  /** 5-star plates per dish from ordinary customers, restaurant tier (GAME_DESIGN 6.8). Absent until the first. */
+  fiveStar?: Record<DishId, number>
+  /** The regulars' visits today (regulars.ts). Absent until the first. */
+  regulars?: RegularVisit[]
+  /** The regular won at the end of this day. */
+  regularJoined?: { id: number; name: string; dish: DishId }
+  /** Days in a row, this one included, on which every regular was happy. Absent when 0. */
+  regularStreak?: number
   /** Each branch's night: `net` is after `rent` and the manager's `wage` (all cents). Absent while there are no branches (GAME_DESIGN 8.1). */
   branches?: { id: number; net: number; rent: number; wage?: number }[]
 }
@@ -328,6 +354,8 @@ export type GameState = {
   catering?: CateringOrder
   /** The dining room (GAME_DESIGN 6.7, dining.ts). Absent while it has no piece and no waiter. */
   dining?: Dining
+  /** The regulars (GAME_DESIGN 6.8, regulars.ts). Absent while there are none. */
+  regulars?: Regular[]
   events: SimEvent[]
 }
 
@@ -486,6 +514,8 @@ export type Defs = {
   flagshipRent?: { base: number; perExpansion: number }
   /** The dining room (content/dining.ts). Without it nothing can be placed there. */
   dining?: DiningDef
+  /** First names for regulars (content/regularNames.ts). Without them they are called "Regular <id>". */
+  regularNames?: readonly string[]
 }
 
 /**

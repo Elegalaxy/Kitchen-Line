@@ -281,3 +281,27 @@ export const TIP_MIN_STARS = 4
 /** GAME_DESIGN 6.7: this many served tables add 1 waiting place, at most DINING_PLACES_MAX in total. */
 export const TABLES_PER_PLACE = 2
 export const DINING_PLACES_MAX = 6
+
+// Regulars (GAME_DESIGN 6.8, provisional, 2027-01-02). Restaurant tier only.
+/** GAME_DESIGN 6.8: regulars at most; never two for the same dish. */
+export const REGULAR_MAX = 5
+/** GAME_DESIGN 6.8: 5-star plates of one dish in one day that win its regular. */
+export const REGULAR_JOIN_FIVE_STARS = 8
+/** GAME_DESIGN 6.8: hearts of a new regular, and the most one can hold. */
+export const REGULAR_START_HEARTS = 2
+export const REGULAR_MAX_HEARTS = 5
+/** GAME_DESIGN 6.8: a happy visit tips this many cents per heart held before the visit. */
+export const REGULAR_TIP_PER_HEART = 100
+/** GAME_DESIGN 6.8: stars for a happy visit. */
+export const REGULAR_HAPPY_STARS = 4
+/** GAME_DESIGN 6.8: a regular's patience in ticks (the lowest normal one), scaled like other customers'. */
+export const REGULAR_PATIENCE = 300
+/** GAME_DESIGN 6.8: a regular's budget as a percent of the reference price, before upgrades. */
+export const REGULAR_BUDGET_PERCENT = 130
+/** GAME_DESIGN 6.8: the arrival tick is ARRIVE_FROM plus a hash pick below ARRIVE_SPAN, so visits end before closing. */
+export const REGULAR_ARRIVE_FROM = 240
+export const REGULAR_ARRIVE_SPAN = 1500
+/** GAME_DESIGN 6.8: a regular's customer id is this plus the regular id. */
+export const REGULAR_ID_OFFSET = 2_000_000_000
+/** GAME_DESIGN 6.8: regulars needed for a day to count toward the happy streak. */
+export const REGULAR_STREAK_MIN = 3
